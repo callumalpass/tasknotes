@@ -542,6 +542,8 @@
 
 .tn-virtual-scroller .virtual-scroller__sample {
 	position: absolute;
+	left: 0;
+	right: 0;
 	visibility: hidden;
 	pointer-events: none;
 }
