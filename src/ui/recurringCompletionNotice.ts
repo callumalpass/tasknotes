@@ -6,8 +6,27 @@ import { getDatePart, parseDateToLocal } from "../utils/dateUtils";
 import { getNextUncompletedOccurrence } from "../core/recurrence";
 import { showToast } from "./kit/toast";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
+import { shouldWarnAboutInterval } from "../utils/rruleConverter";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "RecurringCompletionNotice" });
+
+export function hasRecurringIntervalWarning(task: TaskInfo, completed: boolean): boolean {
+	if (
+		!completed ||
+		!task.scheduled ||
+		!task.recurrence ||
+		task.recurrence_anchor === "completion"
+	) {
+		return false;
+	}
+	const hasNext =
+		getNextUncompletedOccurrence(task, {
+			minOccurrenceDate: getDatePart(task.scheduled),
+		}) !== null;
+	if (!hasNext) return false;
+	const today = window.moment().format("YYYY-MM-DD");
+	return shouldWarnAboutInterval(today, task.scheduled, task.recurrence);
+}
 
 export function recurringCompletionMessage(
 	plugin: TaskNotesPlugin,
@@ -51,6 +70,15 @@ export function recurringCompletionMessage(
 						context: "notices.recurringCompletion.noNext",
 					})
 				);
+	if (hasRecurringIntervalWarning(task, completed)) {
+		const warning = translate(
+			msg({
+				message: "The next date is further away than the recurrence interval.",
+				context: "notices.recurringCompletion.intervalWarning",
+			})
+		);
+		return `${task.title} · ${result} · ${next} · ⚠️ ${warning}`;
+	}
 	return `${task.title} · ${result} · ${next}`;
 }
 
