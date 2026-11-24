@@ -7,6 +7,7 @@ import { createElementInDocument } from "../utils/documentDom";
 import {
 	filterExpandedRelationshipTasks,
 	getActiveBlockedByTaskPaths,
+	getBlockedByTaskPaths,
 	sortExpandedRelationshipTasks,
 	type TaskCardRelationshipOptions,
 } from "./taskCardRelationships";
@@ -332,7 +333,10 @@ export async function toggleBlockedByTasksExpansion(
 	});
 
 	try {
-		const blockerPaths = getActiveBlockedByTaskPaths(task, plugin);
+		const activeBlockerPaths = getActiveBlockedByTaskPaths(task, plugin);
+		const blockerPaths = activeBlockerPaths.length
+			? activeBlockerPaths
+			: getBlockedByTaskPaths(task, plugin.app);
 		const blockerInfos = await Promise.all(
 			blockerPaths.map((path) => plugin.cacheManager.getTaskInfo(path))
 		);
