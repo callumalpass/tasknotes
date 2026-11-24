@@ -201,20 +201,6 @@ export interface DependencyConstraintSource {
 	getFinishBlockingPredecessorPaths(taskPath: string): string[];
 }
 
-function getStartBlockingTaskPaths(
-	task: TaskInfo,
-	cache: DependencyConstraintSource | undefined
-): string[] {
-	return cache ? cache.getStartBlockingPredecessorPaths(task.path) : [];
-}
-
-function getFinishBlockingTaskPaths(
-	task: TaskInfo,
-	cache: DependencyConstraintSource | undefined
-): string[] {
-	return cache ? cache.getFinishBlockingPredecessorPaths(task.path) : [];
-}
-
 export type BlockedConstraintState = "start" | "finish" | "released" | "none";
 
 export interface BlockedConstraintInfo {
@@ -243,11 +229,11 @@ export function resolveBlockedConstraint(
 	}
 	const { dependencyCache } = context;
 	if (dependencyCache) {
-		const startConstraining = getStartBlockingTaskPaths(task, dependencyCache).length;
+		const startConstraining = dependencyCache.getStartBlockingPredecessorPaths(task.path).length;
 		if (startConstraining > 0) {
 			return { state: "start", count: startConstraining };
 		}
-		const finishConstraining = getFinishBlockingTaskPaths(task, dependencyCache).length;
+		const finishConstraining = dependencyCache.getFinishBlockingPredecessorPaths(task.path).length;
 		if (finishConstraining > 0) {
 			return { state: "finish", count: finishConstraining };
 		}
