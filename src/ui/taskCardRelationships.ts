@@ -187,3 +187,80 @@ export function getActiveBlockedByTaskPaths(
 		(path) => !isBlockerTaskCompleted(path, context)
 	);
 }
+
+export function hasUnresolvedBlockedBy(task: TaskInfo, app: App): boolean {
+	const entries = Array.isArray(task.blockedBy) ? task.blockedBy : [];
+	return entries.some((entry) => {
+		const normalized = normalizeDependencyEntry(entry);
+		return normalized !== null && !resolveDependencyEntry(app, task.path, normalized);
+	});
+}
+
+export interface DependencyConstraintSource {
+	getStartBlockingPredecessorPaths(taskPath: string): string[];
+	getFinishBlockingPredecessorPaths(taskPath: string): string[];
+}
+
+export function getStartBlockingTaskPaths(
+	task: TaskInfo,
+	cache: DependencyConstraintSource | undefined
+): string[] {
+	return cache ? cache.getStartBlockingPredecessorPaths(task.path) : [];
+}
+
+export function getFinishBlockingTaskPaths(
+	task: TaskInfo,
+	cache: DependencyConstraintSource | undefined
+): string[] {
+	return cache ? cache.getFinishBlockingPredecessorPaths(task.path) : [];
+}
+
+export type BlockedConstraintState = "start" | "finish" | "released" | "none";
+
+export interface BlockedConstraintInfo {
+	state: BlockedConstraintState;
+	count: number;
+}
+
+export interface BlockedConstraintContext extends ActiveBlockedByContext {
+	app: App;
+	dependencyCache?: DependencyConstraintSource &
+		NonNullable<ActiveBlockedByContext["dependencyCache"]>;
+}
+
+/**
+ * Start-blocked wins over finish-blocked. The count is the open predecessors holding that endpoint;
+ * a given cache decides them over the task's own flags, which may predate a status change.
+ * Released and unresolved-link states count every listed dependency.
+ */
+export function resolveBlockedConstraint(
+	task: TaskInfo,
+	context: BlockedConstraintContext
+): BlockedConstraintInfo {
+	const existence = getBlockedByTaskPaths(task, context.app);
+	if (existence.length === 0) {
+		return { state: "none", count: 0 };
+	}
+	const { dependencyCache } = context;
+	if (dependencyCache) {
+		const startConstraining = getStartBlockingTaskPaths(task, dependencyCache).length;
+		if (startConstraining > 0) {
+			return { state: "start", count: startConstraining };
+		}
+		const finishConstraining = getFinishBlockingTaskPaths(task, dependencyCache).length;
+		if (finishConstraining > 0) {
+			return { state: "finish", count: finishConstraining };
+		}
+	} else {
+		const open = getActiveBlockedByTaskPaths(task, context).length;
+		if (open > 0) {
+			const state = task.finishBlocked && !task.startBlocked ? "finish" : "start";
+			return { state, count: open };
+		}
+	}
+	// A dependency whose link does not resolve cannot be confirmed released.
+	if (hasUnresolvedBlockedBy(task, context.app)) {
+		return { state: "start", count: existence.length };
+	}
+	return { state: "released", count: existence.length };
+}

@@ -12,7 +12,7 @@ import {
 	updateMetadataVisibility,
 	type TaskCardPropertyOptions,
 } from "./taskCardProperties";
-import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
+import { getBlockedByTaskPaths, resolveBlockedConstraint } from "./taskCardRelationships";
 import { prepareInteractiveControl } from "./taskCardIndicators";
 import { openPopover } from "./kit/popover";
 import { BLOCKING_TASKS_SELECTOR } from "./taskCardRelationshipExpansion";
@@ -315,46 +315,57 @@ function createBlockedMetadataPill(config: RenderTaskCardMetadataConfig): HTMLEl
 		return null;
 	}
 
-	const blockedLabel = plugin.i18n.translate(
-		msg({ message: "Blocked", context: "ui.taskCard.blockedBadge" })
-	);
-	const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
-	if ((task.blockedBy?.length ?? 0) > 0 && blockedByPaths.length === 0) {
+	const blocked = resolveBlockedConstraint(task, plugin);
+	if (blocked.state !== "start" && blocked.state !== "finish") {
 		return null;
 	}
-	const blockedCount = blockedByPaths.length;
-	const pillText = blockedCount > 0 ? `${blockedLabel} (${blockedCount})` : blockedLabel;
+	const isFinish = blocked.state === "finish";
+	const blockedLabel = plugin.i18n.translate(
+		isFinish
+			? msg({ message: "{label} · finish", context: "ui.taskCard.blockedFinish" })
+			: msg({ message: "{label} · start", context: "ui.taskCard.blockedStart" }),
+		{
+			label: plugin.i18n.translate(
+				msg({ message: "Blocked", context: "ui.taskCard.blockedBadge" })
+			),
+		}
+	);
+	const pillText = `${blockedLabel} (${blocked.count})`;
 	const blockedPill = metadataLine.createSpan({
-		cls: "task-card__metadata-pill task-card__metadata-pill--blocked",
+		cls: `task-card__metadata-pill task-card__metadata-pill--blocked ${
+			isFinish ? "is-finish-blocked" : "is-start-blocked"
+		}`,
 		text: pillText,
 	});
+	setTooltip(
+		blockedPill,
+		plugin.i18n.translate(
+			isFinish
+				? msg({
+						message: "Can start, but cannot finish yet — waiting on a predecessor",
+						context: "ui.taskCard.blockedFinishTooltip",
+					})
+				: msg({
+						message: "Cannot start yet — waiting on a predecessor",
+						context: "ui.taskCard.blockedStartTooltip",
+					})
+		),
+		{
+			placement: "top",
+		}
+	);
 
-	if (blockedByPaths.length > 0) {
-		const toggleLabel = `${blockedLabel} (${blockedByPaths.length})`;
+	if (getBlockedByTaskPaths(task, plugin.app).length > 0) {
 		prepareInteractiveControl(blockedPill);
-		blockedPill.setAttribute("aria-label", toggleLabel);
+		blockedPill.setAttribute("aria-label", pillText);
 		blockedPill.setAttribute(
 			"aria-expanded",
 			String(Boolean(card.querySelector(".task-card__blocked-by")))
 		);
-		setTooltip(blockedPill, toggleLabel, { placement: "top" });
 		blockedPill.addEventListener("click", (event) => {
 			event.stopPropagation();
 			onBlockedByToggle();
 		});
-	} else {
-		setTooltip(
-			blockedPill,
-			plugin.i18n.translate(
-				msg({
-					message: "This task is waiting on another task",
-					context: "ui.taskCard.blockedBadgeTooltip",
-				})
-			),
-			{
-				placement: "top",
-			}
-		);
 	}
 
 	return blockedPill;

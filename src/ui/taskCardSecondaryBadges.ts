@@ -17,7 +17,7 @@ import {
 	BLOCKING_TASKS_SELECTOR,
 	removeRelationshipContainer,
 } from "./taskCardRelationshipExpansion";
-import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
+import { type BlockedConstraintState, resolveBlockedConstraint } from "./taskCardRelationships";
 import { type TaskCardPresentationOptions } from "./taskCardPresentation";
 
 export interface TaskCardSecondaryBadgeOptions {
@@ -341,6 +341,70 @@ function renderProjectBadges(
 	}
 }
 
+function getBlockingToggleTooltip(task: TaskInfo, plugin: TaskNotesPlugin, count: number): string {
+	const finishCount =
+		plugin.dependencyCache?.getFinishBlockedDependentPaths(task.path).length ?? 0;
+	if (finishCount === 0) {
+		return plugin.i18n.translate(
+			msg({ message: "Blocking {count} tasks", context: "ui.taskCard.blockingToggle" }),
+			{ count }
+		);
+	}
+	const startCount = plugin.dependencyCache?.getStartBlockedDependentPaths(task.path).length ?? 0;
+	return plugin.i18n.translate(
+		msg({
+			message: "Blocking {count} tasks:\n{start} to start\n{finish} to finish",
+			context: "ui.taskCard.blockingToggleBreakdown",
+		}),
+		{ count, start: startCount, finish: finishCount }
+	);
+}
+
+type BlockedToggleState = Exclude<BlockedConstraintState, "none">;
+
+const BLOCKED_STATE_CLASSES: Record<BlockedToggleState, string> = {
+	start: "is-start-blocked",
+	finish: "is-finish-blocked",
+	released: "is-released",
+};
+
+interface BlockedToggleDescriptor {
+	state: BlockedToggleState;
+	stateClass: string;
+	className: string;
+	tooltip: string;
+	count: number;
+}
+
+function getBlockedToggleLabel(plugin: TaskNotesPlugin, state: BlockedToggleState): string {
+	if (state === "released") {
+		return plugin.i18n.translate(
+			msg({ message: "Dependencies", context: "contextMenus.task.dependencies.title" })
+		);
+	}
+	return tTaskCard(plugin, state === "start" ? "blockedStart" : "blockedFinish", {
+		label: tTaskCard(plugin, "blockedBadge"),
+	});
+}
+
+function describeBlockedToggle(
+	task: TaskInfo,
+	plugin: TaskNotesPlugin
+): BlockedToggleDescriptor | null {
+	const blocked = resolveBlockedConstraint(task, plugin);
+	if (blocked.state === "none") {
+		return null;
+	}
+	const stateClass = BLOCKED_STATE_CLASSES[blocked.state];
+	return {
+		state: blocked.state,
+		stateClass,
+		className: `task-card__blocked-toggle is-visible ${stateClass}`,
+		tooltip: `${getBlockedToggleLabel(plugin, blocked.state)} (${blocked.count})`,
+		count: blocked.count,
+	};
+}
+
 function renderDependencyToggles(
 	options: RenderTaskCardSecondaryBadgesOptions,
 	badgesContainer: HTMLElement
@@ -349,9 +413,7 @@ function renderDependencyToggles(
 
 	if (task.blocking && task.blocking.length > 0) {
 		const blockingCount = task.blocking.length;
-		const toggleLabel = plugin.i18n.translate(msg({ message: "Blocking {count} tasks", context: "ui.taskCard.blockingToggle" }), {
-			count: blockingCount,
-		});
+		const toggleLabel = getBlockingToggleTooltip(task, plugin, blockingCount);
 		const toggle = createBadgeIndicator({
 			container: badgesContainer,
 			className: "task-card__blocking-toggle is-visible",
@@ -368,18 +430,18 @@ function renderDependencyToggles(
 		}
 	}
 
-	const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
-	if (blockedByPaths.length > 0) {
-		const toggleLabel = `${tTaskCard(plugin, "blockedBadge")} (${blockedByPaths.length})`;
+	const blocked = describeBlockedToggle(task, plugin);
+	if (blocked) {
 		const toggle = createBadgeIndicator({
 			container: badgesContainer,
-			className: "task-card__blocked-toggle is-visible",
+			className: blocked.className,
 			icon: "git-merge",
-			tooltip: toggleLabel,
+			tooltip: blocked.tooltip,
 			onClick: createBlockedByToggleClickHandler(task, plugin, card, handlers),
 		});
 		if (toggle) {
-			toggle.dataset.count = String(blockedByPaths.length);
+			toggle.dataset.count = String(blocked.count);
+			toggle.dataset.blockedState = blocked.state;
 		}
 	}
 }
@@ -526,9 +588,7 @@ function updateBlockingToggle(options: UpdateTaskCardSecondaryBadgesOptions): vo
 	const { card, task, plugin, handlers } = options;
 	const blockingCount = task.blocking?.length ?? 0;
 	const shouldExist = blockingCount > 0;
-	const toggleLabel = plugin.i18n.translate(msg({ message: "Blocking {count} tasks", context: "ui.taskCard.blockingToggle" }), {
-		count: blockingCount,
-	});
+	const toggleLabel = getBlockingToggleTooltip(task, plugin, blockingCount);
 
 	const toggle = updateBadgeIndicator(card, ".task-card__blocking-toggle", {
 		shouldExist,
@@ -567,19 +627,17 @@ function updateBlockingToggle(options: UpdateTaskCardSecondaryBadgesOptions): vo
 
 function updateBlockedByToggle(options: UpdateTaskCardSecondaryBadgesOptions): void {
 	const { card, task, plugin, handlers } = options;
-	const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
-	const shouldExist = blockedByPaths.length > 0;
-	const toggleLabel = `${tTaskCard(plugin, "blockedBadge")} (${blockedByPaths.length})`;
+	const blocked = describeBlockedToggle(task, plugin);
 
 	const toggle = updateBadgeIndicator(card, ".task-card__blocked-toggle", {
-		shouldExist,
-		className: "task-card__blocked-toggle is-visible",
+		shouldExist: blocked !== null,
+		className: blocked?.className ?? "task-card__blocked-toggle is-visible",
 		icon: "git-merge",
-		tooltip: toggleLabel,
+		tooltip: blocked?.tooltip ?? "",
 		onClick: createBlockedByToggleClickHandler(task, plugin, card, handlers),
 	});
 
-	if (!shouldExist) {
+	if (!blocked) {
 		removeRelationshipContainer(card, ".task-card__blocked-by");
 		return;
 	}
@@ -590,14 +648,18 @@ function updateBlockedByToggle(options: UpdateTaskCardSecondaryBadgesOptions): v
 
 	toggle.classList.add("is-visible");
 	toggle.classList.remove("is-hidden");
-	toggle.dataset.count = String(blockedByPaths.length);
+	for (const stateClass of Object.values(BLOCKED_STATE_CLASSES)) {
+		toggle.classList.toggle(stateClass, stateClass === blocked.stateClass);
+	}
+	toggle.dataset.count = String(blocked.count);
+	toggle.dataset.blockedState = blocked.state;
 
 	if (toggle.classList.contains("task-card__blocked-toggle--expanded")) {
 		handlers.toggleBlockedByTasks(card, task, true).catch((error: unknown) => {
 			getTaskCardBadgeLogger(plugin).error("Error refreshing blocked-by tasks", {
 				category: "internal",
 				operation: "refresh-blocked-by-tasks",
-				details: { taskPath: task.path, blockedByCount: blockedByPaths.length },
+				details: { taskPath: task.path, blockedByCount: blocked.count },
 				error,
 			});
 		});
