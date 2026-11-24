@@ -12,7 +12,7 @@ import {
 	updateMetadataVisibility,
 	type TaskCardPropertyOptions,
 } from "./taskCardProperties";
-import { getBlockedByTaskPaths, resolveBlockedConstraint } from "./taskCardRelationships";
+import { resolveBlockedConstraint } from "./taskCardRelationships";
 import { prepareInteractiveControl } from "./taskCardIndicators";
 import { openPopover } from "./kit/popover";
 import { BLOCKING_TASKS_SELECTOR } from "./taskCardRelationshipExpansion";
@@ -355,18 +355,16 @@ function createBlockedMetadataPill(config: RenderTaskCardMetadataConfig): HTMLEl
 		}
 	);
 
-	if (getBlockedByTaskPaths(task, plugin.app).length > 0) {
-		prepareInteractiveControl(blockedPill);
-		blockedPill.setAttribute("aria-label", pillText);
-		blockedPill.setAttribute(
-			"aria-expanded",
-			String(Boolean(card.querySelector(".task-card__blocked-by")))
-		);
-		blockedPill.addEventListener("click", (event) => {
-			event.stopPropagation();
-			onBlockedByToggle();
-		});
-	}
+	prepareInteractiveControl(blockedPill);
+	blockedPill.setAttribute("aria-label", pillText);
+	blockedPill.setAttribute(
+		"aria-expanded",
+		String(Boolean(card.querySelector(".task-card__blocked-by")))
+	);
+	blockedPill.addEventListener("click", (event) => {
+		event.stopPropagation();
+		onBlockedByToggle();
+	});
 
 	return blockedPill;
 }
