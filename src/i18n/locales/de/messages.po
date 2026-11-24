@@ -2884,6 +2884,11 @@ msgctxt "generated Bases column name"
 msgid "Completed"
 msgstr "Abgeschlossen"
 
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.taskStatuses.categories.completed"
+msgid "Completed"
+msgstr "Abgeschlossen"
+
 #: src/i18n/messages.ts
 msgctxt "ui.taskCard.labels.completed"
 msgid "Completed"
@@ -8153,6 +8158,11 @@ msgctxt "generated Bases grouping label"
 msgid "Not started"
 msgstr "Nicht begonnen"
 
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.taskStatuses.categories.planned"
+msgid "Not started"
+msgstr "Nicht begonnen"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.notSyncedYet"
 msgid "Not synced yet"
@@ -10930,6 +10940,11 @@ msgstr "Zeiterfassung für diese Aufgabe starten"
 msgctxt "modals.icsNoteCreation.startLabel"
 msgid "Start: "
 msgstr "Start: "
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.taskStatuses.categories.inProgress"
+msgid "Started"
+msgstr "Begonnen"
 
 #: src/components/BatchContextMenu.ts
 #: src/components/TaskContextMenu.ts
