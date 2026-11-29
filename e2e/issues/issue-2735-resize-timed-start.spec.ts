@@ -3,15 +3,19 @@ import { closeObsidian, launchObsidian, setObsidianViewport } from '../obsidian'
 
 async function dragEdge(page: Page, event: Locator, edge: 'start' | 'end', fraction: number) {
 	const handle = event.locator(`.tnc-resize-${edge}.is-v`);
-	await expect(handle).toBeAttached({ timeout: 3000 });
-	const box = await event.boundingBox();
-	const grip = await handle.boundingBox();
-	if (!box || !grip) throw new Error('Timed event or resize handle is offscreen');
-	const x = grip.x + grip.width / 2;
-	const y = grip.y + grip.height / 2;
+	await handle.hover({ timeout: 3000 });
+	const { x, y, targetY } = await handle.evaluate((grip, { edge, fraction }) => {
+		const handle = grip.getBoundingClientRect();
+		const event = grip.closest('.tnc-item')!.getBoundingClientRect();
+		return {
+			x: handle.x + handle.width / 2,
+			y: handle.y + handle.height / 2,
+			targetY: (edge === 'start' ? event.top : event.bottom) + event.height * fraction,
+		};
+	}, { edge, fraction });
 	await page.mouse.move(x, y);
 	await page.mouse.down();
-	await page.mouse.move(x, (edge === 'start' ? box.y : box.y + box.height) + box.height * fraction, { steps: 8 });
+	await page.mouse.move(x, targetY, { steps: 8 });
 	await page.mouse.up();
 }
 
