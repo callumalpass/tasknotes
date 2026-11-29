@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { closeObsidian, launchObsidian, setObsidianViewport, type ObsidianApp } from '../obsidian';
 
 const folder = `issue-2739-${Date.now()}`;
@@ -54,6 +54,14 @@ async function openView(view: string) {
 	return page.locator(`.workspace-leaf.mod-active ${item}[data-task-path="${task}"]`).first();
 }
 
+async function closeEditor(editor: Locator) {
+	const discard = page.getByRole('button', { name: 'Discard changes', exact: true });
+	await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+	await expect.poll(async () => await discard.isVisible() || !(await editor.isVisible())).toBe(true);
+	if (await discard.isVisible()) await discard.click();
+	await expect(editor).toBeHidden();
+}
+
 for (const view of Object.keys(views)) {
 	test(`${view} task menu activates its displayed keyboard shortcuts`, async ({}, testInfo) => {
 		const card = await openView(view);
@@ -78,23 +86,27 @@ for (const view of Object.keys(views)) {
 			await page.keyboard.press(key);
 			await expect(target, `${key} in ${view}`).toBeVisible();
 			await expect(menu).toBeHidden();
-			await page.keyboard.press('Escape');
-			await expect(target).toBeHidden();
+			if (key === 'e') await closeEditor(edit);
+			else {
+				await page.keyboard.press('Escape');
+				await expect(target).toBeHidden();
+			}
 		}
 		await card.click({ button: 'right' });
 		await menuItem(/^Edit task$/i).click();
 		await expect(edit).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(edit).toBeHidden();
+		await closeEditor(edit);
 
 		await card.click({ button: 'right' });
-		await page.keyboard.press('ArrowDown');
+		const openNote = menuItem(/^Open note$/i);
+		await openNote.hover();
+		await expect(openNote).toHaveClass(/\bselected\b/);
+		await page.keyboard.press('ArrowUp');
 		await expect(menuItem(/^Edit task$/i)).toHaveClass(/\bselected\b/);
 		await page.keyboard.press('Enter');
 		await expect(edit).toBeVisible();
 		await expect(menu).toBeHidden();
-		await page.keyboard.press('Escape');
-		await expect(edit).toBeHidden();
+		await closeEditor(edit);
 	});
 }
 
