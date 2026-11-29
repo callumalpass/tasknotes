@@ -900,8 +900,8 @@ export function formatTimestampForDisplay(
  */
 export function hasTimeComponent(dateString: string): boolean {
 	if (!dateString) return false;
-	// Check for 'T' followed by time pattern (HH:mm or HH:mm:ss)
-	return /[T ]\d{2}:\d{2}/.test(dateString);
+	// Stored ISO date-times use T; a space-separated display label is not an ISO time.
+	return /T\d{2}:\d{2}/.test(dateString);
 }
 
 /**

@@ -824,7 +824,7 @@ test("an all-empty primary group still keeps subgroup movement on the correct pr
 
 test("Undo restores group fields and completion metadata while preserving later unrelated edits", async () => {
 	await openView();
-	const previousToast = await instance.page.locator(".tn-toast").elementHandle();
+	const previousToast = await instance.page.$(".tn-toast");
 	await card("Source").dragTo(card("Done"));
 	await expect.poll(async () => (await frontmatter()).status).toBe("done");
 	if (previousToast) await expect.poll(() => previousToast.evaluate((toast) => toast.isConnected)).toBe(false);
@@ -850,7 +850,7 @@ test("Undo restores group fields and completion metadata while preserving later 
 
 test("Undo refuses to overwrite a later edit to a moved field", async () => {
 	await openView();
-	const previousToast = await instance.page.locator(".tn-toast").elementHandle();
+	const previousToast = await instance.page.$(".tn-toast");
 	await card("Source").dragTo(card("Done"));
 	await expect.poll(async () => (await frontmatter()).status).toBe("done");
 	if (previousToast) await expect.poll(() => previousToast.evaluate((toast) => toast.isConnected)).toBe(false);

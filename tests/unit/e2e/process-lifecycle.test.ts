@@ -1,15 +1,19 @@
 import { EventEmitter } from "node:events";
 import type { ChildProcess } from "node:child_process";
+import fs from "node:fs";
 import { stopOwnedProcess } from "../../../e2e/process-lifecycle";
 
 function ownedChild(): ChildProcess {
 	return Object.assign(new EventEmitter(), { pid: 123456, exitCode: null, signalCode: null }) as unknown as ChildProcess;
 }
 
+const linuxTest = process.platform === "linux" ? it : it.skip;
+
 describe("isolated Obsidian process shutdown", () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 		jest.spyOn(process, "kill").mockReturnValue(true);
+		jest.spyOn(fs, "readFileSync").mockReturnValue(`Name:\tobsidian\nState:\tR (running)\nPPid:\t${process.pid}\n`);
 	});
 	afterEach(() => {
 		jest.useRealTimers();
@@ -51,6 +55,39 @@ describe("isolated Obsidian process shutdown", () => {
 		await jest.advanceTimersByTimeAsync(6000);
 		await rejected;
 		expect(child.listenerCount("exit")).toBe(0);
+	});
+
+	linuxTest("accepts kernel proof of an exited zombie when Node's exit notification is delayed", async () => {
+		const child = ownedChild();
+		jest.mocked(fs.readFileSync).mockReturnValue(`Name:\tobsidian\nState:\tZ (zombie)\nPPid:\t${process.pid}\n`);
+		const stopped = stopOwnedProcess(child);
+		const completed = expect(stopped).resolves.toBeUndefined();
+		await jest.advanceTimersByTimeAsync(6000);
+		await completed;
+		expect(child.listenerCount("exit")).toBe(0);
+	});
+
+	linuxTest("does not accept a zombie belonging to another parent as exit proof", async () => {
+		const child = ownedChild();
+		jest.mocked(fs.readFileSync).mockReturnValue(`Name:\tobsidian\nState:\tZ (zombie)\nPPid:\t${process.pid + 1}\n`);
+		const stopped = stopOwnedProcess(child);
+		const rejected = expect(stopped).rejects.toThrow("Timed out waiting for owned Obsidian process to exit");
+		await jest.advanceTimersByTimeAsync(6000);
+		await rejected;
+	});
+
+	linuxTest.each([true, false])("requires available procfs before accepting a missing PID (procfs: %s)", async (available) => {
+		const child = ownedChild();
+		jest.mocked(fs.readFileSync).mockImplementation((file) => {
+			if (available && String(file) === "/proc/self/status") return "State:\tR (running)";
+			throw Object.assign(new Error("missing"), { code: "ENOENT" });
+		});
+		const stopped = stopOwnedProcess(child);
+		const checked = available
+			? expect(stopped).resolves.toBeUndefined()
+			: expect(stopped).rejects.toThrow("Timed out waiting for owned Obsidian process to exit");
+		await jest.advanceTimersByTimeAsync(6000);
+		await checked;
 	});
 
 	it("handles absent and already-exited roots without waiting", async () => {

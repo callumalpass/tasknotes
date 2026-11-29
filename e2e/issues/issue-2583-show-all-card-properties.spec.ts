@@ -138,5 +138,5 @@ test('narrow agenda cards show every property when the setting is on', async () 
       .filter(element => element.offsetParent)
       .every(element => element.getBoundingClientRect().right <= bounds.right + 1);
   })).toBe(true);
-  expect((await wrapped.boundingBox())!.height).toBeGreaterThan(collapsedHeight);
+  await expect.poll(async () => (await wrapped.boundingBox())?.height ?? 0).toBeGreaterThan(collapsedHeight);
 });

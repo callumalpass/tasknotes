@@ -141,7 +141,7 @@ test('pinching anchors the time and saves the height across reopening', async ({
 	await openCalendar();
 	expect(await slotPixels()).toBe(48);
 	await openCalendar({ slotHeight: 30 });
-	expect(await slotPixels()).toBe(30);
+	await expect.poll(slotPixels).toBe(30);
 });
 
 test('an incremental Bases refresh does not interrupt an active pinch', async () => {
