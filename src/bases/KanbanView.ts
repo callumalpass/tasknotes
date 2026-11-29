@@ -21,6 +21,7 @@ import { readBasesViewConfigValue, readBasesViewPropertyId } from "./basesViewCo
 import type { StatusConfig, TaskInfo } from "../types";
 import { identifyTaskNotesFromBasesData, type BasesDataItem } from "./helpers";
 import { createTaskCard, openTaskMenu, type TaskCardOptions } from "../ui/TaskCard";
+import { getActiveBlockedByTaskPaths } from "../ui/taskCardRelationships";
 import { renderGroupTitle } from "./groupTitleRenderer";
 import { groupKeyLabel, NONE_GROUP_KEY, TRUE_GROUP_KEY, FALSE_GROUP_KEY } from "./groupKeys";
 import { type LinkServices } from "../ui/renderers/linkRenderer";
@@ -792,6 +793,9 @@ export class KanbanView extends BasesViewBase {
 
 			return JSON.stringify({
 				tasks: tasks.map(withoutBasesEntry),
+				activeBlockedBy: tasks.map((task) =>
+					getActiveBlockedByTaskPaths(task, this.plugin).sort()
+				),
 				relatedTasks,
 				visiblePaths: renderTasks.map((task) => task.path),
 				properties: dataItems.map((item) => ({

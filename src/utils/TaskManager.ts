@@ -1085,6 +1085,20 @@ export class TaskManager extends Events {
 		return this._dependencyCache.getBlockingTaskPaths(taskPath);
 	}
 
+	getActiveBlockingTaskPaths(taskPath: string): string[] {
+		if (!this._dependencyCache) {
+			return [];
+		}
+		return this._dependencyCache.getActiveBlockingTaskPaths(taskPath);
+	}
+
+	getDependentTaskPaths(taskPath: string): string[] {
+		if (!this._dependencyCache) {
+			return [];
+		}
+		return this._dependencyCache.getDependentTaskPaths(taskPath);
+	}
+
 	getBlockedTaskPaths(taskPath: string): string[] {
 		if (!this._dependencyCache) {
 			tasknotesLogger.warn("DependencyCache not set in TaskManager", {
@@ -1291,6 +1305,7 @@ export class TaskManager extends Events {
 			...task,
 			path,
 		});
+		this._dependencyCache?.updateTaskCompletionStatus?.(path, taskInfo.status);
 		filterIndexChanged = this.updateFilterIndexesFromTaskInfo(path, taskInfo);
 		this.trigger("file-updated", { path, updatedTask: taskInfo, filterIndexChanged });
 	}

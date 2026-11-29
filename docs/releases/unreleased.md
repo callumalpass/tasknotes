@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- (#2736) Fixed the `Blocked (x)` count and blocked dependency badge on task cards counting completed blockers; task cards now count and expand only incomplete blockers and hide the indicator once no open blockers remain (thanks to @Oneiran)
