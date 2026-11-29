@@ -176,11 +176,11 @@ export async function handleCalendarEventResize(
 
 	// Handle timeblock resize
 	if (eventType === "timeblock") {
-		if (!info.event.start || !timeblock) {
+		if (!info.oldEvent.start || !timeblock) {
 			info.revert();
 			return;
 		}
-		const originalDate = format(info.event.start, "yyyy-MM-dd");
+		const originalDate = info.oldEvent.extendedProps.originalDate ?? format(info.oldEvent.start, "yyyy-MM-dd");
 		if (await handleTimeblockResize(info, timeblock, originalDate, context.plugin)) {
 			context.refreshEvent(info.event);
 		}
@@ -271,15 +271,18 @@ async function applyTaskCalendarGesture(
 	kind: "drop" | "resize"
 ): Promise<void> {
 	const { taskInfo, modelEntry } = info.oldEvent.extendedProps;
-	if (!taskInfo || !modelEntry || !info.event.start) {
+	const { start: startDate, end } = info.event;
+	if (!taskInfo || !modelEntry || !startDate) {
 		info.revert();
 		return;
 	}
 	try {
-		const start = info.event.start.toISOString();
+		const start = startDate.toISOString();
 		const current = await context.plugin.cacheManager.getTaskInfo(taskInfo.path);
 		if (!current) throw new Error(`Missing task: ${taskInfo.path}`);
-		const change = { kind, start, end: info.event.end?.toISOString(), allDay: info.event.allDay };
+		const change = { kind, start, end: end?.toISOString(), allDay: info.event.allDay };
+		const resizeFromStart = kind === "resize" && !info.event.allDay && Boolean(end) &&
+			info.oldEvent.start?.getTime() !== startDate.getTime();
 		const timeFormat = (context.options.timeFormat ?? context.plugin.settings.calendarViewSettings?.timeFormat) === "12" ? "12" : "24";
 		const when = (value: string) => {
 			const date = parseDateToLocal(value);
@@ -287,7 +290,9 @@ async function applyTaskCalendarGesture(
 		};
 		// A projected occurrence follows the series' rule, so the drop position is not
 		// what changes: either this occurrence becomes a note, or the series time moves.
-		const pattern = planCalendarPatternGesture(current, modelEntry, change, context.timezone);
+		const pattern = planCalendarPatternGesture(
+			current, modelEntry, resizeFromStart ? { ...change, kind: "drop" } : change, context.timezone
+		);
 		if (pattern?.kind === "unchanged") {
 			info.revert();
 			return;
@@ -297,7 +302,10 @@ async function applyTaskCalendarGesture(
 			const occurrence = await context.plugin.taskService.materializeOccurrence(
 				current,
 				pattern.occurrenceDate,
-				pattern.overrides
+				{
+					...pattern.overrides,
+					...(resizeFromStart && end ? { timeEstimate: Math.round((end.getTime() - startDate.getTime()) / 60_000) } : {}),
+				}
 			);
 			await context.refreshTask(current);
 			const moved = uiText(
@@ -322,27 +330,23 @@ async function applyTaskCalendarGesture(
 		const result = await captureTaskUndo(context.plugin, current, () => context.plugin.taskService.applyCalendarEdit(
 			current,
 			modelEntry,
-			{
-				kind,
-				start,
-				end: info.event.end?.toISOString(),
-				allDay: info.event.allDay,
-			},
-			context.timezone
+			change,
+			context.timezone,
+			{ resizeFromStart }
 		));
 		if (result.task) {
 			await context.refreshTask(result.task);
-			const feedback = kind === "resize" && info.event.end
-				? calendarResizeFeedback(result.task.title, info.event.start, info.event.end)
+			const feedback = kind === "resize" && end
+				? calendarResizeFeedback(result.task.title, startDate, end)
 				: pattern?.kind === "series-time"
 					? `${result.task.title} · ${uiText(
 						msg({
 							message: "Series time changed to {time}. Later occurrences now appear at this time; the next occurrence keeps its own time.",
 							context: "calendar recurring pattern drop feedback",
 						}),
-						{ time: formatTime(info.event.start, timeFormat) }
+						{ time: formatTime(startDate, timeFormat) }
 					)}`
-					: `${result.task.title} · ${formatUIDate(info.event.start, "PP")}${info.event.allDay ? "" : ` ${formatTime(info.event.start, timeFormat)}`}`;
+					: `${result.task.title} · ${formatUIDate(startDate, "PP")}${info.event.allDay ? "" : ` ${formatTime(startDate, timeFormat)}`}`;
 			showTaskUndo(result.undo ? [result.undo] : [], false, 1, context.plugin.app.vault, feedback);
 		}
 		else info.revert();

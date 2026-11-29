@@ -818,6 +818,14 @@ export async function handleTimeblockResize(
 		// Calculate new times
 		const newStartTime = format(start, "HH:mm");
 		const newEndTime = format(end, "HH:mm");
+		// The note stores wall-clock times on its date, plus the following midnight.
+		const updated = { ...timeblock, startTime: newStartTime, endTime: newEndTime };
+		if (format(start, "yyyy-MM-dd") !== originalDate ||
+			getTimeblockEndDateTime(updated, originalDate).slice(0, 16) !== format(end, "yyyy-MM-dd'T'HH:mm")) {
+			resizeInfo.revert();
+			return false;
+		}
+
 
 		// Update timeblock in daily note (same date, just time change)
 		await updateTimeblockInDailyNote(
@@ -830,7 +838,7 @@ export async function handleTimeblockResize(
 			collectFileUndo(plugin, receipts)
 		);
 		if (resizeInfo.event.extendedProps) {
-			resizeInfo.event.extendedProps.timeblock = { ...timeblock, startTime: newStartTime, endTime: newEndTime };
+			resizeInfo.event.extendedProps.timeblock = updated;
 		}
 
 		showTaskUndo([createFileUndo(plugin, receipts)], false, 1, plugin.app.vault, calendarResizeFeedback(timeblock.title, start, end));

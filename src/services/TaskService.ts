@@ -614,6 +614,7 @@ export class TaskService {
 		timezone: string,
 		options: {
 			now?: string;
+			resizeFromStart?: boolean;
 			confirmClearInstances?: (cleared: { complete: string[]; skipped: string[] }) => Promise<boolean>;
 		} = {}
 	): Promise<TaskInfo | null> {
@@ -621,16 +622,23 @@ export class TaskService {
 		if (!(file instanceof TFile)) throw new Error(`Cannot find task file: ${task.path}`);
 		const freshTask = await this.plugin.cacheManager.getTaskInfo(task.path);
 		if (!freshTask) throw new Error(`Cannot read task: ${task.path}`);
-		const plan = planCalendarEdit({
+		const input = {
 			task: freshTask, entry, change, timezone,
 			now: options.now ?? getCurrentTimestamp(),
 			fieldMapping: this.plugin.fieldMapper.getMapping(),
-		});
-		if ((plan.clearedInstances.complete.length || plan.clearedInstances.skipped.length)
+		};
+		// Reuse the model's scheduling rules and duration rules in one note write.
+		// Time entries already save both timestamps in their resize plan.
+		const move = options.resizeFromStart && entry.type !== "timeEntry"
+			? planCalendarEdit({ ...input, change: { ...change, kind: "drop" } })
+			: null;
+		const plan = planCalendarEdit({ ...input, task: move?.updatedTask ?? freshTask });
+		const cleared = move?.clearedInstances ?? plan.clearedInstances;
+		if ((cleared.complete.length || cleared.skipped.length)
 			&& options.confirmClearInstances
-			&& !await options.confirmClearInstances(plan.clearedInstances)) return null;
+			&& !await options.confirmClearInstances(cleared)) return null;
 		await processVaultFrontMatter(this.plugin.app, file, (frontmatter) => {
-			for (const operation of plan.frontmatterPatch) {
+			for (const operation of [...(move?.frontmatterPatch ?? []), ...plan.frontmatterPatch]) {
 				if (operation.op === "delete") delete frontmatter[operation.field];
 				else frontmatter[operation.field] = operation.value;
 			}

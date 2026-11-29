@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- (#2735) You can now resize timed tasks and timeblocks from the top edge in the Day and Week calendar grids. Thanks to @Oneiran for reporting.
