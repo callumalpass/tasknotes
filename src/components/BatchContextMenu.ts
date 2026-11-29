@@ -1,4 +1,4 @@
-import { renderPriorityMenuGlyph, renderTaskMenuKeyHint } from "../ui/kit/menu";
+import { renderPriorityMenuGlyph, registerTaskMenuShortcut } from "../ui/kit/menu";
 import { archiveTasksWithUndo, openTaskPropertyPicker, type TaskPickerProperty } from "../ui/taskPropertyPickers";
 import { menuItemAnchor } from "./task-context-menu/helpers";
 import { uiText } from "../i18n/runtime";
@@ -69,7 +69,7 @@ export class BatchContextMenu {
 		) =>
 			this.menu.addItem((item) => {
 				item.setTitle(title);
-				renderTaskMenuKeyHint(item, property);
+				registerTaskMenuShortcut(this.menu, item, property);
 				if (icon) item.setIcon(icon);
 				else renderPriorityMenuGlyph(item, {}, this.options.plugin.priorityManager.getPrioritiesByWeight());
 				item.onClick((event) => {
