@@ -2,6 +2,7 @@ import type { App, TFile } from "obsidian";
 import { EditorState, type ChangeSpec, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import type { EmbeddableMarkdownEditor } from "../editor/EmbeddableMarkdownEditor";
+import { disableTaskLinkOverlay } from "../editor/taskLinkOverlayScope";
 import { fieldLabelForId } from "../i18n/fieldLabels";
 import { createTaskModalMarkdownEditor } from "./taskModalEditorAdapter";
 import { normalizeTaskModalTitleValue } from "./taskModalTitleInput";
@@ -63,6 +64,8 @@ export function createTaskModalTitleEditor(
 		enterVimInsertMode: true,
 		extensions: [
 			keepSingleLine(),
+			// A task card does not fit on the title's single line (#2744).
+			disableTaskLinkOverlay(),
 			EditorView.contentAttributes.of({
 				class: "title-input",
 				"aria-labelledby": labelEl.id,
