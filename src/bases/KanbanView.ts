@@ -440,7 +440,9 @@ export class KanbanView extends BasesViewBase {
 		try {
 			const get = (key: string): unknown => readBasesViewConfigValue(this.config, key);
 			this.swimLanePropertyId = readBasesViewPropertyId(this.config, "swimLane");
-			this.columnWidth = (get("columnWidth") as number) || 280;
+			const rawColumnWidth = Number(get("columnWidth"));
+			this.columnWidth =
+				Number.isFinite(rawColumnWidth) && rawColumnWidth > 0 ? rawColumnWidth : 280;
 			this.maxSwimlaneHeight = (get("maxSwimlaneHeight") as number) || 600;
 			// A board in a note's relationships panel usually holds a handful of tasks, so unless the
 			// view says otherwise it shows only the columns that have tasks.
@@ -813,6 +815,7 @@ export class KanbanView extends BasesViewBase {
 				),
 				viewName: this.basesController?.viewName,
 				sort: this.config.getSort(),
+				columnWidth: this.columnWidth,
 				collapsedColumns: this.collapsedColumns,
 				settings: this.plugin.settings,
 				// Relative dates and running time totals may change without a file update.
@@ -1652,7 +1655,10 @@ export class KanbanView extends BasesViewBase {
 		);
 
 		// Set CSS variable for column width (allows responsive override)
-		this.boardEl.style.setProperty("--kanban-column-width", this.getRenderedColumnWidth());
+		this.boardEl.style.setProperty(
+			"--kanban-column-width",
+			`${this.getEffectiveColumnWidth(this.boardEl, false)}px`
+		);
 
 		// Render columns without swimlanes
 		const visibleProperties = this.getVisibleProperties();
@@ -1795,15 +1801,18 @@ export class KanbanView extends BasesViewBase {
 	): Promise<void> {
 		if (!this.boardEl) return;
 
+		// Add swimlanes class to board
+		this.boardEl.addClass("kanban-view__board--swimlanes");
+
 		// Set CSS variables for column width and swimlane max height
-		this.boardEl.style.setProperty("--kanban-column-width", this.getRenderedColumnWidth());
+		this.boardEl.style.setProperty(
+			"--kanban-column-width",
+			`${this.getEffectiveColumnWidth(this.boardEl, true)}px`
+		);
 		this.boardEl.style.setProperty(
 			"--kanban-swimlane-max-height",
 			`${this.maxSwimlaneHeight}px`
 		);
-
-		// Add swimlanes class to board
-		this.boardEl.addClass("kanban-view__board--swimlanes");
 
 		// Create header row
 		const headerRow = this.boardEl.createDiv({
@@ -1984,7 +1993,7 @@ export class KanbanView extends BasesViewBase {
 		const doc = this.containerEl.ownerDocument;
 		const column = createElementInDocument(doc, "div");
 		column.className = "kanban-view__column";
-		column.style.width = this.getRenderedColumnWidth();
+		column.style.width = this.getRenderedColumnWidth(false);
 		column.setAttribute("data-group", groupKey);
 		column.dataset.empty = String(tasks.length === 0);
 		this.applyStatusColor(
@@ -2151,8 +2160,26 @@ export class KanbanView extends BasesViewBase {
 		setIcon(button, collapsed ? "chevron-right" : "chevron-left");
 	}
 
-	private getRenderedColumnWidth(): string {
-		return this.boardEl?.style.getPropertyValue("--kanban-column-width") || `${this.columnWidth}px`;
+	private getSwimlaneLabelWidth(board: HTMLElement | null, swimlanes: boolean): number {
+		if (!swimlanes) return 0;
+		return board && board.clientWidth > 0 && board.clientWidth < 480 ? 72 : 96;
+	}
+
+	private getEffectiveColumnWidth(
+		board: HTMLElement | null = this.boardEl,
+		swimlanes?: boolean
+	): number {
+		const isSwimlanes =
+			swimlanes ?? board?.classList.contains("kanban-view__board--swimlanes") ?? false;
+		if (board && board.clientWidth > 0 && board.clientWidth < 480) {
+			const labelWidth = this.getSwimlaneLabelWidth(board, isSwimlanes);
+			return Math.max(0, Math.min(this.columnWidth, board.clientWidth - labelWidth - 16));
+		}
+		return this.columnWidth;
+	}
+
+	private getRenderedColumnWidth(swimlanes?: boolean): string {
+		return `var(--kanban-column-width, ${this.getEffectiveColumnWidth(this.boardEl, swimlanes)}px)`;
 	}
 
 	private updateBoardLayout(): void {
@@ -2162,18 +2189,12 @@ export class KanbanView extends BasesViewBase {
 		const columns = Array.from(board.querySelectorAll<HTMLElement>(
 			swimlanes ? ".kanban-view__column-header-cell" : ".kanban-view__column"
 		));
-		const labelWidth = swimlanes ? (board.clientWidth < 480 ? 72 : 96) : 0;
-		const collapsedColumns = columns.filter(column => column.classList.contains("kanban-view__column--collapsed"));
-		const collapsedCount = collapsedColumns.length;
-		const collapsedWidth = collapsedColumns.reduce((total, column) => total + (column.getBoundingClientRect().width || 48), 0);
-		const openCount = columns.length - collapsedCount;
-		const available = board.clientWidth - labelWidth - 16 - collapsedWidth - Math.max(0, columns.length - 1) * (swimlanes ? 0 : 8);
-		const width = board.clientWidth < 480
-			? Math.max(0, Math.min(this.columnWidth, board.clientWidth - labelWidth - 16))
-			: Math.max(320, Math.min(this.columnWidth, available / Math.max(1, openCount)));
+		const labelWidth = this.getSwimlaneLabelWidth(board, swimlanes);
+		const width = this.getEffectiveColumnWidth(board, swimlanes);
+		const openTrack = `var(--kanban-column-width, ${width}px)`;
 		const tracks = columns.map(column => {
 			const collapsed = column.classList.contains("kanban-view__column--collapsed");
-			const track = collapsed ? "var(--tn-kanban-collapsed-column-width, 48px)" : `${width}px`;
+			const track = collapsed ? "var(--tn-kanban-collapsed-column-width, 48px)" : openTrack;
 			column.style.width = track;
 			return track;
 		});
@@ -2181,7 +2202,7 @@ export class KanbanView extends BasesViewBase {
 		board.style.setProperty("--kanban-column-width", `${width}px`);
 		if (swimlanes) {
 			for (const row of Array.from(board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row"))) {
-				row.style.gridTemplateColumns = `${labelWidth}px ${tracks.join(" ")}`;
+				row.style.gridTemplateColumns = `var(--kanban-swimlane-label-width, ${labelWidth}px) ${tracks.join(" ")}`;
 				Array.from(row.querySelectorAll<HTMLElement>(".kanban-view__swimlane-column")).forEach((cell, index) => {
 					cell.classList.toggle("kanban-view__column--collapsed", columns[index]?.classList.contains("kanban-view__column--collapsed") ?? false);
 				});

@@ -43,3 +43,4 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2735) You can now resize timed tasks and timeblocks from the top edge in the Day and Week calendar grids. Thanks to @Oneiran for reporting.
 - (#2736) Fixed the `Blocked (x)` count and blocked dependency badge on task cards counting completed blockers; task cards now count and expand only incomplete blockers and hide the indicator once no open blockers remain (thanks to @Oneiran)
 - (#2740) Made time entry date headers in the Time Entries dialog follow the configured Calendar locale (falling back to the browser/system locale) and the Date format preference instead of the interface language, so they match the Start and End inputs. Thanks to @Oneiran for reporting.
+- (#2754) Fixed the Kanban view Column Width slider not changing rendered column widths in flat or swimlane layouts. Thanks to @monsieurcharriere for reporting.
