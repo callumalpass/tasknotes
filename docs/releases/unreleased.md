@@ -34,5 +34,6 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
-- (#2734) You can now edit the start and end times of an existing timeblock in its calendar dialog. Thanks to @Oneiran for reporting.
 - (#2739) Keyboard shortcuts shown in task context menus now open the corresponding action. Thanks to @Oneiran for reporting.
+- (#2734) You can now edit the start and end times of an existing timeblock in its calendar dialog. Thanks to @Oneiran for reporting.
+- (#2736) Fixed the `Blocked (x)` count and blocked dependency badge on task cards counting completed blockers; task cards now count and expand only incomplete blockers and hide the indicator once no open blockers remain (thanks to @Oneiran)

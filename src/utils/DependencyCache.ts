@@ -619,6 +619,47 @@ export class DependencyCache extends Events {
 	}
 
 	/**
+	 * Get incomplete blocking task paths (status-aware)
+	 */
+	getActiveBlockingTaskPaths(taskPath: string): string[] {
+		if (!this.indexesBuilt) {
+			this.buildIndexesSync();
+		}
+		const blocking = this.activeDependencySources.get(taskPath);
+		return blocking ? Array.from(blocking) : [];
+	}
+
+	/**
+	 * Get all task paths that depend on this task, regardless of completion status.
+	 */
+	getDependentTaskPaths(taskPath: string): string[] {
+		if (!this.indexesBuilt) {
+			this.buildIndexesSync();
+		}
+		const dependents = this.dependencyTargets.get(taskPath);
+		return dependents ? Array.from(dependents) : [];
+	}
+
+	/**
+	 * Synchronize a task's completion status immediately after a write so
+	 * status-aware blocking queries stay current before metadataCache updates.
+	 */
+	updateTaskCompletionStatus(path: string, status: string | undefined): void {
+		if (!this.indexesBuilt || !this.isValidFile(path)) {
+			return;
+		}
+		const before = this.getFileRelationshipSignature(path);
+		const oldCompleted = this.completedStatusByPath.get(path) ?? false;
+		const newCompleted = Boolean(status && this.statusManager.isCompletedStatus(status));
+		this.completedStatusByPath.set(path, newCompleted);
+
+		if (oldCompleted !== newCompleted) {
+			this.rebuildActiveLinksForBlocker(path);
+			this.triggerIfFileRelationshipsChanged(path, before);
+		}
+	}
+
+	/**
 	 * Get blocked task paths (tasks that depend on this task)
 	 */
 	getBlockedTaskPaths(taskPath: string): string[] {
