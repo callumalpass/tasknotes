@@ -7,7 +7,8 @@ import { TaskRelationshipMenu } from "./task-context-menu/relationships";
 import { TaskPropertyMenu } from "./task-context-menu/properties";
 import { TaskRecurrenceMenu } from "./task-context-menu/recurrence";
 import type { TaskContextMenuOptions } from "./task-context-menu/types";
-import { getSubmenu, menuItemAnchor } from "./task-context-menu/helpers";
+import { getMenuOriginContext, getSubmenu, menuItemAnchor, type MenuAnchorContext } from "./task-context-menu/helpers";
+import type { PopoverPoint } from "../ui/kit/popover";
 import { displayError } from "../i18n/runtime";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -30,6 +31,7 @@ export class TaskContextMenu {
 	private menu: Menu;
 	private options: TaskContextMenuOptions;
 	private targetDoc: Document = activeDocument;
+	private originContext: MenuAnchorContext = {};
 	private completion: TaskCompletionMenu;
 	private relationships: TaskRelationshipMenu;
 	private properties: TaskPropertyMenu;
@@ -39,7 +41,7 @@ export class TaskContextMenu {
 		this.menu = menu;
 		this.options = options;
 		this.completion = new TaskCompletionMenu(options, menu);
-		this.relationships = new TaskRelationshipMenu(options, menu);
+		this.relationships = new TaskRelationshipMenu(options, menu, () => this.originContext);
 		this.properties = new TaskPropertyMenu(options, menu);
 		this.recurrence = new TaskRecurrenceMenu(options, menu);
 		this.buildMenu();
@@ -102,7 +104,7 @@ export class TaskContextMenu {
 			hint: Parameters<typeof registerTaskMenuShortcut>[2],
 			title: string,
 			icon: string | null,
-			open: (anchor: { x: number; y: number }) => void
+			open: (anchor: PopoverPoint) => void
 		) =>
 			this.menu.addItem((item) => {
 				registerTaskMenuShortcut(this.menu, item, hint);
@@ -116,9 +118,9 @@ export class TaskContextMenu {
 						},
 						plugin.settings.customPriorities
 					);
-				item.onClick((event) => open(menuItemAnchor(item, event)));
+				item.onClick((event) => open(menuItemAnchor(item, event, this.originContext)));
 			});
-		const propertyPicker = (property: TaskPickerProperty) => (anchor: { x: number; y: number }) =>
+		const propertyPicker = (property: TaskPickerProperty) => (anchor: PopoverPoint) =>
 			void openTaskPropertyPicker(plugin, property, [task], anchor, this.options.onUpdate);
 
 		pickerItem("status", this.statusTitle(task), "circle", propertyPicker("status"));
@@ -147,7 +149,7 @@ export class TaskContextMenu {
 			);
 			item.setIcon("refresh-ccw");
 			item.onClick((event) =>
-				void openTaskRecurrencePicker(plugin, task, menuItemAnchor(item, event), this.options.onUpdate)
+				void openTaskRecurrencePicker(plugin, task, menuItemAnchor(item, event, this.originContext), this.options.onUpdate)
 			);
 		});
 		if (typeof task.recurrence === "string" && task.recurrence) {
@@ -160,7 +162,7 @@ export class TaskContextMenu {
 			);
 			item.setIcon("bell");
 			item.onClick((event) =>
-				void openTaskReminderPicker(plugin, task, menuItemAnchor(item, event), this.options.onUpdate)
+				void openTaskReminderPicker(plugin, task, menuItemAnchor(item, event, this.originContext), this.options.onUpdate)
 			);
 		});
 
@@ -572,17 +574,16 @@ export class TaskContextMenu {
 	}
 
 	public show(event: MouseEvent): void {
-		// Store the document reference from the event target to support pop-out windows
-		// Use cross-window compatible instanceOf check
-		if ((event.target as Node)?.instanceOf?.(HTMLElement)) {
-			this.targetDoc = (event.target as HTMLElement).ownerDocument;
-		}
+		// Store the document and modal context from the event target to support pop-out windows and modal cards
+		this.originContext = getMenuOriginContext(event);
+		this.targetDoc = this.originContext.document ?? activeDocument;
 		showCoordinatedMenu(this.menu, event, this.options.onHide);
 	}
 
 	public showAtElement(element: HTMLElement): void {
-		// Store the document reference from the element to support pop-out windows
-		this.targetDoc = element.ownerDocument;
+		// Store the document and modal context from the element to support pop-out windows and modal cards
+		this.originContext = getMenuOriginContext(element);
+		this.targetDoc = this.originContext.document ?? activeDocument;
 		showCoordinatedMenuAtElement(this.menu, element, this.options.onHide);
 	}
 }

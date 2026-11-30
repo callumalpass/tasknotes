@@ -27,7 +27,7 @@ import {
 	withVaultFileMutation,
 } from "../services/VaultMutationService";
 import { openListPicker, type PickerItem } from "./kit/listPicker";
-import type { PopoverHandle, PopoverOptions } from "./kit/popover";
+import { isPopoverBlockedByModal, type PopoverHandle, type PopoverOptions } from "./kit/popover";
 import { showToast, type ToastAction } from "./kit/toast";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import { isTaskIdentificationTag } from "../utils/taskTagFiltering";
@@ -500,8 +500,7 @@ export async function openTaskPropertyPicker(
 	const multiple = ["tags", "contexts", "projects"].includes(property);
 	const feedback: TaskUndoFeedback = { undo: [], failed: false };
 	const previous = await Promise.all(tasks.map(async task => (await plugin.cacheManager.getTaskInfo(task.path))?.[property]));
-	const doc = "ownerDocument" in anchor ? anchor.ownerDocument : activeDocument;
-	if (doc.querySelector(".modal-container")) return;
+	if (isPopoverBlockedByModal(anchor)) return;
 	const apply = (value: TaskPropertyChoice) => {
 		changes = changes.then(async () => {
 			await changeTaskProperty(plugin, tasks, property, value, multiple ? feedback : undefined);
@@ -533,9 +532,7 @@ export async function openTaskPropertyChoices(
 	onClose?: () => void
 ): Promise<PopoverHandle | undefined> {
 	if (!tasks.length) return;
-	const doc = "ownerDocument" in anchor ? anchor.ownerDocument : activeDocument;
-	const blocked = () => !!doc.querySelector(".modal-container") && !("closest" in anchor && anchor.closest(".modal-container"));
-	if (blocked()) return;
+	if (isPopoverBlockedByModal(anchor)) return;
 	const clear = uiText(msg({ message: "Clear", context: "interaction clear" }));
 	const label = taskPropertyLabel(property, tasks);
 	const title = tasks.length > 1 ? `${label} · ${uiText(msg({ message: "{count, plural, one {# task selected} other {# tasks selected}}", context: "components/BatchContextMenu: BatchContextMenu.buildMenu display" }), { count: tasks.length })}` : undefined;
@@ -690,7 +687,7 @@ export async function openTaskPropertyChoices(
 		});
 	}
 	const allTasks = await plugin.cacheManager.getAllTasks();
-	if (blocked()) return;
+	if (isPopoverBlockedByModal(anchor)) return;
 	const values = new Set(allTasks.flatMap((task) => task[property] ?? []));
 	for (const task of tasks) for (const value of task[property] ?? []) values.add(value);
 	// The tag that makes a note a task is not offered, so it cannot be removed here.
