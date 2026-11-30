@@ -12,7 +12,7 @@ import {
 	updateMetadataVisibility,
 	type TaskCardPropertyOptions,
 } from "./taskCardProperties";
-import { getBlockedByTaskPaths } from "./taskCardRelationships";
+import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
 import { prepareInteractiveControl } from "./taskCardIndicators";
 import { openPopover } from "./kit/popover";
 import {
@@ -310,8 +310,11 @@ function createBlockedMetadataPill(config: RenderTaskCardMetadataConfig): HTMLEl
 	const blockedLabel = plugin.i18n.translate(
 		msg({ message: "Blocked", context: "ui.taskCard.blockedBadge" })
 	);
-	const blockedByPaths = getBlockedByTaskPaths(task, plugin.app);
-	const blockedCount = task.blockedBy?.length ?? 0;
+	const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
+	if ((task.blockedBy?.length ?? 0) > 0 && blockedByPaths.length === 0) {
+		return null;
+	}
+	const blockedCount = blockedByPaths.length;
 	const pillText = blockedCount > 0 ? `${blockedLabel} (${blockedCount})` : blockedLabel;
 	const blockedPill = metadataLine.createSpan({
 		cls: "task-card__metadata-pill task-card__metadata-pill--blocked",
