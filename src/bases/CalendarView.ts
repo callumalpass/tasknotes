@@ -1374,6 +1374,7 @@ export class CalendarView extends BasesViewBase {
 			timeZone: this.calendarTimezone,
 			locale: options.locale || this.plugin.settings.uiLanguage || navigator.language || "en",
 			editable: true,
+			resizableFromStart: true,
 			selectable: true,
 			navLinks: this.dateLinksEnabled(layout.view),
 			longPressDelay: Platform.isMobile ? 350 : 500,
@@ -2400,6 +2401,11 @@ export class CalendarView extends BasesViewBase {
 	}
 
 	private handleEventDidMount(arg: ItemArg<CalendarEventProps>): void {
+		// Opt in only for timed items whose TaskNotes write path can save a new start.
+		const props = arg.item.data;
+		if (arg.variant !== "timeline" && (arg.variant !== "timed" || (!props?.modelEntry && props?.eventType !== "timeblock"))) {
+			arg.el.querySelector(":scope > .tnc-resize-start")?.remove();
+		}
 		this.keyboard?.mount(arg);
 		this.updateSelectionModeUI(Boolean(this.plugin.taskSelectionService?.isSelectionModeActive()));
 		decorateCalendarEvent({ plugin: this.plugin, rootElement: this.rootElement, timeFormat: this.viewOptions.timeFormat === "12" ? "12" : "24" }, arg);
