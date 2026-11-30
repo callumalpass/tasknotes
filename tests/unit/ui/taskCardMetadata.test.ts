@@ -313,6 +313,19 @@ describe("taskCardMetadata", () => {
 		}
 	});
 
+	it("counts the empty column of a date the task lacks (#2756)", () => {
+		const { metadataLine } = createMetadataHost();
+		const values = metadataLine.createSpan();
+		const scheduled = metadataLine.createSpan({ cls: "task-card__date-slot task-card__date-slot--scheduled" });
+		scheduled.createSpan({ text: "Tomorrow" });
+		const due = metadataLine.createSpan({ cls: "task-card__date-slot task-card__date-slot--due" });
+		due.hidden = true;
+		fitTaskCardMetadata(values, metadataLine, undefined, "", true);
+		expect(due.hidden).toBe(true);
+		expect(metadataLine.dataset.dates).toBe("2");
+		expect(metadataLine.classList.contains("task-card__metadata--dated")).toBe(true);
+	});
+
 	it("moves a clipped atom wholly into overflow and restores it when its lane grows", () => {
 		const original = window.ResizeObserver;
 		let resize = () => {};

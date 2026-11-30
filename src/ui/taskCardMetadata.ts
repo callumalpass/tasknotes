@@ -48,7 +48,10 @@ export function fitTaskCardMetadata(values: HTMLElement, metadataLine: HTMLEleme
 			atoms.push(...chips);
 		} else atoms.push(property);
 	}
-	const dateSlots = Array.from(metadataLine.querySelectorAll<HTMLElement>(".task-card__date-slot")).filter((slot) => slot.childElementCount > 0);
+	const allDateSlots = Array.from(metadataLine.querySelectorAll<HTMLElement>(".task-card__date-slot"));
+	const dateSlots = allDateSlots.filter((slot) => slot.childElementCount > 0);
+	// The wide Task List keeps an empty column for a date this task lacks (#2756).
+	const emptyDateColumns = allDateSlots.length - dateSlots.length;
 	const summary = metadataLine.createSpan({
 		cls: "task-card__metadata-overflow",
 		attr: { "aria-haspopup": "dialog", "aria-expanded": "false" },
@@ -59,12 +62,13 @@ export function fitTaskCardMetadata(values: HTMLElement, metadataLine: HTMLEleme
 	let hiddenLabels: string[] = [];
 	// Styles separate the first property from a date before it; dates come first on the line but
 	// after the properties in the DOM, so CSS cannot tell on its own whether one is showing.
-	// The wide Task List also reserves room for each date showing (data-dates), so the dates
-	// are never clipped at the start of the line.
+	// The wide Task List also reserves room for each date column showing (data-dates), including
+	// the empty column of a date this task lacks, so the dates are never clipped at the start of
+	// the line.
 	const markVisibleDates = () => {
 		const shown = dateSlots.filter((slot) => !slot.hidden).length;
 		metadataLine.classList.toggle("task-card__metadata--dated", shown > 0);
-		metadataLine.dataset.dates = String(shown);
+		metadataLine.dataset.dates = String(shown + emptyDateColumns);
 	};
 	markVisibleDates();
 	metadataLine.classList.toggle("task-card__metadata--wrap", wrap);
