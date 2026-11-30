@@ -34,4 +34,5 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2734) You can now edit the start and end times of an existing timeblock in its calendar dialog. Thanks to @Oneiran for reporting.
 - (#2740) Made time entry date headers in the Time Entries dialog follow the configured Calendar locale (falling back to the browser/system locale) and the Date format preference instead of the interface language, so they match the Start and End inputs. Thanks to @Oneiran for reporting.

@@ -16,7 +16,7 @@ import {
 } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { TimeBlock, TaskInfo } from "../types";
-import { generateTimeblockId } from "../utils/helpers";
+import { generateTimeblockId, isValidTimeblockRange } from "../utils/helpers";
 import { openFileSelector } from "./FileSelectorModal";
 import { openTaskSelector } from "./TaskSelectorWithCreateModal";
 import { formatDateLabel, parseDateAsLocal } from "../utils/dateUtils";
@@ -223,25 +223,7 @@ export class TimeblockCreationModal extends Modal {
 		const startTime = this.startTimeInput?.value;
 		const endTime = this.endTimeInput?.value;
 
-		// Check required fields
-		let isValid = !!(title && startTime && endTime);
-
-		// Validate time range
-		if (isValid && startTime && endTime) {
-			const [startHour, startMin] = startTime.split(":").map(Number);
-			const [endHour, endMin] = endTime.split(":").map(Number);
-			const startMinutes = startHour * 60 + startMin;
-			let endMinutes = endHour * 60 + endMin;
-
-			// Treat 00:00 as the end of the selected day when it follows a later start.
-			if (endTime === "00:00" && startMinutes > 0) {
-				endMinutes = 24 * 60;
-			}
-
-			if (endMinutes <= startMinutes) {
-				isValid = false;
-			}
-		}
+		const isValid = Boolean(title && startTime && endTime && isValidTimeblockRange(startTime, endTime));
 
 		createButton.disabled = !isValid;
 		createButton.style.opacity = isValid ? "1" : "0.5";
@@ -279,6 +261,8 @@ export class TimeblockCreationModal extends Modal {
 				new Notice(this.translate(msg({ message: "Please fill in all required fields", context: "notices.timeblockRequiredFieldsMissing" })));
 				return;
 			}
+
+			if (!isValidTimeblockRange(startTime, endTime)) return;
 
 			// Convert selected attachments to wikilinks
 			const attachments: string[] = this.selectedAttachments.map(
