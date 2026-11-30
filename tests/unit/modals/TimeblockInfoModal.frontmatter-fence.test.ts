@@ -64,7 +64,7 @@ describe("TimeblockInfoModal frontmatter fence detection", () => {
 		document.body.innerHTML = "";
 	});
 
-	it("preserves unrelated frontmatter and body when updating a timeblock", async () => {
+	it("preserves the note and a concurrent change to the unedited edge", async () => {
 		const dailyNote = await app.vault.create("Daily/2026-05-16.md", dailyNoteContent());
 		(getDailyNote as jest.Mock).mockReturnValue(dailyNote);
 
@@ -77,13 +77,16 @@ describe("TimeblockInfoModal frontmatter fence detection", () => {
 			"2026-05-16"
 		);
 		(modal as any).timeblock.title = "Standup (updated)";
+		await app.vault.modify(dailyNote, dailyNoteContent().replace('endTime: "09:15"', 'endTime: "09:30"'));
 
-		await (modal as any).updateTimeblockInDailyNote();
+		await (modal as any).updateTimeblockInDailyNote("08:45", "09:15");
 
 		const finalContent = await app.vault.read(dailyNote);
 		expect(finalContent).toContain("description: Section A --- Section B");
 		expect(finalContent).toContain("# Daily Note Content");
 		expect(finalContent).toContain("Standup (updated)");
+		expect(finalContent).toContain("08:45");
+		expect(finalContent).toContain("09:30");
 	});
 
 	it("preserves unrelated frontmatter and body when deleting a timeblock", async () => {
