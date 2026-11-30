@@ -32,6 +32,10 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 -->
 
+## Changed
+
+- (#2742) Aligned the Start and End time inputs to the same right-aligned width and tightened vertical spacing in the Time Entries dialog so more entries fit on screen. Thanks to @Oneiran for suggesting this.
+
 ## Fixed
 
 - (#2739) Keyboard shortcuts shown in task context menus now open the corresponding action. Thanks to @Oneiran for reporting.
