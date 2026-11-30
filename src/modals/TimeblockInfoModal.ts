@@ -29,8 +29,9 @@ import {
 } from "obsidian-daily-notes-interface";
 import { formatDateForStorage, formatDateLabel } from "../utils/dateUtils";
 import { normalizeThemeColor } from "../utils/themeColors";
+import { isValidTimeblockRange } from "../utils/helpers";
 import type { InterpolationValues, MessageDescriptor } from "../i18n";
-import { modifyVaultFile } from "../services/VaultMutationService";
+import { modifyVaultFile, processVaultFile } from "../services/VaultMutationService";
 import { TaskInfo } from "../types";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 
@@ -50,6 +51,11 @@ function parseFrontmatterRecord(frontmatterText: string): Record<string, unknown
 	return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
 		? (parsed as Record<string, unknown>)
 		: {};
+}
+
+/** Native pickers show midnight as 00:00 and use two digits for the hour. */
+function timeblockPickerValue(time: string): string {
+	return time === "24:00" ? "00:00" : time.padStart(5, "0");
 }
 
 export interface TimeBlock {
@@ -77,6 +83,8 @@ export class TimeblockInfoModal extends Modal {
 	private titleInput: HTMLTextAreaElement;
 	private descriptionInput: HTMLTextAreaElement;
 	private colorInput: HTMLInputElement;
+	private startTimeInput: HTMLInputElement;
+	private endTimeInput: HTMLInputElement;
 
 	// Attachment management
 	private selectedAttachments: TAbstractFile[] = [];
@@ -136,9 +144,8 @@ export class TimeblockInfoModal extends Modal {
 		this.descriptionInput.value = this.timeblock.description || "";
 		properties.before(this.descriptionInput);
 		properties.createSpan({ cls: "tn-chip", text: formatDateLabel(this.eventDate, this.plugin.settings) });
-		const startTime = createModalTimeField(properties, this.translate(msg({ message: "Start time", context: "modals.timeblockCreation.startTimeLabel" })), this.timeblock.startTime, this.plugin.settings.calendarViewSettings.timeFormat, () => {});
-		const endTime = createModalTimeField(properties, this.translate(msg({ message: "End time", context: "modals.timeblockCreation.endTimeLabel" })), this.timeblock.endTime, this.plugin.settings.calendarViewSettings.timeFormat, () => {});
-		for (const field of [startTime, endTime]) field.parentElement?.querySelectorAll("select").forEach(select => select.disabled = true);
+		this.startTimeInput = createModalTimeField(properties, this.translate(msg({ message: "Start time", context: "modals.timeblockCreation.startTimeLabel" })), timeblockPickerValue(this.timeblock.startTime), this.plugin.settings.calendarViewSettings.timeFormat, () => this.validateForm());
+		this.endTimeInput = createModalTimeField(properties, this.translate(msg({ message: "End time", context: "modals.timeblockCreation.endTimeLabel" })), timeblockPickerValue(this.timeblock.endTime), this.plugin.settings.calendarViewSettings.timeFormat, () => this.validateForm());
 		this.colorInput = createModalColorField(properties, this.translate(msg({ message: "Color", context: "modals.timeblockInfo.colorLabel" })), this.timeblock.color || this.plugin.settings.calendarViewSettings.defaultTimeblockColor);
 		this.titleInput.focus();
 
@@ -245,10 +252,21 @@ export class TimeblockInfoModal extends Modal {
 		if (!saveButton) return;
 
 		const title = this.titleInput?.value.trim();
-		const isValid = !!title;
+		const { startTime, endTime } = this.editedTimes();
+		const isValid = Boolean(title && isValidTimeblockRange(startTime, endTime));
 
 		saveButton.disabled = !isValid;
 		saveButton.style.opacity = isValid ? "1" : "0.5";
+	}
+
+	private editedTimes(): Pick<TimeBlock, "startTime" | "endTime"> {
+		const original = this.originalTimeblock;
+		const startTime = this.startTimeInput.value;
+		const endTime = this.endTimeInput.value;
+		return {
+			startTime: startTime === timeblockPickerValue(original.startTime) ? original.startTime : startTime,
+			endTime: endTime === timeblockPickerValue(original.endTime) ? original.endTime : endTime,
+		};
 	}
 
 	private async initializeAttachments(): Promise<void> {
@@ -399,6 +417,9 @@ export class TimeblockInfoModal extends Modal {
 				return;
 			}
 
+			const { startTime, endTime } = this.editedTimes();
+			if (!isValidTimeblockRange(startTime, endTime)) return;
+
 			// Update timeblock with new values
 			this.timeblock.title = title;
 			this.timeblock.description = this.descriptionInput.value.trim() || undefined;
@@ -412,7 +433,7 @@ export class TimeblockInfoModal extends Modal {
 			this.timeblock.attachments = attachments.length > 0 ? attachments : undefined;
 
 			// Save to daily note
-			await this.updateTimeblockInDailyNote();
+			await this.updateTimeblockInDailyNote(startTime, endTime);
 
 			// Signal immediate update before triggering data change
 			this.onChange?.();
@@ -432,7 +453,7 @@ export class TimeblockInfoModal extends Modal {
 		}
 	}
 
-	private async updateTimeblockInDailyNote(): Promise<void> {
+	private async updateTimeblockInDailyNote(startTime: string, endTime: string): Promise<void> {
 		if (!appHasDailyNotesPluginLoaded()) {
 			throw new Error("Daily Notes plugin is not enabled");
 		}
@@ -447,54 +468,32 @@ export class TimeblockInfoModal extends Modal {
 			throw new Error("Daily note not found");
 		}
 
-		// Read current content
-		const content = await this.app.vault.read(dailyNote);
-
-		// Parse existing frontmatter
-		let frontmatter: Record<string, unknown> = {};
-		const info = getFrontMatterInfo(content);
-		const bodyContent = info.exists ? content.slice(info.contentStart) : content;
-
-		if (info.exists) {
-			try {
-				frontmatter = parseFrontmatterRecord(info.frontmatter);
-			} catch (error) {
-				tasknotesLogger.error("Error parsing existing frontmatter:", {
-					category: "validation",
-					operation: "parsing-existing-frontmatter",
-					error: error,
-				});
-				frontmatter = {};
+		await processVaultFile(this.app, dailyNote, (content) => {
+			const info = getFrontMatterInfo(content);
+			const frontmatter = parseFrontmatterRecord(info.frontmatter);
+			if (!Array.isArray(frontmatter.timeblocks)) {
+				throw new Error("No timeblocks found in daily note");
 			}
-		}
 
-		// Update the specific timeblock in the array
-		if (frontmatter.timeblocks && Array.isArray(frontmatter.timeblocks)) {
-			const index = frontmatter.timeblocks.findIndex(
-				(tb: TimeBlock) =>
-					tb.id === this.originalTimeblock.id ||
-					(tb.title === this.originalTimeblock.title &&
-						tb.startTime === this.originalTimeblock.startTime &&
-						tb.endTime === this.originalTimeblock.endTime)
+			const original = this.originalTimeblock;
+			const index = frontmatter.timeblocks.findIndex((block: TimeBlock) =>
+				original.id ? block.id === original.id :
+					block.title === original.title && block.startTime === original.startTime && block.endTime === original.endTime
 			);
-
-			if (index >= 0) {
-				frontmatter.timeblocks[index] = this.timeblock;
-			} else {
-				throw new Error("Timeblock not found in daily note");
+			if (index < 0) throw new Error("Timeblock not found in daily note");
+			const current = frontmatter.timeblocks[index] as TimeBlock;
+			const updated = {
+				...current,
+				...this.timeblock,
+				startTime: startTime === original.startTime ? current.startTime : startTime,
+				endTime: endTime === original.endTime ? current.endTime : endTime,
+			};
+			if (!isValidTimeblockRange(updated.startTime, updated.endTime)) {
+				throw new Error("Invalid timeblock range");
 			}
-		} else {
-			throw new Error("No timeblocks found in daily note");
-		}
-
-		// Convert frontmatter back to YAML
-		const newFrontmatterText = stringifyYaml(frontmatter);
-
-		// Reconstruct file content
-		const newContent = `---\n${newFrontmatterText}---\n${bodyContent}`;
-
-		// Write back to file
-		await modifyVaultFile(this.app, dailyNote, newContent);
+			frontmatter.timeblocks[index] = updated;
+			return `---\n${stringifyYaml(frontmatter)}---\n${content.slice(info.contentStart)}`;
+		});
 	}
 
 	private async handleDelete(): Promise<void> {
