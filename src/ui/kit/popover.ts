@@ -3,6 +3,10 @@ import { Platform, Scope, type App } from "obsidian";
 export interface PopoverPoint {
 	x: number;
 	y: number;
+	/** Modal that owns the trigger (e.g. a context menu opened inside a modal). */
+	modal?: HTMLElement | null;
+	/** Document for point anchors (e.g. pop-out windows). */
+	document?: Document;
 }
 
 export interface PopoverOptions {
@@ -31,6 +35,32 @@ export function isMobileLayout(doc: Document = activeDocument): boolean {
 
 function isElementAnchor(anchor: HTMLElement | PopoverPoint): anchor is HTMLElement {
 	return "getBoundingClientRect" in anchor;
+}
+
+export function getPopoverDocument(anchor: HTMLElement | PopoverPoint): Document {
+	if (isElementAnchor(anchor)) return anchor.ownerDocument;
+	return anchor.modal?.ownerDocument ?? anchor.document ?? activeDocument;
+}
+
+export function getPopoverModal(anchor: HTMLElement | PopoverPoint): HTMLElement | null {
+	if (isElementAnchor(anchor)) return anchor.closest<HTMLElement>(".modal-container");
+	return anchor.modal?.isConnected ? anchor.modal : null;
+}
+
+/**
+ * A background view's async picker must not open on top of a modal that opened
+ * while it was loading. Pickers anchored inside a modal (directly or via a
+ * context menu opened inside that modal) remain allowed unless that modal
+ * closed or another modal opened above it.
+ */
+export function isPopoverBlockedByModal(anchor: HTMLElement | PopoverPoint): boolean {
+	const doc = getPopoverDocument(anchor);
+	if (!isElementAnchor(anchor) && anchor.modal && !anchor.modal.isConnected) return true;
+	const modals = doc.querySelectorAll<HTMLElement>(".modal-container");
+	if (modals.length === 0) return false;
+	const modal = getPopoverModal(anchor);
+	if (!modal) return true;
+	return modals[modals.length - 1] !== modal;
 }
 
 /** Below the anchor unless that overflows, then above. Always kept on screen. */
@@ -64,7 +94,7 @@ export function openPopover(options: PopoverOptions): PopoverHandle {
 	closeActivePopover();
 
 	let { anchor } = options;
-	const doc = isElementAnchor(anchor) ? anchor.ownerDocument : activeDocument;
+	const doc = getPopoverDocument(anchor);
 	const win = doc.defaultView ?? activeWindow;
 	const viewRoot = isElementAnchor(anchor)
 		? anchor.closest<HTMLElement>(".bases-view .tasknotes-plugin[tabindex]")
@@ -72,7 +102,7 @@ export function openPopover(options: PopoverOptions): PopoverHandle {
 	const returnFocus = viewRoot ?? (isElementAnchor(anchor) && anchor.tabIndex >= 0
 		? anchor
 		: doc.activeElement as HTMLElement | null);
-	const modal = isElementAnchor(anchor) ? anchor.closest(".modal-container") : null;
+	const modal = getPopoverModal(anchor);
 
 	const host = modal ?? doc.body;
 	const el = host.createDiv({

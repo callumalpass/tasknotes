@@ -2,7 +2,7 @@ import { setIcon } from "obsidian";
 import { msg } from "@lingui/core/macro";
 import { uiText } from "../../i18n/runtime";
 import { renderKeyHint } from "./keyHint";
-import { isMobileLayout, openPopover, type PopoverHandle, type PopoverOptions } from "./popover";
+import { getPopoverDocument, isMobileLayout, openPopover, type PopoverHandle, type PopoverOptions } from "./popover";
 
 export interface PickerItem {
 	id: string;
@@ -44,7 +44,7 @@ export function matchesPickerQuery(item: PickerItem, query: string): boolean {
 let pickerSequence = 0;
 
 export function openListPicker(options: ListPickerOptions): PopoverHandle {
-	const anchorDocument = "getBoundingClientRect" in options.anchor ? options.anchor.ownerDocument : activeDocument;
+	const anchorDocument = getPopoverDocument(options.anchor);
 	// On touch layouts the keyboard opens only when the search field is tapped.
 	const mobile = isMobileLayout(anchorDocument);
 	const popover = openPopover({

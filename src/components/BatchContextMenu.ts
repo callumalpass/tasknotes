@@ -1,6 +1,6 @@
 import { renderPriorityMenuGlyph, registerTaskMenuShortcut } from "../ui/kit/menu";
 import { archiveTasksWithUndo, openTaskPropertyPicker, type TaskPickerProperty } from "../ui/taskPropertyPickers";
-import { menuItemAnchor } from "./task-context-menu/helpers";
+import { getMenuOriginContext, menuItemAnchor, type MenuAnchorContext } from "./task-context-menu/helpers";
 import { uiText } from "../i18n/runtime";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -37,6 +37,7 @@ export interface BatchContextMenuOptions {
 export class BatchContextMenu {
 	private menu: ContextMenu;
 	private options: BatchContextMenuOptions;
+	private originContext: MenuAnchorContext = {};
 
 	constructor(options: BatchContextMenuOptions) {
 		this.menu = new ContextMenu();
@@ -73,7 +74,7 @@ export class BatchContextMenu {
 				if (icon) item.setIcon(icon);
 				else renderPriorityMenuGlyph(item, {}, this.options.plugin.priorityManager.getPrioritiesByWeight());
 				item.onClick((event) => {
-					const anchor = menuItemAnchor(item, event);
+					const anchor = menuItemAnchor(item, event, this.originContext);
 					void this.selectedTasks().then((tasks) =>
 						openTaskPropertyPicker(this.options.plugin, property, tasks, anchor, () => this.finishBatch())
 					);
@@ -221,6 +222,7 @@ export class BatchContextMenu {
 	}
 
 	public show(event: MouseEvent): void {
+		this.originContext = getMenuOriginContext(event);
 		showCoordinatedMenu(this.menu, event);
 	}
 

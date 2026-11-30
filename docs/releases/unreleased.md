@@ -38,6 +38,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2751) Fixed subtask (and dependency) task cards inside the Task Edit modal failing to open property pickers from the right-click context menu or by clicking the priority dot or date buttons, and ensured linked task rows update immediately after quick edits. Thanks to @Glint-Eye for reporting.
 - (#2739) Keyboard shortcuts shown in task context menus now open the corresponding action. Thanks to @Oneiran for reporting.
 - (#2734) You can now edit the start and end times of an existing timeblock in its calendar dialog. Thanks to @Oneiran for reporting.
 - (#2735) You can now resize timed tasks and timeblocks from the top edge in the Day and Week calendar grids. Thanks to @Oneiran for reporting.
