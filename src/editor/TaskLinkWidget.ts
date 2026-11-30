@@ -3,6 +3,7 @@ import { TaskInfo } from "../types";
 import TaskNotesPlugin from "../main";
 import { dispatchTaskUpdate } from "./TaskLinkOverlay";
 import { createTaskCard } from "../ui/TaskCard";
+import { getActiveBlockedByTaskPaths } from "../ui/taskCardRelationships";
 import { convertInternalToUserProperties } from "../utils/propertyMapping";
 import { createUTCDateFromLocalCalendarDate, formatDateForStorage } from "../utils/dateUtils";
 
@@ -15,6 +16,7 @@ export class TaskLinkWidget extends WidgetType {
 	private targetDateKey: string;
 	/** Inline display settings this widget was drawn with, so a settings change redraws it. */
 	private displaySettingsKey: string;
+	private activeBlockedByKey: string;
 
 	constructor(
 		taskInfo: TaskInfo,
@@ -36,6 +38,9 @@ export class TaskLinkWidget extends WidgetType {
 			plugin.settings?.inlineVisibleProperties,
 			plugin.settings?.wrapInlineTaskProperties,
 		]);
+		this.activeBlockedByKey = JSON.stringify(
+			getActiveBlockedByTaskPaths(taskInfo, plugin).sort()
+		);
 	}
 
 	toDOM(view: EditorView): HTMLElement {
@@ -148,6 +153,7 @@ export class TaskLinkWidget extends WidgetType {
 			this.taskInfo.scheduled === other.taskInfo.scheduled &&
 			this.taskInfo.recurrence === other.taskInfo.recurrence &&
 			this.taskInfo.isBlocked === other.taskInfo.isBlocked &&
+			this.activeBlockedByKey === other.activeBlockedByKey &&
 			JSON.stringify(this.taskInfo.blockedBy) === JSON.stringify(other.taskInfo.blockedBy) &&
 			this.displayText === other.displayText &&
 			this.subpath === other.subpath &&

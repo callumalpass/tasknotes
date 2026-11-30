@@ -38,6 +38,8 @@ interface TaskUpdateCacheManager {
 	waitForFreshTaskData?: (file: TFile) => Promise<void>;
 	updateTaskInfoInCache(path: string, task: TaskInfo): void;
 	clearCacheEntry(path: string): void;
+	getDependentTaskPaths?: (path: string) => string[];
+	getTaskInfo?: (path: string) => Promise<TaskInfo | null | undefined>;
 }
 
 interface TaskUpdateEmitter {
@@ -271,6 +273,41 @@ export class TaskUpdateService {
 					originalTask,
 					updatedTask,
 				});
+
+				const wasCompleted = runtime.statusManager.isCompletedStatus(originalTask.status);
+				const isCompleted = runtime.statusManager.isCompletedStatus(updatedTask.status);
+				if (
+					wasCompleted !== isCompleted &&
+					runtime.cacheManager.getDependentTaskPaths &&
+					runtime.cacheManager.getTaskInfo
+				) {
+					const dependentTaskPaths = new Set([
+						...runtime.cacheManager.getDependentTaskPaths(originalTask.path),
+						...runtime.cacheManager.getDependentTaskPaths(newPath),
+					]);
+					for (const dependentPath of dependentTaskPaths) {
+						try {
+							const dependentTask =
+								await runtime.cacheManager.getTaskInfo(dependentPath);
+							if (dependentTask) {
+								runtime.emitter.trigger(EVENT_TASK_UPDATED, {
+									path: dependentPath,
+									originalTask: dependentTask,
+									updatedTask: dependentTask,
+								});
+							}
+						} catch (dependentError) {
+							tasknotesLogger.error(
+								`Error triggering update for dependent task ${dependentPath}:`,
+								{
+									category: "validation",
+									operation: "triggering-update-dependent-task",
+									error: dependentError,
+								}
+							);
+						}
+					}
+				}
 			} catch (eventError) {
 				tasknotesLogger.error("Error emitting task update event:", {
 					category: "validation",

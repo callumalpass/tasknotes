@@ -1,7 +1,23 @@
-import type { App } from "obsidian";
+import { TFile, type App } from "obsidian";
 import type { TaskDependency, TaskInfo } from "../types";
 import { normalizeDependencyEntry, resolveDependencyEntry } from "../utils/dependencyUtils";
 import { stringifyUnknown } from "../utils/stringUtils";
+
+export interface ActiveBlockedByContext {
+	app?: App;
+	dependencyCache?: {
+		getActiveBlockingTaskPaths?: (taskPath: string) => string[];
+	};
+	fieldMapper?: {
+		toUserField?: (field: "status") => string;
+	};
+	statusManager?: {
+		isCompletedStatus?: (status: string) => boolean;
+	};
+	cacheManager?: {
+		getCachedTaskInfoSync?: (path: string) => TaskInfo | null;
+	};
+}
 
 export type ExpandedRelationshipFilterMode = "inherit" | "show-all";
 
@@ -106,4 +122,68 @@ export function getBlockedByTaskPaths(task: TaskInfo, app: App): string[] {
 	}
 
 	return Array.from(paths);
+}
+
+function isBlockerTaskCompleted(path: string, context: ActiveBlockedByContext): boolean {
+	if (typeof context.statusManager?.isCompletedStatus !== "function") {
+		return false;
+	}
+
+	const file = context.app?.vault?.getAbstractFileByPath?.(path);
+	if (file instanceof TFile) {
+		const frontmatter = context.app?.metadataCache?.getFileCache?.(file)?.frontmatter;
+		if (frontmatter && typeof frontmatter === "object") {
+			const statusField = context.fieldMapper?.toUserField?.("status") || "status";
+			const status = (frontmatter as Record<string, unknown>)[statusField];
+			if (
+				typeof status === "string" ||
+				typeof status === "number" ||
+				typeof status === "boolean"
+			) {
+				return context.statusManager.isCompletedStatus(String(status));
+			}
+		}
+	}
+
+	const cachedBlocker = context.cacheManager?.getCachedTaskInfoSync?.(path);
+	if (cachedBlocker?.status) {
+		return context.statusManager.isCompletedStatus(cachedBlocker.status);
+	}
+
+	return false;
+}
+
+export function getActiveBlockedByTaskPaths(
+	task: TaskInfo,
+	context: ActiveBlockedByContext
+): string[] {
+	if (task.isBlocked === false) {
+		return [];
+	}
+
+	if (
+		typeof context.dependencyCache?.getActiveBlockingTaskPaths === "function" &&
+		task.path
+	) {
+		return context.dependencyCache.getActiveBlockingTaskPaths(task.path);
+	}
+
+	if (!Array.isArray(task.blockedBy) || task.blockedBy.length === 0) {
+		return [];
+	}
+
+	if (!context.app?.metadataCache?.getFirstLinkpathDest) {
+		const fallbackPaths = new Set<string>();
+		for (const entry of task.blockedBy as Array<TaskDependency | string>) {
+			const normalized = normalizeDependencyEntry(entry);
+			if (normalized?.uid) {
+				fallbackPaths.add(normalized.uid);
+			}
+		}
+		return Array.from(fallbackPaths).filter((path) => !isBlockerTaskCompleted(path, context));
+	}
+
+	return getBlockedByTaskPaths(task, context.app).filter(
+		(path) => !isBlockerTaskCompleted(path, context)
+	);
 }
