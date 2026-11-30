@@ -2,6 +2,7 @@ import type TaskNotesPlugin from "../main";
 import type { TaskInfo } from "../types";
 import type { TaskCardOptions } from "../ui/TaskCard";
 import { getTaskCardPropertyValue } from "../ui/taskCardPropertyAccess";
+import { getActiveBlockedByTaskPaths } from "../ui/taskCardRelationships";
 import { normalizeTaskSignatureValue } from "./taskSignatureValue";
 
 export function buildTaskListTaskSignature(
@@ -17,6 +18,7 @@ export function buildTaskListTaskSignature(
 	return JSON.stringify(
 		normalizeTaskSignatureValue({
 			task: { ...task, basesData: undefined },
+			activeBlockedBy: getActiveBlockedByTaskPaths(task, plugin).sort(),
 			statuses: plugin.settings.customStatuses,
 			priorities: plugin.settings.customPriorities,
 			visibleValues: visibleProperties.map((property) =>

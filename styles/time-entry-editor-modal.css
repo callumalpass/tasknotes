@@ -224,7 +224,11 @@
     padding-bottom: var(--size-4-2);
 }
 
-.time-entry-editor-modal__description-editor .cm-content {
+/* Scoped through .markdown-source-view.mod-cm6 so it outranks Obsidian's
+   `.markdown-source-view.mod-cm6 .cm-content { padding: 0 }` (#2737). */
+.time-entry-editor-modal__description-editor .cm-content,
+.time-entry-editor-modal__description-editor.markdown-source-view.mod-cm6 .cm-content,
+.time-entry-editor-modal__description-editor .markdown-source-view.mod-cm6 .cm-content {
     padding-left: var(--size-4-2);
     padding-right: var(--size-4-2);
     padding-top: 0;
