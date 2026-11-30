@@ -1,12 +1,13 @@
 import { getConfiguredVaultTimeZone, parseVaultDateOption } from "../utils/vaultTime";
 import { applyModalShell } from "../ui/kit/modal";
-import { uiLocale } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
 import { App, Modal, Notice, Setting, setIcon } from "obsidian";
 import type { EmbeddableMarkdownEditor } from "../editor/EmbeddableMarkdownEditor";
 import { TimeEntry, TaskInfo } from "../types";
 import type TaskNotesPlugin from "../main";
 import { MessageDescriptor } from "../i18n";
+import { getPluginCalendarLocale } from "../components/CustomRecurrenceModal";
+import { formatDateLabel } from "../utils/dateUtils";
 import { createTaskModalMarkdownEditor } from "./taskModalEditorAdapter";
 
 export class TimeEntryEditorModal extends Modal {
@@ -129,7 +130,7 @@ export class TimeEntryEditorModal extends Modal {
 		// Entry header with delete button
 		const headerEl = entryEl.createDiv({ cls: "time-entry-editor-modal__entry-header" });
 
-		const dateStr = new Date(entry.startTime).toLocaleDateString(uiLocale(), { timeZone: getConfiguredVaultTimeZone() });
+		const dateStr = this.formatEntryDate(entry.startTime);
 		headerEl.createSpan({
 			cls: "time-entry-editor-modal__entry-date",
 			text: dateStr,
@@ -332,6 +333,23 @@ export class TimeEntryEditorModal extends Modal {
 		this.timeEntries.splice(index, 1);
 		this.renderEntries();
 		this.updateTotalDisplay();
+	}
+
+	private formatEntryDate(startTime: string): string {
+		const startDate = parseVaultDateOption(startTime);
+		if (this.plugin.settings?.dateDisplayFormat === "iso") {
+			return formatDateLabel(startDate, this.plugin.settings);
+		}
+		const date = new Date(startDate.getTime());
+		const options: Intl.DateTimeFormatOptions = {
+			timeZone: getConfiguredVaultTimeZone(),
+		};
+		const locale = getPluginCalendarLocale(this.plugin);
+		try {
+			return date.toLocaleDateString(locale, options);
+		} catch {
+			return date.toLocaleDateString(undefined, options);
+		}
 	}
 
 	private formatDateTimeForInput(date: Date): string {

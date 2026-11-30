@@ -13,7 +13,7 @@
 }
 
 .time-entry-editor-modal__entries {
-    margin-bottom: var(--size-4-4);
+    margin-bottom: var(--size-4-3);
     max-height: 60vh;
     overflow-y: auto;
 }
@@ -32,10 +32,14 @@
 .time-entry-editor-modal__entry {
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-m);
-    padding: var(--size-4-3);
-    margin-bottom: var(--size-4-3);
+    padding: var(--size-4-2) var(--size-4-3);
+    margin-bottom: var(--size-4-2);
     background: var(--background-secondary);
     transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.time-entry-editor-modal__entry:last-child {
+    margin-bottom: 0;
 }
 
 .time-entry-editor-modal__entry:hover {
@@ -47,7 +51,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: var(--size-4-2);
+    margin-bottom: var(--size-4-1);
 }
 
 .time-entry-editor-modal__entry-date {
@@ -56,12 +60,16 @@
     font-size: var(--font-ui-medium);
 }
 
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__delete-button,
 .time-entry-editor-modal__delete-button {
     background: transparent;
     border: none;
     color: var(--text-muted);
     cursor: var(--cursor-link, pointer);
-    padding: var(--size-4-1);
+    width: var(--tn-control-sm);
+    height: var(--tn-control-sm);
+    min-height: var(--tn-control-sm);
+    padding: 0;
     border-radius: var(--radius-s);
     transition: background-color 0.2s ease, color 0.2s ease;
     display: flex;
@@ -84,12 +92,36 @@
    ===================================================================== */
 
 .time-entry-editor-modal__time-container {
-    margin-top: var(--size-4-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--size-2-3);
+    margin-top: 0;
 }
 
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item:not(.setting-item-heading),
 .time-entry-editor-modal__time-container .setting-item {
     border: none;
-    padding: var(--size-4-2) 0;
+    padding: 0;
+    min-height: 0;
+    gap: var(--size-4-3);
+    align-items: center;
+}
+
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item-info,
+.time-entry-editor-modal__time-container .setting-item-info {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item:not(.time-entry-editor-modal__description-setting) .setting-item-control,
+.time-entry-editor-modal__time-container .setting-item:not(.time-entry-editor-modal__description-setting) .setting-item-control {
+    flex: 0 0 228px;
+    width: 228px;
+    max-width: 100%;
+    padding: 0;
+    justify-content: flex-end;
 }
 
 .time-entry-editor-modal__time-container .setting-item-name {
@@ -103,8 +135,8 @@
     background: var(--background-primary);
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-s);
-    padding: var(--size-4-1) var(--size-4-2);
-    font-size: var(--font-ui-medium);
+    padding: var(--size-2-1) var(--size-4-2);
+    font-size: var(--font-ui-small);
     transition: background-color 0.2s ease, border-color 0.2s ease;
     width: 100%;
 }
@@ -113,8 +145,10 @@
     background: var(--background-primary);
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-s);
-    padding: var(--size-4-1) var(--size-4-2);
-    font-size: var(--font-ui-medium);
+    padding: var(--size-2-1) var(--size-4-2);
+    font-size: var(--font-ui-small);
+    height: var(--tn-control-md);
+    box-sizing: border-box;
     transition: background-color 0.2s ease, border-color 0.2s ease;
     width: 100%;
     color: var(--text-normal);
@@ -138,13 +172,25 @@
 }
 
 /* Description editor – Setting row must stack so the editor gets full width */
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item.time-entry-editor-modal__description-setting:not(.setting-item-heading),
 .time-entry-editor-modal__time-container .time-entry-editor-modal__description-setting {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    gap: var(--size-4-1);
+    margin-top: var(--size-2-1);
 }
 
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item.time-entry-editor-modal__description-setting .setting-item-info,
+.time-entry-editor-modal__time-container .time-entry-editor-modal__description-setting .setting-item-info {
+    flex: 0 0 auto;
+    width: 100%;
+    text-align: left;
+}
+
+.tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item.time-entry-editor-modal__description-setting .setting-item-control,
 .time-entry-editor-modal__time-container .time-entry-editor-modal__description-setting .setting-item-control {
     width: 100%;
+    padding: 0;
     justify-content: flex-start;
     text-align: left;
 }
@@ -159,7 +205,7 @@
     border: 1px solid var(--background-modifier-border);
     border-radius: var(--radius-s);
     width: 100%;
-    min-height: 80px;
+    min-height: 56px;
     max-height: 200px;
     box-sizing: border-box;
     overflow: hidden;
@@ -167,7 +213,7 @@
 
 .time-entry-editor-modal__description-editor .cm-editor {
     height: 100%;
-    min-height: 80px;
+    min-height: 56px;
     max-height: 200px;
 }
 
@@ -178,7 +224,11 @@
     padding-bottom: var(--size-4-2);
 }
 
-.time-entry-editor-modal__description-editor .cm-content {
+/* Scoped through .markdown-source-view.mod-cm6 so it outranks Obsidian's
+   `.markdown-source-view.mod-cm6 .cm-content { padding: 0 }` (#2737). */
+.time-entry-editor-modal__description-editor .cm-content,
+.time-entry-editor-modal__description-editor.markdown-source-view.mod-cm6 .cm-content,
+.time-entry-editor-modal__description-editor .markdown-source-view.mod-cm6 .cm-content {
     padding-left: var(--size-4-2);
     padding-right: var(--size-4-2);
     padding-top: 0;
@@ -197,7 +247,7 @@
     padding: var(--size-4-1) var(--size-4-2);
     font-family: var(--font-text);
     resize: vertical;
-    min-height: 80px;
+    min-height: 56px;
     max-height: 200px;
 }
 
@@ -211,9 +261,7 @@
    ===================================================================== */
 
 .time-entry-editor-modal__add-button-container {
-    margin-bottom: var(--size-4-4);
-    padding-bottom: var(--size-4-3);
-    border-bottom: 1px solid var(--background-modifier-border);
+    margin-bottom: var(--size-4-3);
 }
 
 .time-entry-editor-modal__footer {
@@ -254,6 +302,25 @@
 /* =====================================================================
    RESPONSIVE DESIGN
    ===================================================================== */
+
+@media (max-width: 600px) {
+    .tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item:not(.time-entry-editor-modal__description-setting) {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--size-4-1);
+    }
+
+    .tasknotes-plugin.tn-modal .time-entry-editor-modal__time-container .setting-item:not(.time-entry-editor-modal__description-setting) .setting-item-control {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .tasknotes-plugin.tn-modal .time-entry-editor-modal__delete-button {
+        width: var(--tn-touch-target);
+        height: var(--tn-touch-target);
+        min-height: var(--tn-touch-target);
+    }
+}
 
 @media (max-width: 700px) {
     .time-entry-editor-modal .modal-content {

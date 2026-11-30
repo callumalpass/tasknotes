@@ -1,4 +1,4 @@
-import { renderPriorityMenuGlyph, renderTaskMenuKeyHint } from "../ui/kit/menu";
+import { renderPriorityMenuGlyph, registerTaskMenuShortcut } from "../ui/kit/menu";
 import { archiveTasksWithUndo, openTaskPropertyPicker, type TaskPickerProperty } from "../ui/taskPropertyPickers";
 import { openTaskRecurrencePicker } from "../ui/taskRecurrencePicker";
 import { openTaskReminderPicker } from "../ui/taskReminderPicker";
@@ -62,7 +62,7 @@ export class TaskContextMenu {
 		);
 
 		this.menu.addItem((item) => {
-			renderTaskMenuKeyHint(item, "edit");
+			registerTaskMenuShortcut(this.menu, item, "edit");
 			item.setTitle(this.t(msg({ message: "Edit task", context: "modals.taskEdit.title" })));
 			item.setIcon("pencil");
 			item.onClick(() => {
@@ -73,7 +73,6 @@ export class TaskContextMenu {
 		});
 
 		this.menu.addItem((item) => {
-			renderTaskMenuKeyHint(item, "open");
 			item.setTitle(
 				this.t(msg({ message: "Open note", context: "contextMenus.task.openNote" }))
 			);
@@ -100,13 +99,13 @@ export class TaskContextMenu {
 		this.menu.addSeparator();
 
 		const pickerItem = (
-			hint: Parameters<typeof renderTaskMenuKeyHint>[1],
+			hint: Parameters<typeof registerTaskMenuShortcut>[2],
 			title: string,
 			icon: string | null,
 			open: (anchor: { x: number; y: number }) => void
 		) =>
 			this.menu.addItem((item) => {
-				renderTaskMenuKeyHint(item, hint);
+				registerTaskMenuShortcut(this.menu, item, hint);
 				item.setTitle(title);
 				if (icon) item.setIcon(icon);
 				else

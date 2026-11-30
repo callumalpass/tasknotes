@@ -12,6 +12,7 @@ export interface TaskPropertyChangeSideEffectsContext {
 		waitForFreshTaskData?: (file: TFile) => Promise<void>;
 		updateTaskInfoInCache: (path: string, task: TaskInfo) => void;
 		getBlockedTaskPaths: (path: string) => string[];
+		getDependentTaskPaths?: (path: string) => string[];
 		getTaskInfo: (path: string) => Promise<TaskInfo | null | undefined>;
 	};
 	emitter: {
@@ -110,9 +111,9 @@ async function emitTaskUpdateEvents(
 			return;
 		}
 
-		const dependentTaskPaths = context.cacheManager.getBlockedTaskPaths(
-			input.originalTask.path
-		);
+		const dependentTaskPaths =
+			context.cacheManager.getDependentTaskPaths?.(input.originalTask.path) ??
+			context.cacheManager.getBlockedTaskPaths(input.originalTask.path);
 
 		for (const dependentPath of dependentTaskPaths) {
 			try {

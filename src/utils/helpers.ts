@@ -622,6 +622,14 @@ function getNextDateString(date: string): string {
 	return format(nextDate, "yyyy-MM-dd");
 }
 
+/** A timeblock lives on one daily note and may end at the following midnight. */
+export function isValidTimeblockRange(startTime: string, endTime: string): boolean {
+	const start = parseTimeBlockMinutes(startTime);
+	const end = parseTimeBlockMinutes(endTime, true);
+	if (start === null || end === null) return false;
+	return end > start || (endTime === "00:00" && start > 0);
+}
+
 export function validateTimeBlock(timeblock: unknown): timeblock is TimeBlock {
 	if (!timeblock || typeof timeblock !== "object") {
 		return false;
@@ -645,18 +653,7 @@ export function validateTimeBlock(timeblock: unknown): timeblock is TimeBlock {
 		return false;
 	}
 
-	const startMinutes = parseTimeBlockMinutes(block.startTime);
-	const parsedEndMinutes = parseTimeBlockMinutes(block.endTime, true);
-	if (startMinutes === null || parsedEndMinutes === null) {
-		return false;
-	}
-
-	const endMinutes =
-		block.endTime === "00:00" && startMinutes > 0 ? MINUTES_PER_DAY : parsedEndMinutes;
-
-	if (endMinutes <= startMinutes) {
-		return false;
-	}
+	if (!isValidTimeblockRange(block.startTime, block.endTime)) return false;
 
 	// Optional fields validation
 	if (block.attachments && !Array.isArray(block.attachments)) {
