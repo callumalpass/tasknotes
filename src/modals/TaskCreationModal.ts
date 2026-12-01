@@ -18,6 +18,7 @@ import type {
 	MarkdownEditorProps,
 } from "../editor/EmbeddableMarkdownEditor";
 import { createNLPAutocomplete } from "../editor/NLPCodeMirrorAutocomplete";
+import { disableTaskLinkOverlay } from "../editor/taskLinkOverlayScope";
 import { createNLPHighlight, getReleasedNLPSpans } from "../editor/NLPHighlight";
 import { buildCreationBlockingUpdates, buildTaskCreationData } from "./taskCreationData";
 import { renameSavedDraftImages } from "./taskDraftImageRenaming";
@@ -190,6 +191,8 @@ export class TaskCreationModal extends TaskModal {
 				cls: "nlp-editor",
 				extensions: [
 					...nlpAutocomplete,
+					// Links stay plain on the input line instead of drawing task cards (#2744).
+					disableTaskLinkOverlay(),
 					createNLPHighlight(
 						(text, released) => this.nlParser.getSpansForModal(text, released),
 						(state) => this.syncNaturalLanguageInput(state)

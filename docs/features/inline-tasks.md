@@ -39,6 +39,8 @@ On Obsidian mobile, long titles are ellipsized to fit the available line after t
 
 A task link on its own line shows its properties on the same line as the title, and hides the ones that do not fit behind a count such as **+3**; select the count to see them. Turn on `Show all properties on inline task cards` in the same section to list every property on extra lines under the title instead. Task links inside a sentence always show only the title.
 
+The task title and natural language fields in the Create task and Edit task dialogs keep task links as plain links, so they stay on the input's single line.
+
 The overlays support drag-and-drop to calendar views and provide keyboard shortcuts for quick navigation (Ctrl/Cmd+Click to open the source file).
 
 ## Create New Inline Task Command
