@@ -332,7 +332,11 @@ async function applyTaskCalendarGesture(
 			modelEntry,
 			change,
 			context.timezone,
-			{ resizeFromStart }
+			{
+				resizeFromStart,
+				// Declining returns null, which reverts the gesture below and keeps the recorded instances.
+				confirmClearInstances: (cleared) => context.plugin.confirmClearRescheduledInstances(cleared),
+			}
 		));
 		if (result.task) {
 			await context.refreshTask(result.task);
