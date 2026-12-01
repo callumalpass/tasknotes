@@ -69,11 +69,13 @@ test('month view drags move tasks instead of selecting days', async ({}, testInf
 		for (const task of TASKS) {
 			const item = root.locator('.tnc-item', { hasText: task.title }).first();
 			await expect(item).toBeVisible();
-			const box = (await item.boundingBox())!;
-			const target = (await root.locator(`.tnc-dg-day[data-date="${ymd(to)}"]`).boundingBox())!;
-			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+			let box: { x: number; y: number; width: number; height: number } | null = null;
+			await expect.poll(async () => { box = await item.boundingBox(); return box; }).not.toBeNull();
+			let target: { x: number; y: number; width: number; height: number } | null = null;
+			await expect.poll(async () => { target = await root.locator(`.tnc-dg-day[data-date="${ymd(to)}"]`).boundingBox(); return target; }).not.toBeNull();
+			await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
 			await page.mouse.down();
-			await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 15 });
+			await page.mouse.move(target!.x + target!.width / 2, target!.y + target!.height / 2, { steps: 15 });
 			await page.screenshot({ path: testInfo.outputPath(`${task.time ? 'timed' : 'allday'}-dragging.png`) });
 			expect(await root.evaluate(el => el.classList.contains('tnc-dragging-select') || !!el.querySelector('.tnc-sel'))).toBe(false);
 			await page.mouse.up();

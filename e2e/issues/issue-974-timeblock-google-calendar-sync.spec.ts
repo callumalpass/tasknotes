@@ -5,6 +5,7 @@
  * shared TaskCalendarSyncService queues) with the Google API stubbed in-page.
  */
 import { test, expect } from '@playwright/test';
+import { TZDate } from '@date-fns/tz';
 import { launchObsidian, closeObsidian, type ObsidianApp } from '../obsidian';
 
 let app: ObsidianApp;
@@ -61,6 +62,13 @@ test('creates, updates and deletes a Google event as a timeblock is added, edite
     });
   });
 
+  const configuredZone = await page.evaluate(() => {
+    const plugin = (window as any).app.plugins.plugins.tasknotes;
+    return plugin.vaultTimeZoneService.collectionTimeZone || plugin.settings.vaultTimeZone || null;
+  });
+  const expectedStart = configuredZone
+    ? new TZDate(2031, 2, 4, 9, 0, 0, configuredZone).toISOString().replace('.000', '')
+    : '2031-03-04T09:00:00';
   const calls = () => page.evaluate(() => (window as any).__tb974.calls);
   const write = (title: string | null) => page.evaluate(async ({ note, title }) => {
     const w = window as any;
@@ -75,7 +83,7 @@ test('creates, updates and deletes a Google event as a timeblock is added, edite
   try {
     await write('Deep work');
     await expect.poll(calls, { timeout: 10000 }).toEqual([
-      { op: 'create', calendarId: 'team-e2e@group.calendar.google.com', summary: 'TB: Deep work (09:00)', start: '2031-03-04T09:00:00' },
+      { op: 'create', calendarId: 'team-e2e@group.calendar.google.com', summary: 'TB: Deep work (09:00)', start: expectedStart },
     ]);
 
     await write('Planning');

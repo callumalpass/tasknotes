@@ -1606,6 +1606,11 @@ msgid "API authentication token"
 msgstr "Token de autenticação da API"
 
 #: src/settings/native/integrations.ts
+msgctxt "settings.integrations.httpApi.authToken.copied"
+msgid "API authentication token copied"
+msgstr "Token de autenticação da API copiado"
+
+#: src/settings/native/integrations.ts
 msgctxt "settings.integrations.httpApi.port.name"
 msgid "API port"
 msgstr "Porta da API"
@@ -3193,6 +3198,11 @@ msgctxt "components/BatchContextMenu: BatchContextMenu.addCopyOptions title"
 msgid "Copy titles"
 msgstr "Copiar títulos"
 
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.httpApi.authToken.copy"
+msgid "Copy token"
+msgstr "Copiar token"
+
 #: src/components/ICSEventContextMenu.ts
 msgctxt "contextMenus.ics.copyUrl"
 msgid "Copy URL"
@@ -4330,6 +4340,11 @@ msgctxt "bases/MiniCalendarView: NoteSelectionModal purpose"
 msgid "Dismiss"
 msgstr "Dispensar"
 
+#: src/ui/collectionTimezoneNotice.ts
+msgctxt "mdbaseTimezone.dismiss"
+msgid "Dismiss"
+msgstr "Dispensar"
+
 #: src/i18n/messages.ts
 msgctxt "views.basesCalendar.settings.groups.display"
 msgid "Display"
@@ -4872,6 +4887,11 @@ msgctxt "settings.native.validDate"
 msgid "Enter a valid date in YYYY-MM-DD format."
 msgstr "Insira uma data válida no formato YYYY-MM-DD."
 
+#: src/settings/native/general.ts
+msgctxt "settings.general.vaultTimeZone.invalid"
+msgid "Enter a valid IANA time zone."
+msgstr "Insira um fuso horário IANA válido."
+
 #: src/settings/native/properties.ts
 msgctxt "settings.native.enterValue"
 msgid "Enter a value."
@@ -5279,6 +5299,7 @@ msgstr "Falha ao copiar para a área de transferência"
 #: src/bases/BasesViewBase.ts
 #: src/components/noteFileMenu.ts
 #: src/modals/TaskActionPaletteModal.ts
+#: src/settings/native/integrations.ts
 msgctxt "contextMenus.task.notices.copyFailure"
 msgid "Failed to copy to clipboard"
 msgstr "Falha ao copiar para a área de transferência"
@@ -6363,6 +6384,11 @@ msgstr "Ocultar etiquetas de identificação nos cartões de tarefa"
 msgctxt "settings.integrations.mdbaseSpec.hideFolders.name"
 msgid "Hide mdbase folders in the file explorer"
 msgstr "Ocultar pastas do mdbase no explorador de arquivos"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.httpApi.authToken.hide"
+msgid "Hide token"
+msgstr "Ocultar token"
 
 #: src/bases/calendarViewOptions.ts
 #: src/bases/registration.ts
@@ -10226,6 +10252,11 @@ msgctxt "settings.integrations.autoExport.status.serviceNotInitialized"
 msgid "Service not initialized - please restart Obsidian"
 msgstr "Serviço não inicializado - por favor, reinicie o Obsidian"
 
+#: src/ui/collectionTimezoneNotice.ts
+msgctxt "mdbaseTimezone.offer"
+msgid "Set a time zone for this mdbase collection. Times without an offset will be read in that zone."
+msgstr "Defina um fuso horário para esta coleção do mdbase. Os horários sem deslocamento em relação a UTC serão interpretados nesse fuso."
+
 #: src/components/DateContextMenu.ts
 #: src/modals/DateTimePickerModal.ts
 msgctxt "contextMenus.date.modal.title"
@@ -10559,6 +10590,11 @@ msgstr "Mostrar destaque de hoje"
 msgctxt "views.basesCalendar.settings.layout.showTodayHighlight"
 msgid "Show today highlight"
 msgstr "Mostrar destaque de hoje"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.httpApi.authToken.show"
+msgid "Show token"
+msgstr "Mostrar token"
 
 #: src/settings/native/appearance.ts
 msgctxt "settings.appearance.uiElements.showTrackedTasksInStatusBar.name"
@@ -12350,6 +12386,11 @@ msgctxt "settings.integrations.googleCalendarExport.unlinkAllTasks.confirmMessag
 msgid "This will remove all links between tasks and calendar events. The calendar events will remain but will no longer be updated when tasks change. Are you sure?"
 msgstr "Isso removerá todos os vínculos entre tarefas e eventos do calendário. Os eventos do calendário permanecerão mas não serão mais atualizados quando as tarefas mudarem. Tem certeza?"
 
+#: src/settings/native/general.ts
+msgctxt "settings.general.vaultTimeZone.collection"
+msgid "This zone comes from mdbase.yaml. Changing it there changes how TaskNotes reads times without an offset."
+msgstr "Este fuso horário vem de mdbase.yaml. Alterá-lo nesse arquivo muda a forma como o TaskNotes interpreta horários sem deslocamento UTC."
+
 #: src/i18n/messages.ts
 msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekdaysShort.thu"
 msgid "Thu"
@@ -12511,6 +12552,11 @@ msgstr "Notificação de parada de registro de tempo"
 msgctxt "modals.actionPalette.trackingStopped"
 msgid "Time tracking stopped"
 msgstr "Registro de tempo parado"
+
+#: src/settings/native/general.ts
+msgctxt "settings.general.vaultTimeZone.description"
+msgid "Time zone for times without an offset, such as Australia/Melbourne. Leave blank to use the device time zone."
+msgstr "Fuso horário para horários sem deslocamento UTC, como Australia/Melbourne. Deixe em branco para usar o fuso horário do dispositivo."
 
 #: src/modals/ReminderModal.ts
 #: src/settings/native/creation.ts
@@ -13252,6 +13298,11 @@ msgctxt "settings.features.timeblocking.usage"
 msgid "Usage: Drag on the calendar to create events. Select ''Timeblock'' from the context menu (only visible when timeblocking is enabled). Drag to move existing timeblocks. Resize edges to adjust duration."
 msgstr "Uso: Arraste no calendário para criar eventos. Selecione ''Bloco de Tempo'' no menu de contexto (visível apenas quando o bloco de tempo está ativado). Arraste para mover blocos de tempo existentes. Redimensione as bordas para ajustar a duração."
 
+#: src/ui/collectionTimezoneNotice.ts
+msgctxt "mdbaseTimezone.use"
+msgid "Use {zone}"
+msgstr "Usar {zone}"
+
 #: src/settings/components/FilterSettingsComponent.ts
 msgctxt "Property value filter syntax help"
 msgid "Use a comma-separated allow-list or containsAny(...). Prefix containsAny(...) with ! to exclude values."
@@ -13401,6 +13452,11 @@ msgstr "Valor:"
 msgctxt "modals.icsNoteCreation.vaultRoot"
 msgid "Vault root"
 msgstr "Raiz do cofre"
+
+#: src/settings/native/general.ts
+msgctxt "settings.general.vaultTimeZone.name"
+msgid "Vault time zone"
+msgstr "Fuso horário do cofre"
 
 #: src/i18n/messages.ts
 msgctxt "views.basesCalendar.settings.groups.view"

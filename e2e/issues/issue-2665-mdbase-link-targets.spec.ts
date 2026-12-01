@@ -79,7 +79,7 @@ for (const [label, existing] of [["new", false], ["existing", true]] as const) {
 				dependency: { target_type: "task", validate_exists: false },
 				custom: existing ? { target_type: "any" } : undefined,
 				assignees: existing ? { target_type: "person", validate_exists: false } : { validate_exists: false },
-				version: 5,
+				version: 6,
 			});
 			if (existing) {
 				expect(readFileSync(taskPath, "utf8")).toBe(task);

@@ -35,7 +35,7 @@ let app: ObsidianApp;
 
 // Obsidian UI startup and plugin command availability can occasionally lag.
 // One retry keeps docs generation robust without masking persistent failures.
-test.describe.configure({ retries: 1 });
+// Retry policy comes from the runner; release acceptance explicitly uses --retries=0.
 
 test.beforeAll(async () => {
   app = await launchObsidian();

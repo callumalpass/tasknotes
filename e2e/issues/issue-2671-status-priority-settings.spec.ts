@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { closeObsidian, closeObsidianSettings, launchObsidian, nativeSettingRow, revealTaskNotesSetting } from '../obsidian';
 
@@ -8,6 +8,7 @@ const vault = resolve(process.env.TASKNOTES_E2E_VAULT_DIR ?? 'tasknotes-e2e-vaul
 const settingsPath = resolve(vault, '.obsidian/plugins/tasknotes/data.json');
 const typePath = resolve(vault, '_mdbase/types/task.md');
 const migrationsPath = resolve(vault, '.tasknotes/migrations');
+const generatedMetadata = ['mdbase.yaml', '_mdbase', '.tasknotes'];
 
 function migrationBackups() {
   return existsSync(migrationsPath)
@@ -15,7 +16,14 @@ function migrationBackups() {
     : [];
 }
 
-test('status and priority editors keep saving after the canonical type is written', async () => {
+test('status and priority editors keep saving after the canonical type is written', async ({}, info) => {
+  const archive = info.outputPath('metadata-before');
+  mkdirSync(archive, { recursive: true });
+  const existed = generatedMetadata.filter(name => existsSync(resolve(vault, name)));
+  for (const name of existed) {
+    mkdirSync(dirname(resolve(archive, name)), { recursive: true });
+    cpSync(resolve(vault, name), resolve(archive, name), { recursive: true });
+  }
   const instance = await launchObsidian();
   const workspace = instance.page;
   const original = JSON.parse(readFileSync(settingsPath, 'utf8'));
@@ -40,6 +48,10 @@ test('status and priority editors keep saving after the canonical type is writte
 
       await icon.fill('circle-');
       await expect.poll(() => savedEntry().icon).toBe('circle-');
+      // Disk persistence precedes completion of the canonical-type sync. Continue
+      // through the same binding only after that first save has fully settled.
+      await workspace.waitForFunction(() => !(window as any).app.plugins.plugins.tasknotes.settingsLifecycleService.saveSettingsPromise);
+      await expect(icon).toHaveValue('circle-');
       await icon.pressSequentially('help');
       await panel.keyboard.press('Tab');
       await expect.poll(() => savedEntry().icon).toBe('circle-help');
@@ -70,6 +82,8 @@ test('status and priority editors keep saving after the canonical type is writte
       await workspace.waitForFunction(() => !(window as any).app.plugins.plugins.tasknotes.settingsLifecycleService.saveSettingsPromise, undefined, { timeout: 5000 });
     } finally {
       await closeObsidian(instance);
+      for (const name of generatedMetadata) rmSync(resolve(vault, name), { recursive: true, force: true });
+      for (const name of existed) cpSync(resolve(archive, name), resolve(vault, name), { recursive: true });
     }
   }
 });

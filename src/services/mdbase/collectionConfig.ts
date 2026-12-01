@@ -1,3 +1,5 @@
+import type { DataAdapter } from "obsidian";
+import { namedTimeZone } from "../../utils/vaultTime";
 import YAML from "yaml";
 import type { TaskNotesSettings } from "../../types/settings";
 import { requireFrontmatter } from "./frontmatter";
@@ -10,6 +12,36 @@ export function effectiveMembershipKeys(value: unknown): string[] {
 		throw new Error("Invalid explicit_type_keys; existing collection settings were preserved.");
 	}
 	return value as string[];
+}
+
+export function detectedCollectionTimezone(): string | undefined {
+	return namedTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+}
+
+/** A missing, invalid or unreadable config leaves TaskNotes' fallback in effect. */
+export async function readCollectionTimeZone(adapter: Pick<DataAdapter, "exists" | "read">): Promise<string | undefined> {
+	try {
+		if (!(await adapter.exists("mdbase.yaml"))) return;
+		const config = YAML.parseDocument(await adapter.read("mdbase.yaml"));
+		if (config.errors.length || typeof config.get("spec_version") !== "string") return;
+		return namedTimeZone(config.getIn(["settings", "timezone"]));
+	} catch {
+		return undefined;
+	}
+}
+
+/** Set a missing zone without changing existing settings or replacing a configured zone. */
+export function addCollectionTimezone(markdown: string, zone = detectedCollectionTimezone()): string {
+	if (!zone) return markdown;
+	const document = YAML.parseDocument(markdown);
+	if (document.errors.length || !YAML.isMap(document.contents) ||
+		(document.has("settings") && !YAML.isMap(document.get("settings", true)))) {
+		throw new Error("Cannot set a time zone in an invalid collection configuration.");
+	}
+	const path = ["settings", "timezone"];
+	if (document.hasIn(path)) return markdown;
+	document.setIn(path, zone);
+	return document.toString();
 }
 
 /** Only add required values. Keep user extensions, ordering, comments and membership semantics. */

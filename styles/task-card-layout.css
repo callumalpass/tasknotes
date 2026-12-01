@@ -522,6 +522,13 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
             order: 6;
         }
 
+        /* A task without one of the view's dates keeps that date's column empty, so a lone
+           scheduled date does not slide into the due column (#2756). */
+        body:not(.is-mobile) .tasknotes-plugin.tn-tasknotesTaskList .task-card:not(.task-card--layout-inline) .task-card__metadata > .task-card__date-slot:empty[hidden] {
+            display: block;
+            visibility: hidden;
+        }
+
         body:not(.is-mobile) .tasknotes-plugin.tn-tasknotesTaskList .task-card:not(.task-card--layout-inline) .task-card__metadata > .task-card__metadata-values {
             flex: 0 1 auto;
         }

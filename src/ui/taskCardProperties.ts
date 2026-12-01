@@ -1,3 +1,4 @@
+import { vaultDate } from "../utils/vaultTime";
 import { uiData } from "../i18n/dataText";
 import { openTaskPropertyPicker, tasksForPropertyAction } from "./taskPropertyPickers";
 import type { MessageSuffix } from "../i18n/concepts";
@@ -44,6 +45,7 @@ import {
 } from "./renderers/linkRenderer";
 import { renderContextsValue, renderTagsValue, type TagServices } from "./renderers/tagRenderer";
 import { normalizeDependencyEntry, resolveDependencyEntry } from "../utils/dependencyUtils";
+import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
 import { relativeDay, relativeDayLabels } from "./kit/dateLabel";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 
@@ -449,7 +451,11 @@ const PROPERTY_RENDERERS: Record<string, PropertyRenderer> = {
 	},
 	blocked: (element, value, task, plugin, options) => {
 		if (value === true) {
-			const blockedCount = task.blockedBy?.length ?? 0;
+			const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
+			if ((task.blockedBy?.length ?? 0) > 0 && blockedByPaths.length === 0) {
+				return;
+			}
+			const blockedCount = blockedByPaths.length;
 			const label = getTaskCardPropertyLabel("blocked", plugin, options?.propertyLabels);
 			element.textContent = blockedCount > 0 ? `${label} (${blockedCount})` : label;
 			element.classList.add("task-card__metadata-pill--blocked");
@@ -900,7 +906,7 @@ function formatCardDate(
 
 function getTaskCardDateFormat(dateString: string): string {
 	const year = Number(getDatePart(dateString).slice(0, 4));
-	return Number.isInteger(year) && year !== new Date().getFullYear() ? "MMM d, yyyy" : "MMM d";
+	return Number.isInteger(year) && year !== vaultDate().getFullYear() ? "MMM d, yyyy" : "MMM d";
 }
 
 /** Short value in the row. The full sentence moves to the tooltip. */

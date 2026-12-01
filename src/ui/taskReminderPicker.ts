@@ -4,7 +4,7 @@ import type TaskNotesPlugin from "../main";
 import type { Reminder, TaskInfo } from "../types";
 import { ReminderModal } from "../modals/ReminderModal";
 import { openListPicker, type PickerItem } from "./kit/listPicker";
-import type { PopoverHandle, PopoverOptions } from "./kit/popover";
+import { isPopoverBlockedByModal, type PopoverHandle, type PopoverOptions } from "./kit/popover";
 import { changeTaskProperty, taskPropertyLabel } from "./taskPropertyPickers";
 
 export interface ReminderChoiceOptions {
@@ -96,6 +96,7 @@ export async function openTaskReminderPicker(
 	onChange?: () => void
 ): Promise<void> {
 	let latest = (await plugin.cacheManager.getTaskInfo(task.path)) ?? task;
+	if (isPopoverBlockedByModal(anchor)) return;
 	openReminderChoices({
 		plugin,
 		anchor,

@@ -14,7 +14,7 @@ import {
 } from "./taskCardHelpers";
 import { createBadgeIndicator, updateBadgeIndicator } from "./taskCardIndicators";
 import { removeRelationshipContainer } from "./taskCardRelationshipExpansion";
-import { getBlockedByTaskPaths } from "./taskCardRelationships";
+import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
 import { type TaskCardPresentationOptions } from "./taskCardPresentation";
 
 export interface TaskCardSecondaryBadgeOptions {
@@ -356,7 +356,7 @@ function renderDependencyToggles(
 		}
 	}
 
-	const blockedByPaths = getBlockedByTaskPaths(task, plugin.app);
+	const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
 	if (blockedByPaths.length > 0) {
 		const toggleLabel = `${tTaskCard(plugin, "blockedBadge")} (${blockedByPaths.length})`;
 		const toggle = createBadgeIndicator({
@@ -553,7 +553,7 @@ function updateBlockingToggle(options: UpdateTaskCardSecondaryBadgesOptions): vo
 
 function updateBlockedByToggle(options: UpdateTaskCardSecondaryBadgesOptions): void {
 	const { card, task, plugin, handlers } = options;
-	const blockedByPaths = getBlockedByTaskPaths(task, plugin.app);
+	const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
 	const shouldExist = blockedByPaths.length > 0;
 	const toggleLabel = `${tTaskCard(plugin, "blockedBadge")} (${blockedByPaths.length})`;
 

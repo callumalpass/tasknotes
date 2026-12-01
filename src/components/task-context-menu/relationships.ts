@@ -17,13 +17,14 @@ import {
 import { generateLink } from "../../utils/linkUtils";
 import { createTaskNotesLogger } from "../../utils/tasknotesLogger";
 import type { TaskContextMenuOptions } from "./types";
-import { getSubmenu, menuItemAnchor, toMenuTitle } from "./helpers";
+import { getSubmenu, menuItemAnchor, toMenuTitle, type MenuAnchorContext } from "./helpers";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Components/TaskContextMenu" });
 export class TaskRelationshipMenu {
 	constructor(
 		private options: TaskContextMenuOptions,
-		private menu: Menu
+		private menu: Menu,
+		private getAnchorContext?: () => MenuAnchorContext
 	) {}
 	private t(key: MessageDescriptor, params?: Record<string, string | number>): string {
 		return this.options.plugin.i18n.translate(key, params);
@@ -396,7 +397,7 @@ export class TaskRelationshipMenu {
 			);
 			subItem.setIcon("at-sign");
 			subItem.onClick((event) =>
-				void openTaskPropertyPicker(plugin, "contexts", [task], menuItemAnchor(subItem, event), this.options.onUpdate)
+				void openTaskPropertyPicker(plugin, "contexts", [task], menuItemAnchor(subItem, event, this.getAnchorContext?.()), this.options.onUpdate)
 			);
 		});
 

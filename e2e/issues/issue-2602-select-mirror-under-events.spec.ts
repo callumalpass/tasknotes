@@ -85,8 +85,8 @@ test('drag selection and dragged events paint above existing timed items', async
 			return probe.getImageData(0, 0, 1, 1).data[3];
 		})).toBe(255);
 		await page.mouse.move(x, start, { steps: 12 });
-		await page.mouse.up();
 		await page.keyboard.press('Escape');
+		await page.mouse.up();
 		await expect(mirror).toHaveCount(0);
 
 		// Drag the 08:00 timeblock over the 10:00 one, then back before release.

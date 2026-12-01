@@ -364,13 +364,14 @@ for (const type of ['tasknotesTaskList', 'tasknotesKanban']) {
   });
 }
 
-test('scheduled picker undo restores recurring history and refuses stale receipts', async () => {
+for (const anchor of ['completion', 'scheduled'] as const) {
+test(`scheduled picker undo restores recurring history and refuses stale receipts (${anchor})`, async () => {
   const path = `${folder}/AAA recurring.md`;
-  await page.evaluate(async path => {
+  await page.evaluate(async ({ path, anchor }) => {
     const app = (window as any).app;
-    await app.vault.create(path, '---\ntags: [task]\ntitle: Recurring undo\nstatus: open\nrecurrence: FREQ=DAILY\nscheduled: 2027-05-20T10:30\ncomplete_instances: [2027-05-21]\nskipped_instances: [2027-05-22]\n---\nKeep this body\n');
-  }, path);
-  const root = await openView('tasknotesTaskList', 'Recurring undo');
+    await app.vault.create(path, `---\ntags: [task]\ntitle: Recurring undo\nstatus: open\nrecurrence: FREQ=DAILY\nrecurrence_anchor: ${anchor}\nscheduled: 2027-05-20T10:30\ncomplete_instances: [2027-05-21]\nskipped_instances: [2027-05-22]\n---\nKeep this body\n`);
+  }, { path, anchor });
+  const root = await openView('tasknotesTaskList', `Recurring undo ${anchor}`);
   const values = () => page.evaluate(async path => {
     const plugin = (window as any).app.plugins.plugins.tasknotes;
     const task = await plugin.cacheManager.getTaskInfo(path);
@@ -382,8 +383,13 @@ test('scheduled picker undo restores recurring history and refuses stale receipt
   await page.keyboard.press('Shift+H');
   await page.locator('.tn-picker input').fill('2027-05-18');
   await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Reschedule and clear', exact: true }).click();
-  await expect.poll(values).toMatchObject({ scheduled: '2027-05-18', complete: [], skipped: [] });
+  if (anchor === 'completion') {
+    await page.getByRole('button', { name: 'Reschedule and clear', exact: true }).click();
+    await expect.poll(values).toMatchObject({ scheduled: '2027-05-18', complete: [], skipped: [] });
+  } else {
+    await expect.poll(values).toMatchObject({ scheduled: '2027-05-18', complete: before.complete, skipped: before.skipped });
+    await expect(page.getByRole('button', { name: 'Reschedule and clear', exact: true })).toHaveCount(0);
+  }
   await page.locator('.tn-toast__action').click();
   await expect.poll(values).toEqual(before);
   await root.focus();
@@ -400,7 +406,7 @@ test('scheduled picker undo restores recurring history and refuses stale receipt
     const app = (window as any).app;
     await app.vault.create(occurrencePath, `---\ntags: [task]\ntitle: Occurrence undo\nstatus: open\nscheduled: 2027-05-20T10:30\nrecurrence_parent: "[[${path.replace(/\.md$/, '')}]]"\noccurrence_date: 2027-05-20\n---\n`);
   }, { path, occurrencePath });
-  const occurrenceView = await openView('tasknotesTaskList', 'Occurrence undo');
+  const occurrenceView = await openView('tasknotesTaskList', `Occurrence undo ${anchor}`);
   await page.keyboard.press('j');
   await expect(occurrenceView.locator('.tn-task-focused')).toHaveAttribute('data-task-path', occurrencePath);
   const parentBefore = await values();
@@ -413,6 +419,7 @@ test('scheduled picker undo restores recurring history and refuses stale receipt
   await page.evaluate(async path => { const app = (window as any).app; await app.vault.delete(app.vault.getAbstractFileByPath(path)); }, occurrencePath);
   await page.evaluate(async path => { const app = (window as any).app; await app.vault.delete(app.vault.getAbstractFileByPath(path)); }, path);
 });
+}
 
 test('virtual list focus survives scrolling, eight custom statuses and empty priorities', async () => {
   await page.evaluate(() => {

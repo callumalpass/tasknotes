@@ -2,7 +2,7 @@ import { applyModalShell } from "../ui/kit/modal";
 import { uiData } from "../i18n/dataText";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { App, Menu, Modal, Notice, Setting, setIcon, setTooltip, TAbstractFile, TFile } from "obsidian";
+import { App, EventRef, Menu, Modal, Notice, Setting, setIcon, setTooltip, TAbstractFile, TFile } from "obsidian";
 
 type Nullable<T> = T | null;
 
@@ -29,7 +29,7 @@ import {
 } from "./taskModalAttachments";
 import { fieldLabelForId } from "../i18n/fieldLabels";
 import { createVaultBinaryFile } from "../services/VaultMutationService";
-import type { TaskDependency, TaskInfo } from "../types";
+import { EVENT_TASK_UPDATED, type TaskDependency, type TaskInfo } from "../types";
 import { DEFAULT_DEPENDENCY_RELTYPE, formatDependencyLink } from "../utils/dependencyUtils";
 import { type LinkServices } from "../ui/renderers/linkRenderer";
 import { generateLink, parseLinkToPath } from "../utils/linkUtils";
@@ -41,7 +41,7 @@ import {
 	createTaskModalSubtasksField,
 	type TaskModalOrganizationFieldContext,
 } from "./taskModalOrganizationFields";
-import { createTaskModalTaskRow } from "./taskModalTaskRow";
+import { createTaskModalTaskRow, updateTaskModalTaskRow } from "./taskModalTaskRow";
 import {
 	addDependencyItem,
 	createDependencyItemFromDependency as createDependencyItemFromDependencyHelper,
@@ -411,6 +411,7 @@ export abstract class TaskModal extends Modal {
 	protected subtasksList: HTMLElement = undefined as unknown as HTMLElement;
 	protected actionBar: HTMLElement = undefined as unknown as HTMLElement;
 	private projectChip: HTMLElement | undefined = undefined;
+	private taskUpdatedEventRef: Nullable<EventRef> = null;
 	protected detailsContainer: HTMLElement = undefined as unknown as HTMLElement;
 	protected isExpanded = false;
 
@@ -605,6 +606,25 @@ export abstract class TaskModal extends Modal {
 		this.containerEl.addEventListener("keydown", this.keyboardHandler, true);
 
 		this.unsubscribeForm = this.form.subscribe(() => this.syncFormControls());
+		this.taskUpdatedEventRef =
+			this.plugin.emitter?.on?.(EVENT_TASK_UPDATED, (eventData: unknown) => {
+				if (!this.isModalOpen || !eventData || typeof eventData !== "object") return;
+				const payload = eventData as {
+					updatedTask?: TaskInfo;
+					task?: TaskInfo;
+					taskInfo?: TaskInfo;
+				};
+				const updatedTask = payload.updatedTask ?? payload.task ?? payload.taskInfo;
+				if (!updatedTask?.path) return;
+				const rows = this.contentEl.querySelectorAll<HTMLElement>(
+					".tn-task-modal__task-row[data-task-path]"
+				);
+				for (const row of Array.from(rows)) {
+					if (row.dataset.taskPath === updatedTask.path) {
+						updateTaskModalTaskRow(row, updatedTask, this.plugin);
+					}
+				}
+			}) ?? null;
 
 		this.contentEl.createDiv("tn-task-modal__loading");
 		void this.renderForm();
@@ -1801,6 +1821,10 @@ export abstract class TaskModal extends Modal {
 		this.propertyPicker?.close();
 		this.propertyPicker = undefined;
 		this.isModalOpen = false;
+		if (this.taskUpdatedEventRef) {
+			this.plugin.emitter?.offref?.(this.taskUpdatedEventRef);
+			this.taskUpdatedEventRef = null;
+		}
 		this.unsubscribeForm?.();
 		this.unsubscribeForm = null;
 

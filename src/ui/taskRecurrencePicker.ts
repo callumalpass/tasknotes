@@ -10,7 +10,7 @@ import {
 	getPluginCalendarLocale,
 } from "../components/CustomRecurrenceModal";
 import { openListPicker } from "./kit/listPicker";
-import type { PopoverHandle, PopoverOptions } from "./kit/popover";
+import { isPopoverBlockedByModal, type PopoverHandle, type PopoverOptions } from "./kit/popover";
 import { changeTaskProperty, showTaskUndo, type TaskUndoFeedback } from "./taskPropertyPickers";
 
 export type RecurrenceAnchor = "scheduled" | "completion";
@@ -185,8 +185,7 @@ export async function openTaskRecurrencePicker(
 	onChange?: () => void
 ): Promise<void> {
 	const latest = (await plugin.cacheManager.getTaskInfo(task.path)) ?? task;
-	const doc = "ownerDocument" in anchor ? anchor.ownerDocument : activeDocument;
-	if (doc.querySelector(".modal-container") && !("closest" in anchor && anchor.closest(".modal-container"))) return;
+	if (isPopoverBlockedByModal(anchor)) return;
 	openRecurrenceChoices(
 		plugin,
 		plugin.app,

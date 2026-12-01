@@ -347,6 +347,12 @@ describe('DateUtils', () => {
         expect(hasTimeComponent('2025-01-15T14:30')).toBe(true);
       });
 
+      it('keeps the ISO T separator contract for floating and offset timestamps', () => {
+        expect(hasTimeComponent('2026-02-20 10:00:00')).toBe(false);
+        expect(hasTimeComponent('2026-02-20T10:00:00')).toBe(true);
+        expect(hasTimeComponent('2026-02-20T10:00:00+11:00')).toBe(true);
+      });
+
       it('should return false for date-only strings', () => {
         expect(hasTimeComponent('2025-01-15')).toBe(false);
         expect(hasTimeComponent('')).toBe(false);
