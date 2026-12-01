@@ -1,18 +1,23 @@
-import { type App, type Editor, moment, TFile } from "obsidian";
+import { type App, type Component, type Editor, moment, TFile } from "obsidian";
+import { around } from "monkey-around";
 import type { Moment } from "moment";
 import type { EmbeddableMarkdownEditor } from "../editor/EmbeddableMarkdownEditor";
 
 interface PasteImageRenamer {
 	settings?: { autoRename?: boolean };
-	isExcluded(file: TFile, source: TFile): boolean;
+	isExcluded?(file: TFile, source: TFile): boolean;
 	testExcludeExtension(file: TFile): boolean;
-	sourceProtectionReason(source: TFile): string | undefined;
+	sourceProtectionReason?(source: TFile): string | undefined;
 	generateNewName(
 		file: TFile,
 		source: TFile,
 		now: Moment
 	): { newName: string; isMeaningful: boolean };
 	renameFile(file: TFile, name: string, sourcePath: string): Promise<void>;
+}
+
+interface ImmediateImageRenamer extends PasteImageRenamer {
+	startRenameProcess(file: TFile, autoRename?: boolean): Promise<void>;
 }
 
 interface ClipboardImage {
@@ -28,35 +33,64 @@ interface DraftImage {
 
 const draftImages = new WeakMap<EmbeddableMarkdownEditor, DraftImage[]>();
 
-function getAutoRenamer(app: App): PasteImageRenamer | undefined {
-	// These methods are present in Paste image rename releases that require indexed source ownership.
+function getAutoRenamer(app: App):
+	| {
+			plugin: PasteImageRenamer;
+			immediate?: ImmediateImageRenamer;
+	  }
+	| undefined {
 	const { plugins } = app as unknown as { plugins?: { getPlugin?(id: string): unknown } };
-	const renamer = plugins?.getPlugin?.("obsidian-paste-image-rename") as
-		| Partial<PasteImageRenamer>
-		| undefined;
+	const automaticPlugin = (id: string) => {
+		const plugin = plugins?.getPlugin?.(id) as Partial<ImmediateImageRenamer> | undefined;
+		return plugin?.settings?.autoRename === true &&
+			typeof plugin.testExcludeExtension === "function" &&
+			typeof plugin.generateNewName === "function" &&
+			typeof plugin.renameFile === "function"
+			? (plugin as PasteImageRenamer & Partial<ImmediateImageRenamer>)
+			: undefined;
+	};
+
+	const indexed = automaticPlugin("obsidian-paste-image-rename");
 	if (
-		renamer?.settings?.autoRename === true &&
-		typeof renamer.isExcluded === "function" &&
-		typeof renamer.testExcludeExtension === "function" &&
-		typeof renamer.sourceProtectionReason === "function" &&
-		typeof renamer.generateNewName === "function" &&
-		typeof renamer.renameFile === "function"
+		typeof indexed?.isExcluded === "function" &&
+		typeof indexed.sourceProtectionReason === "function"
 	) {
-		return renamer as PasteImageRenamer;
+		return { plugin: indexed };
 	}
+
+	const immediate = automaticPlugin("paste-image-rename-convert");
+	if (typeof immediate?.startRenameProcess === "function") {
+		return { plugin: immediate, immediate: immediate as ImmediateImageRenamer };
+	}
+}
+
+function canUpdateAttachmentLinks(app: App): boolean {
+	const vault = app.vault as unknown as { getConfig?(key: string): unknown };
+	return vault.getConfig?.("alwaysUpdateLinks") !== false;
+}
+
+function matchingPastes(file: TFile, pastes: ClipboardImage[]): ClipboardImage[] {
+	if (!/^Pasted image \d{14,17}(?: \d+)?\.(?:png|jpg)$/i.test(file.name)) return [];
+	if (file.path.split("/").some((part) => part.startsWith("."))) return [];
+	const mimeType = file.extension.toLowerCase() === "png" ? "image/png" : "image/jpeg";
+	return pastes.filter(
+		(paste) => paste.file.type === mimeType && paste.file.size === file.stat.size
+	);
 }
 
 export function captureDraftImagePastes(
 	app: App,
-	editor: EmbeddableMarkdownEditor
+	editor: EmbeddableMarkdownEditor,
+	listeners: Component
 ): ((file: TFile) => void) | undefined {
-	if (!getAutoRenamer(app)) return;
+	const renamer = getAutoRenamer(app);
+	if (!renamer || !canUpdateAttachmentLinks(app)) return;
 
 	const pastes: ClipboardImage[] = [];
 	const images: DraftImage[] = [];
 	draftImages.set(editor, images);
 	const nativeEditor = editor.editor as unknown as Editor;
-	editor.registerEvent(
+	listeners.registerEvent(
 		app.workspace.on("editor-paste", (event, target) => {
 			const files = event.clipboardData?.files;
 			if (target !== nativeEditor || event.defaultPrevented || files?.length !== 1) return;
@@ -67,19 +101,42 @@ export function captureDraftImagePastes(
 		})
 	);
 
-	return (file) => {
-		if (!/^Pasted image \d{14,17}(?: \d+)?\.(?:png|jpg)$/i.test(file.name)) return;
-		if (file.path.split("/").some((part) => part.startsWith("."))) return;
-		const mimeType = file.extension.toLowerCase() === "png" ? "image/png" : "image/jpeg";
-		const matching = pastes.filter(
-			(paste) => paste.file.type === mimeType && paste.file.size === file.stat.size
+	if (renamer.immediate) {
+		const { contentDOM } = editor.editor.cm;
+		// The Convert plugin handles vault creation synchronously and looks for a Markdown
+		// view. Defer only an image from this Details paste so it uses the saved task.
+		listeners.register(
+			around(renamer.immediate, {
+				startRenameProcess(original) {
+					return async function (this: ImmediateImageRenamer, file, autoRename) {
+						if (
+							autoRename &&
+							contentDOM.matches(":focus-within") &&
+							canUpdateAttachmentLinks(app)
+						) {
+							const matching = matchingPastes(file, pastes);
+							if (matching.length > 0) {
+								const pasted = await matchClipboardImage(app, file, matching).catch(
+									() => undefined
+								);
+								if (pasted) return;
+							}
+						}
+						await original.call(this, file, autoRename);
+					};
+				},
+			})
 		);
+	}
+
+	return (file) => {
+		const matching = matchingPastes(file, pastes);
 		if (matching.length > 0) images.push({ file, originalPath: file.path, pastes: matching });
 	};
 }
 
-function waitForSavedTaskCache(app: App, task: TFile): Promise<void> {
-	if (app.metadataCache.getFileCache(task)) return Promise.resolve();
+function waitForSavedTaskCache(app: App, task: TFile, indexed: () => boolean): Promise<void> {
+	if (indexed()) return Promise.resolve();
 
 	return new Promise((resolve) => {
 		const finish = () => {
@@ -96,10 +153,11 @@ function waitForSavedTaskCache(app: App, task: TFile): Promise<void> {
 
 async function matchClipboardImage(
 	app: App,
-	image: DraftImage
+	file: TFile,
+	pastes: ClipboardImage[]
 ): Promise<ClipboardImage | undefined> {
-	const stored = new Uint8Array(await app.vault.readBinary(image.file));
-	for (const paste of [...image.pastes].reverse()) {
+	const stored = new Uint8Array(await app.vault.readBinary(file));
+	for (const paste of [...pastes].reverse()) {
 		const clipboard = new Uint8Array(await paste.file.arrayBuffer());
 		if (
 			stored.length === clipboard.length &&
@@ -114,44 +172,56 @@ export async function renameSavedDraftImages(
 	app: App,
 	task: TFile,
 	editor: EmbeddableMarkdownEditor | null
-): Promise<void> {
-	const candidates = editor && draftImages.get(editor);
-	const renamer = candidates?.length ? getAutoRenamer(app) : undefined;
-	if (!candidates || !renamer) return;
-	const vault = app.vault as unknown as { getConfig?(key: string): unknown };
-	if (vault.getConfig?.("alwaysUpdateLinks") === false) return;
+): Promise<boolean> {
+	if (!editor) return false;
+	const candidates = draftImages.get(editor);
+	const renamer = candidates?.length ? getAutoRenamer(app)?.plugin : undefined;
+	if (!candidates || !renamer || !canUpdateAttachmentLinks(app)) return false;
 
-	// Use the saved task as the source so Obsidian can update its link when the plugin renames
-	// the file. Clipboard bytes distinguish native pastes from other files created in the vault.
-	await waitForSavedTaskCache(app, task);
 	const referencesImage = (file: TFile) =>
 		app.vault.getFileByPath(task.path) === task &&
 		app.metadataCache
 			.getFileCache(task)
 			?.embeds?.some(
 				(embed) => app.metadataCache.getFirstLinkpathDest(embed.link, task.path) === file
-			);
+			) === true;
 	const isOriginal = (image: DraftImage) =>
 		image.file.path === image.originalPath &&
 		app.vault.getFileByPath(image.originalPath) === image.file;
 
-	for (const image of candidates) {
+	// Ignore images that were already renamed or removed from Details. For Edit,
+	// the previous version of the task can already have a cached set of embeds.
+	const pending = candidates.filter(
+		(image) =>
+			isOriginal(image) &&
+			(editor.value.includes(image.file.name) ||
+				editor.value.includes(encodeURI(image.file.name)))
+	);
+	if (pending.length === 0) return false;
+	await waitForSavedTaskCache(app, task, () => pending.some(({ file }) => referencesImage(file)));
+
+	let renamed = false;
+	for (const image of pending) {
 		const { file } = image;
 		if (!isOriginal(image) || !referencesImage(file)) continue;
-		if (renamer.isExcluded(file, task) || renamer.testExcludeExtension(file)) continue;
+		if (renamer.isExcluded?.(file, task) || renamer.testExcludeExtension(file)) continue;
 		const modifiedAt = file.stat.mtime;
-		const pasted = await matchClipboardImage(app, image);
+		const pasted = await matchClipboardImage(app, file, image.pastes);
 		if (
 			!pasted ||
 			file.stat.mtime !== modifiedAt ||
 			!isOriginal(image) ||
 			!referencesImage(file) ||
-			renamer.sourceProtectionReason(task)
+			renamer.sourceProtectionReason?.(task)
 		) {
 			continue;
 		}
 		const pastedAt = (moment as unknown as (timestamp: number) => Moment)(pasted.pastedAt);
 		const { isMeaningful, newName } = renamer.generateNewName(file, task, pastedAt);
-		if (isMeaningful) await renamer.renameFile(file, newName, task.path);
+		if (isMeaningful) {
+			await renamer.renameFile(file, newName, task.path);
+			renamed ||= file.path !== image.originalPath;
+		}
 	}
+	return renamed;
 }
