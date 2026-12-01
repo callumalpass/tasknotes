@@ -54,16 +54,48 @@ type MarkdownEditorInternal = {
 };
 
 type MarkdownEditorOwner = {
+	app: App;
 	editMode: unknown;
 	editor: MarkdownEditorInternal | null;
+	file: Nullable<TFile>;
+	hoverPopover: unknown;
+	readonly path: string;
+	getMode(): "source";
+	onMarkdownScroll(): void;
+	syncScroll(): void;
+	showSearch(replace?: boolean): void;
 };
 
 type ActiveMarkdownEditorOwner = {
+	app: App;
 	editMode: unknown;
 	editor: Editor;
 	file: Nullable<TFile>;
+	hoverPopover: unknown;
+	readonly path: string;
 	getMode(): "source";
+	onMarkdownScroll(): void;
+	syncScroll(): void;
+	showSearch(replace?: boolean): void;
 };
+
+function createMarkdownEditorOwner(app: App): MarkdownEditorOwner {
+	return {
+		app,
+		editMode: null,
+		editor: null,
+		file: null,
+		hoverPopover: null,
+		get path(): string {
+			return this.file?.path || "";
+		},
+		getMode: () => "source",
+		// Obsidian <= 1.14 calls onMarkdownScroll(); Obsidian 1.15+ calls syncScroll().
+		onMarkdownScroll: () => {},
+		syncScroll: () => {},
+		showSearch: () => {},
+	};
+}
 
 type WorkspaceWithActiveEditor = {
 	activeEditor: ActiveMarkdownEditorOwner | null;
@@ -102,7 +134,7 @@ function getEditorBase(): Constructor<ScrollableMarkdownEditor> {
 			};
 			editorEl: HTMLElement = activeWindow.createDiv();
 			activeCM: unknown;
-			owner: MarkdownEditorOwner = { editMode: null, editor: null };
+			owner: MarkdownEditorOwner;
 			_loaded = false;
 			set(value: string): void {
 				const view = this.editor.cm as unknown as EditorView;
@@ -121,9 +153,10 @@ function getEditorBase(): Constructor<ScrollableMarkdownEditor> {
 			destroy(): void {}
 			unload(): void {}
 			registerEvent(_ref: EventRef): void {}
-			constructor(app: App, container: HTMLElement, options: unknown) {
+			constructor(app: App, container: HTMLElement, owner?: MarkdownEditorOwner) {
 				this.app = app;
 				this.containerEl = container;
+				this.owner = owner ?? createMarkdownEditorOwner(app);
 			}
 		};
 	}
@@ -212,11 +245,7 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 	private editorMenuRef?: EventRef;
 
 	constructor(app: App, container: HTMLElement, options: Partial<MarkdownEditorProps> = {}) {
-		super(app, container, {
-			app,
-			onMarkdownScroll: () => {},
-			getMode: () => "source",
-		});
+		super(app, container, createMarkdownEditorOwner(app));
 
 		this.options = { ...defaultProperties, ...options };
 		this.initial_value = this.options.value;
@@ -229,12 +258,20 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 		this.owner.editMode = this;
 		this.owner.editor = this.editor;
 		this.activeEditorOwner = {
+			app,
 			editMode: this,
 			// The real editor, not a stand-in: Obsidian's commands and plugins such as
 			// Templater act on this object and rely on its whole API.
 			editor: this.editor as unknown as Editor,
 			file: this.getActiveEditorFile(),
+			hoverPopover: null,
+			get path(): string {
+				return this.file?.path || "";
+			},
 			getMode: () => "source",
+			onMarkdownScroll: () => {},
+			syncScroll: () => {},
+			showSearch: () => {},
 		};
 
 		// Set before the value, so note widgets never build in an editor that has no note.
@@ -506,7 +543,10 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 
 		this.app.keymap.popScope(this.scope);
 		const workspace = this.app.workspace as unknown as WorkspaceWithActiveEditor;
-		if (workspace.activeEditor === this.activeEditorOwner) {
+		if (
+			workspace.activeEditor === this.activeEditorOwner ||
+			workspace.activeEditor === (this.owner as unknown as ActiveMarkdownEditorOwner)
+		) {
 			workspace.activeEditor = null;
 		}
 
