@@ -5654,9 +5654,9 @@ msgid "Failed to open recurring parent: {message}"
 msgstr "No se pudo abrir la tarea recurrente principal: {message}"
 
 #: src/main.ts
-msgctxt "notices.commands.tagSearchFailed"
-msgid "Failed to open search pane for tag: {tag}"
-msgstr "No se pudo abrir la búsqueda para la etiqueta: {tag}"
+msgctxt "notices.commands.searchPaneFailed"
+msgid "Failed to open search pane for query: {query}"
+msgstr "No se pudo abrir la búsqueda para la consulta: {query}"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/main.ts
@@ -9993,9 +9993,9 @@ msgid "Search notes to link..."
 msgstr "Buscar notas para enlazar…"
 
 #: src/main.ts
-msgctxt "notices.commands.tagQueryFailed"
-msgid "Search pane opened but could not set tag query"
-msgstr "Se abrió la búsqueda, pero no se pudo establecer la consulta de etiqueta"
+msgctxt "notices.commands.searchQueryFailed"
+msgid "Search pane opened but could not set search query"
+msgstr "Se abrió la búsqueda, pero no se pudo establecer la consulta de búsqueda"
 
 #: src/bases/components/SearchBox.ts
 msgctxt "bases/components/SearchBox: SearchBox.render display"

@@ -111,7 +111,7 @@ import {
 	shouldApplyParentNoteProjectDefault,
 } from "./utils/taskCreationPrepopulation";
 import type { ParentNoteProjectDefaultContext } from "./utils/taskCreationPrepopulation";
-import { applySearchQueryToView } from "./utils/obsidianSearchView";
+import { applySearchQueryToView, buildPropertySearchQuery } from "./utils/obsidianSearchView";
 import { TaskContextMenu } from "./components/TaskContextMenu";
 import {
 	LoadedSettingsData,
@@ -1055,10 +1055,9 @@ export default class TaskNotesPlugin extends Plugin {
 
 
 	/**
-	 * Open and activate the search pane with a tag query
-	 * (Renamed from openSearchPaneWithTag for cleaner API)
+	 * Open and activate the search pane with a search query.
 	 */
-	async openTagsPane(tag: string): Promise<boolean> {
+	async openSearchPane(searchQuery: string): Promise<boolean> {
 		const { workspace } = this.app;
 
 		try {
@@ -1103,26 +1102,55 @@ export default class TaskNotesPlugin extends Plugin {
 
 			await this.revealLeafReady(searchLeaf);
 
-			const searchQuery = `tag:${tag}`;
 			if (!applySearchQueryToView(searchLeaf.view, searchQuery)) {
 				tasknotesLogger.warn("[TaskNotes] Could not find method to set search query", {
 					category: "stale-data",
 					operation: "find-method-set-search-query",
 				});
-				new Notice(this.i18n.translate(msg({ message: "Search pane opened but could not set tag query", context: "notices.commands.tagQueryFailed" })));
+				new Notice(
+					this.i18n.translate(
+						msg({
+							message: "Search pane opened but could not set search query",
+							context: "notices.commands.searchQueryFailed",
+						})
+					)
+				);
 				return false;
 			}
 
 			return true;
 		} catch (error) {
-			tasknotesLogger.error("[TaskNotes] Error opening search pane with tag:", {
+			tasknotesLogger.error("[TaskNotes] Error opening search pane:", {
 				category: "internal",
-				operation: "opening-search-pane-tag",
+				operation: "opening-search-pane",
 				error: error,
 			});
-			new Notice(this.i18n.translate(msg({ message: "Failed to open search pane for tag: {tag}", context: "notices.commands.tagSearchFailed" }), { tag }));
+			new Notice(
+				this.i18n.translate(
+					msg({
+						message: "Failed to open search pane for query: {query}",
+						context: "notices.commands.searchPaneFailed",
+					}),
+					{ query: uiData(searchQuery, "Obsidian search query syntax; preserve verbatim") }
+				)
+			);
 			return false;
 		}
+	}
+
+	/**
+	 * Open and activate the search pane with a tag query
+	 * (Renamed from openSearchPaneWithTag for cleaner API)
+	 */
+	async openTagsPane(tag: string): Promise<boolean> {
+		return this.openSearchPane(`tag:${tag}`);
+	}
+
+	/**
+	 * Open and activate the search pane with a frontmatter property query.
+	 */
+	async openPropertySearch(field: string, value: string): Promise<boolean> {
+		return this.openSearchPane(buildPropertySearchQuery(field, value));
 	}
 
 	getLeafOfType(viewType: string): unknown {
