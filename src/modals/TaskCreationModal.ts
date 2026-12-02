@@ -21,7 +21,6 @@ import { createNLPAutocomplete } from "../editor/NLPCodeMirrorAutocomplete";
 import { disableTaskLinkOverlay } from "../editor/taskLinkOverlayScope";
 import { createNLPHighlight, getReleasedNLPSpans } from "../editor/NLPHighlight";
 import { buildCreationBlockingUpdates, buildTaskCreationData } from "./taskCreationData";
-import { renameSavedDraftImages } from "./taskDraftImageRenaming";
 import {
 	buildTaskCreationFormState,
 	type TaskCreationPrepopulatedValues,
@@ -534,7 +533,9 @@ export class TaskCreationModal extends TaskModal {
 
 		const outcome = await runTaskSaveFollowUps([
 			{
-				run: () => renameSavedDraftImages(this.app, result.file, this.detailsMarkdownEditor),
+				run: async () => {
+					createdTask = await this.applyPastedImageNames(createdTask, result.file);
+				},
 				onError: reportFollowUpFailure,
 			},
 			{

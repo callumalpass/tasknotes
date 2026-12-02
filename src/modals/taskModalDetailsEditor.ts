@@ -1,4 +1,4 @@
-import { type App, TFile } from "obsidian";
+import { type App, Component, TFile } from "obsidian";
 import type { EmbeddableMarkdownEditor } from "../editor/EmbeddableMarkdownEditor";
 import { createTaskModalMarkdownEditor } from "./taskModalEditorAdapter";
 import { captureDraftImagePastes } from "./taskDraftImageRenaming";
@@ -23,6 +23,7 @@ export interface TaskModalDetailsEditorOptions {
 }
 
 let labelCount = 0;
+const attachmentListeners = new WeakMap<EmbeddableMarkdownEditor, Component>();
 
 export function createTaskModalDetailsEditor(
 	options: TaskModalDetailsEditorOptions
@@ -56,18 +57,20 @@ export function createTaskModalDetailsEditor(
 	// Referenced rather than set with aria-label, which Obsidian shows as a hover tooltip.
 	editor?.editor.cm.contentDOM.setAttribute("aria-labelledby", labelEl.id);
 	if (editor && options.trackDraftAttachmentRenames) {
-		watchDraftAttachmentRenames(options.app, editor);
+		attachmentListeners.set(editor, watchDraftAttachmentRenames(options.app, editor));
 	}
 	return editor;
 }
 
-function watchDraftAttachmentRenames(app: App, editor: EmbeddableMarkdownEditor): void {
+function watchDraftAttachmentRenames(app: App, editor: EmbeddableMarkdownEditor): Component {
+	const listeners = new Component();
+	listeners.load();
 	const embeds = new WeakMap<TFile, string>();
-	const captureImage = captureDraftImagePastes(app, editor);
+	const captureImage = captureDraftImagePastes(app, editor, listeners);
 	// Obsidian's embedded paste handler generates links without a source note.
 	const getEmbed = (file: TFile) => "!" + app.fileManager.generateMarkdownLink(file, "");
 
-	editor.registerEvent(
+	listeners.registerEvent(
 		app.vault.on("create", (file) => {
 			if (file instanceof TFile && file.extension !== "md") {
 				embeds.set(file, getEmbed(file));
@@ -75,7 +78,7 @@ function watchDraftAttachmentRenames(app: App, editor: EmbeddableMarkdownEditor)
 			}
 		})
 	);
-	editor.registerEvent(
+	listeners.registerEvent(
 		app.vault.on("rename", (file) => {
 			if (!(file instanceof TFile)) return;
 			const previous = embeds.get(file);
@@ -86,6 +89,7 @@ function watchDraftAttachmentRenames(app: App, editor: EmbeddableMarkdownEditor)
 			editor.updateAttachmentEmbeds(previous, replacement);
 		})
 	);
+	return listeners;
 }
 
 export function setTaskModalDetailsEditorValue(
@@ -96,5 +100,8 @@ export function setTaskModalDetailsEditorValue(
 }
 
 export function destroyTaskModalDetailsEditor(editor: EmbeddableMarkdownEditor | null): void {
-	editor?.destroy();
+	if (!editor) return;
+	attachmentListeners.get(editor)?.unload();
+	attachmentListeners.delete(editor);
+	editor.destroy();
 }

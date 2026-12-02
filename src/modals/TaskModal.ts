@@ -41,6 +41,7 @@ import {
 	createTaskModalSubtasksField,
 	type TaskModalOrganizationFieldContext,
 } from "./taskModalOrganizationFields";
+import { renameSavedDraftImages } from "./taskDraftImageRenaming";
 import { createTaskModalTaskRow, updateTaskModalTaskRow } from "./taskModalTaskRow";
 import {
 	addDependencyItem,
@@ -282,6 +283,14 @@ export abstract class TaskModal extends Modal {
 	protected extractDetailsFromContent(content: string): string {
 		const { body } = splitFrontmatterAndBody(content);
 		return body.replace(/\r\n/g, "\n").trimEnd();
+	}
+
+	protected async applyPastedImageNames(task: TaskInfo, file: TFile): Promise<TaskInfo> {
+		if (await renameSavedDraftImages(this.app, file, this.detailsMarkdownEditor)) {
+			const details = this.extractDetailsFromContent(await this.app.vault.read(file));
+			return { ...task, details };
+		}
+		return task;
 	}
 
 	protected normalizeDetails(value: string): string {
@@ -998,7 +1007,7 @@ export abstract class TaskModal extends Modal {
 					})
 				),
 				file: this.getModalEditorFile(),
-				trackDraftAttachmentRenames: !this.getCurrentTaskPath(),
+				trackDraftAttachmentRenames: true,
 				tabMovesFocus: this.plugin.settings.taskModalTabMovesFocus,
 				onChange: (value) => {
 					// Syncing the editor from the form is not an edit.
