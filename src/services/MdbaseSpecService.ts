@@ -56,6 +56,7 @@ import {
 	applyAppSettingsToPluginSettings,
 	applyCanonicalTaskTypeToSettings,
 	buildTaskNotesModelConfig,
+	hasIncompletePortableSettings,
 	hasLegacyAppSettings,
 	mergeCanonicalTaskTypeDocument,
 	parseMdbaseTaskTypeDocument,
@@ -107,6 +108,16 @@ export type CollectionTimezoneOffer = {
 	use: () => Promise<void>;
 	dismiss: () => void;
 	reportError: (error: unknown) => void;
+};
+
+type CanonicalSupportResources = Pick<
+	TaskNotesMdbaseResources,
+	"contractDocument" | "taskSchemaDocument" | "bindingSchemaDocument"
+> & {
+	paths: Pick<
+		TaskNotesMdbaseResources["paths"],
+		"contract" | "type" | "taskSchema" | "bindingSchema"
+	>;
 };
 
 type CanonicalTypeState = {
@@ -1248,7 +1259,6 @@ export class MdbaseSpecService {
 				}
 			}
 		}
-		await this.ensureFolderPath(typesFolder);
 		// Both passes read the vault again. Reuse validation only for identical bytes.
 		const validatedTypes = new Map<string, CanonicalTypeState>();
 		if (!(await this.setAsideSupersededBetaTypes(typesFolder, existingCollection, validatedTypes))) return;
@@ -1279,12 +1289,7 @@ export class MdbaseSpecService {
 			}
 			await this.reconcileMembershipKeys();
 			await this.writeCanonicalSupportResources(
-				this.buildCanonicalMdbaseResources(
-					typesFolder,
-					legacyCompatibility,
-					typeof state.type.name === "string" ? state.type.name : "task",
-					contractsFolder
-				)
+				this.buildCanonicalSupportResources(typesFolder, contractsFolder)
 			);
 		}
 		const rememberedPath =
@@ -1384,13 +1389,19 @@ export class MdbaseSpecService {
 				}
 				return;
 			}
-		} else if (await this.plugin.app.vault.adapter.exists(typePath)) {
-			comparedContent = await this.plugin.app.vault.adapter.read(typePath);
-			const choice = await this.askConflict(typePath, true);
-			if (choice === "type") {
-				return;
+		} else {
+			if (hasIncompletePortableSettings(this.plugin.settings)) return;
+			if (await this.plugin.app.vault.adapter.exists(typePath)) {
+				comparedContent = await this.plugin.app.vault.adapter.read(typePath);
+				const choice = await this.askConflict(typePath, true);
+				if (choice === "type") {
+					return;
+				}
 			}
 		}
+
+		if (hasIncompletePortableSettings(this.plugin.settings)) return;
+		await this.ensureFolderPath(typesFolder);
 
 		const typePathParts = typePath.split("/");
 		const typeName =
@@ -1785,13 +1796,11 @@ export class MdbaseSpecService {
 			this.writeInProgress = previousWriteState;
 		}
 
-		if (portableSettingsFingerprint(this.plugin.settings) === writtenFingerprint) {
-			const parsed = parseMdbaseTaskTypeDocument(content);
-			this.applyCanonicalState({ path, content, type: parsed.type }, false);
-		} else {
-			this.canonicalTypePath = path;
-			this.lastKnownTypeContent = content;
-			this.lastAppliedSettingsFingerprint = writtenFingerprint;
+		this.canonicalTypePath = path;
+		this.lastKnownTypeContent = content;
+		this.lastAppliedSettingsFingerprint = writtenFingerprint;
+		if (this.lastAppliedAppFingerprint === null) {
+			this.rememberAppliedAppSettings();
 		}
 		return true;
 	}
@@ -2220,8 +2229,32 @@ export class MdbaseSpecService {
 		await this.metadataIO.replace(snapshot, content);
 	}
 
+	private buildCanonicalSupportResources(
+		typesFolder: string,
+		contractsFolder: string
+	): CanonicalSupportResources {
+		const schemaParent = contractsFolder.split("/").slice(0, -1).join("/");
+		const schemasFolder = schemaParent ? `${schemaParent}/_schemas/tasknotes` : "_schemas/tasknotes";
+		const document = (source: string): string => {
+			const resource = canonicalTaskNotesResources.find((entry) => entry.source === source);
+			if (!resource) throw new Error(`Missing canonical TaskNotes resource: ${source}`);
+			return resource.document;
+		};
+		return {
+			paths: {
+				contract: `${contractsFolder}/tasknotes.task/${TASKNOTES_CONTRACT_VERSION}.md`,
+				type: `${typesFolder}/task.md`,
+				taskSchema: `${schemasFolder}/tasknotes-task.schema.json`,
+				bindingSchema: `${schemasFolder}/tasknotes-task-binding.schema.json`,
+			},
+			contractDocument: document(`contracts/tasknotes.task/${TASKNOTES_CONTRACT_VERSION}.md`),
+			taskSchemaDocument: document(`schemas/tasknotes.task/${TASKNOTES_CONTRACT_VERSION}.schema.json`),
+			bindingSchemaDocument: document(`schemas/tasknotes.task.binding/${TASKNOTES_CONTRACT_VERSION}.schema.json`),
+		};
+	}
+
 	private async writeCanonicalSupportResources(
-		resources: TaskNotesMdbaseResources
+		resources: CanonicalSupportResources
 	): Promise<void> {
 		const entries = [[resources.paths.contract, resources.contractDocument]] as const;
 		const previousWriteState = this.writeInProgress;
@@ -2271,7 +2304,7 @@ export class MdbaseSpecService {
 	 * mdbase setup adopts it; any other content is left as it is.
 	 */
 	private async legacySchemaRefreshes(
-		resources: TaskNotesMdbaseResources
+		resources: CanonicalSupportResources
 	): Promise<{ path: string; before: string; content: string }[]> {
 		const refreshes = [];
 		for (const [path, content] of [
@@ -2286,7 +2319,7 @@ export class MdbaseSpecService {
 		return refreshes;
 	}
 
-	private appSettingsResources(resources: TaskNotesMdbaseResources) {
+	private appSettingsResources(resources: CanonicalSupportResources) {
 		const contractsFolder = resources.paths.contract.split("/").slice(0, -2).join("/");
 		const typesFolder = resources.paths.type.split("/").slice(0, -1).join("/");
 		return appSettingsSupportResources(contractsFolder, typesFolder);

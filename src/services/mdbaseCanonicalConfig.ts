@@ -22,6 +22,7 @@ import { resolveRetainedUserFields } from "./mdbase/resolveUserFields";
 
 import { DEFAULT_SETTINGS } from "../settings/defaults";
 import type { TaskNotesSettings, UserMappedField } from "../types/settings";
+import { hasUsablePropertyTaskIdentification } from "../utils/taskIdentification";
 
 type UnknownRecord = Record<string, unknown>;
 type DocumentPath = Array<string | number>;
@@ -260,7 +261,6 @@ export function applyCanonicalTaskTypeToSettings(
 	type: UnknownRecord,
 	sources: CanonicalAppSettingsSources = {}
 ): void {
-	const localAppSettings = appSettingsFromPluginSettings(settings);
 	const modelType = forModel(type);
 	const modelConfig = resolveTaskNotesModelConfigFromMdbaseType(
 		modelType,
@@ -271,10 +271,13 @@ export function applyCanonicalTaskTypeToSettings(
 	modelConfig.userFields = resolveRetainedUserFields(type, settings.userFields ?? [], modelConfig.userFields, Object.values(modelConfig.fieldMapping));
 	const extension = asRecord(taskNotesImplementation(modelType, MODEL_CONTRACT_VERSION)?.binding) ?? {};
 	const title = asRecord(extension.title);
-	const appSettings = resolveTaskNotesAppSettings(sources.record, {
-		legacyBinding: sources.legacyBinding,
-		...(sources.record ? {} : { fallback: localAppSettings }),
-	}).values;
+	const appSettings =
+		sources.record || sources.legacyBinding
+			? resolveTaskNotesAppSettings(sources.record, {
+					legacyBinding: sources.legacyBinding,
+					...(sources.record ? {} : { fallback: appSettingsFromPluginSettings(settings) }),
+				}).values
+			: null;
 	const collectionPath = recordAt(type, ["collection", "path"]);
 
 	const excludedFolders = asRecord(type["x-tasknotes-generator"])?.excluded_folders;
@@ -315,7 +318,9 @@ export function applyCanonicalTaskTypeToSettings(
 		typeof title?.custom_filename_template === "string"
 			? title.custom_filename_template
 			: settings.customFilenameTemplate;
-	applyAppSettingsToPluginSettings(settings, appSettings);
+	if (appSettings) {
+		applyAppSettingsToPluginSettings(settings, appSettings);
+	}
 }
 
 /** The settings-record values the plugin settings describe. */
@@ -413,6 +418,29 @@ export function buildTaskNotesModelConfig(settings: TaskNotesSettings) {
 			triggers: (settings.nlpTriggers?.triggers ?? []).map((trigger) => ({ ...trigger })),
 		},
 	};
+}
+
+/**
+ * Whether portable settings needed to write a valid canonical task type are
+ * incomplete (for example, property identification without a property name,
+ * tag identification with an empty tag, or custom filename format without a
+ * template). Canonical sync waits until these are filled in instead of writing
+ * a fallback or failing mid-edit.
+ */
+export function hasIncompletePortableSettings(settings: TaskNotesSettings): boolean {
+	if (settings.taskIdentificationMethod === "property") {
+		if (!hasUsablePropertyTaskIdentification(settings)) return true;
+	} else if (!settings.taskTag?.trim()) {
+		return true;
+	}
+	if (
+		!settings.storeTitleInFilename &&
+		settings.taskFilenameFormat === "custom" &&
+		!settings.customFilenameTemplate?.trim()
+	) {
+		return true;
+	}
+	return false;
 }
 
 /** Fingerprint of the settings kept in the canonical task type. */
