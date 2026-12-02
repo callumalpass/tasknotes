@@ -5653,9 +5653,9 @@ msgid "Failed to open recurring parent: {message}"
 msgstr "无法打开重复任务的父任务：{message}"
 
 #: src/main.ts
-msgctxt "notices.commands.tagSearchFailed"
-msgid "Failed to open search pane for tag: {tag}"
-msgstr "无法打开标签搜索面板：{tag}"
+msgctxt "notices.commands.searchPaneFailed"
+msgid "Failed to open search pane for query: {query}"
+msgstr "无法为查询打开搜索面板：{query}"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/main.ts
@@ -9990,9 +9990,9 @@ msgid "Search notes to link..."
 msgstr "搜索要关联的笔记…"
 
 #: src/main.ts
-msgctxt "notices.commands.tagQueryFailed"
-msgid "Search pane opened but could not set tag query"
-msgstr "已打开搜索面板，但无法设置标签查询"
+msgctxt "notices.commands.searchQueryFailed"
+msgid "Search pane opened but could not set search query"
+msgstr "已打开搜索面板，但无法设置搜索查询"
 
 #: src/bases/components/SearchBox.ts
 msgctxt "bases/components/SearchBox: SearchBox.render display"

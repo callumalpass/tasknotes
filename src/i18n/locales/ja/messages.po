@@ -5653,9 +5653,9 @@ msgid "Failed to open recurring parent: {message}"
 msgstr "元の繰り返しタスクを開けませんでした：{message}"
 
 #: src/main.ts
-msgctxt "notices.commands.tagSearchFailed"
-msgid "Failed to open search pane for tag: {tag}"
-msgstr "タグの検索ペインを開けませんでした：{tag}"
+msgctxt "notices.commands.searchPaneFailed"
+msgid "Failed to open search pane for query: {query}"
+msgstr "クエリの検索ペインを開けませんでした：{query}"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/main.ts
@@ -9992,9 +9992,9 @@ msgid "Search notes to link..."
 msgstr "リンクするノートを検索…"
 
 #: src/main.ts
-msgctxt "notices.commands.tagQueryFailed"
-msgid "Search pane opened but could not set tag query"
-msgstr "検索ペインを開きましたが、タグの検索条件を設定できませんでした"
+msgctxt "notices.commands.searchQueryFailed"
+msgid "Search pane opened but could not set search query"
+msgstr "検索ペインを開きましたが、検索条件を設定できませんでした"
 
 #: src/bases/components/SearchBox.ts
 msgctxt "bases/components/SearchBox: SearchBox.render display"

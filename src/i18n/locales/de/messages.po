@@ -5654,9 +5654,9 @@ msgid "Failed to open recurring parent: {message}"
 msgstr "Übergeordnete wiederkehrende Aufgabe konnte nicht geöffnet werden: {message}"
 
 #: src/main.ts
-msgctxt "notices.commands.tagSearchFailed"
-msgid "Failed to open search pane for tag: {tag}"
-msgstr "Suchbereich für Tag konnte nicht geöffnet werden: {tag}"
+msgctxt "notices.commands.searchPaneFailed"
+msgid "Failed to open search pane for query: {query}"
+msgstr "Suchbereich für Abfrage konnte nicht geöffnet werden: {query}"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/main.ts
@@ -9991,9 +9991,9 @@ msgid "Search notes to link..."
 msgstr "Notizen zum Verknüpfen suchen…"
 
 #: src/main.ts
-msgctxt "notices.commands.tagQueryFailed"
-msgid "Search pane opened but could not set tag query"
-msgstr "Suchbereich geöffnet, aber die Tag-Abfrage konnte nicht gesetzt werden"
+msgctxt "notices.commands.searchQueryFailed"
+msgid "Search pane opened but could not set search query"
+msgstr "Suchbereich geöffnet, aber die Suchabfrage konnte nicht gesetzt werden"
 
 #: src/bases/components/SearchBox.ts
 msgctxt "bases/components/SearchBox: SearchBox.render display"

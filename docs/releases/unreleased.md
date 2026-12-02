@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- (#2768) Fixed clicking a context on a task card opening a `tag:` search instead of searching the configured contexts frontmatter property (`[contexts:value]`, respecting custom field mappings and quoting values with spaces or special characters). Thanks to @Arachnidai for reporting.

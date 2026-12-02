@@ -281,9 +281,9 @@ const PROPERTY_RENDERERS: Record<string, PropertyRenderer> = {
 	contexts: (element, value, task, plugin) => {
 		if (Array.isArray(value)) {
 			const tagServices: TagServices = {
-				onTagClick: async (context) => {
-					const searchTag = context.startsWith("@") ? context.slice(1) : context;
-					await plugin.openTagsPane(`#${searchTag}`);
+				onContextClick: async (context) => {
+					const contextsField = plugin.fieldMapper.toUserField("contexts") || "contexts";
+					await plugin.openPropertySearch(contextsField, context);
 				},
 				linkServices: {
 					translate: plugin.i18n.translate.bind(plugin.i18n),
