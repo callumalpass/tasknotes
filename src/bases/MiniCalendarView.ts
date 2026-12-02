@@ -1,5 +1,6 @@
 import { getConfiguredVaultTimeZone, parseVaultDateOption, vaultDate } from "../utils/vaultTime";
 import { applyModalShell } from "../ui/kit/modal";
+import { resolveShortcutKey } from "../ui/kit/keyHint";
 import { displayError } from "../i18n/runtime";
 import { uiNumber, formatUIDate } from "../i18n/formatters";
 import { uiText } from "../i18n/runtime";
@@ -1337,7 +1338,7 @@ export class MiniCalendarView extends BasesViewBase {
 				}
 
 				// T - jump to today
-				if (e.key === "t" || e.key === "T") {
+				if (!e.ctrlKey && !e.metaKey && !e.altKey && resolveShortcutKey(e) === "t") {
 					e.preventDefault();
 					this.navigateToToday();
 					return;
