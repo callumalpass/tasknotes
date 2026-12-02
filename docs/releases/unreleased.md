@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- (#2766) Fixed custom date property inputs in the Create and Edit task modals having their calendar icon overlap the date value. Thanks to @minchinweb for reporting.

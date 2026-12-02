@@ -626,6 +626,16 @@
     transition: none;
 }
 
+/* Native desktop date inputs place the calendar picker indicator inside the start edge */
+body:not(.is-ios):not(.is-android) .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control input[type="date"]:not(:disabled) {
+    padding-inline-start: calc(var(--tn-space-2) + 1.25em + var(--tn-space-1));
+}
+
+body:not(.is-ios):not(.is-android) .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control input[type="date"]:not(:disabled)::-webkit-calendar-picker-indicator {
+    inset-inline-start: var(--tn-space-2);
+    inset-inline-end: auto;
+}
+
 @media (hover: hover) {
     .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control :is(input:not([type="checkbox"]), textarea):hover {
         background: var(--tn-hover);
