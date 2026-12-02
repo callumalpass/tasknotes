@@ -38,6 +38,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2703) Apply Paste Image Rename and Convert’s automatic naming to screenshots pasted into task details, including when the task modal is opened without an active note. Thanks to @ubidev for following up.
 - (#2751) Fixed subtask (and dependency) task cards inside the Task Edit modal failing to open property pickers from the right-click context menu or by clicking the priority dot or date buttons, and ensured linked task rows update immediately after quick edits. Thanks to @Glint-Eye for reporting.
 - (#2739) Keyboard shortcuts shown in task context menus now open the corresponding action. Thanks to @Oneiran for reporting.
 - (#2734) You can now edit the start and end times of an existing timeblock in its calendar dialog. Thanks to @Oneiran for reporting.
@@ -46,4 +47,6 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2740) Made time entry date headers in the Time Entries dialog follow the configured Calendar locale (falling back to the browser/system locale) and the Date format preference instead of the interface language, so they match the Start and End inputs. Thanks to @Oneiran for reporting.
 - (#2754) Fixed the Kanban view Column Width slider not changing rendered column widths in flat or swimlane layouts. Thanks to @monsieurcharriere for reporting.
 - (#2756) In a wide Task List, each date now keeps its own column. A task with only a scheduled date no longer shows it where other rows show the due date, and the other properties line up from row to row. Thanks to @kazerniel for reporting.
-- (#2758) Fixed multi-part settings such as switching "Identify tasks by" from Tag to Property or selecting a custom filename format reverting or failing while dependent fields are still empty when "Turn on type definitions" is enabled. Canonical type sync now waits until the required fields are filled in instead of writing a fallback or overwriting in-progress edits. Thanks to @erickraus for reporting.
+- (#2744) Task links in the Create task dialog's natural language input and the task title field now stay plain links instead of drawing the inline task widget, which put a status circle below the line and left a wide gap after the name. Thanks to @Oneiran for reporting.
+- (#2761) Fixed an Obsidian 1.15+ compatibility crash (`this.owner.syncScroll is not a function`) in the embedded Markdown editors used for the Create/Edit task modal's natural language, title, details, and time-entry description inputs. Thanks to @jadaCamp for reporting.
+- (#2758, #2763) Fixed multi-part settings such as switching "Identify tasks by" from Tag to Property or selecting a custom filename format reverting or failing while dependent fields are still empty when "Turn on type definitions" is enabled. Canonical type sync now waits until the required fields are filled in instead of writing a fallback or overwriting in-progress edits. Thanks to @erickraus and @11worth for reporting.

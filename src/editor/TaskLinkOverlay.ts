@@ -18,6 +18,7 @@ import {
 } from "../types";
 import { TaskLinkDetectionService } from "../services/TaskLinkDetectionService";
 import { TaskLinkWidget } from "./TaskLinkWidget";
+import { taskLinkOverlayDisabled } from "./taskLinkOverlayScope";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import {
 	formatTaskLinkSubpathDisplayText,
@@ -131,8 +132,11 @@ export function createTaskLinkViewPlugin(plugin: TaskNotesPlugin) {
 				// Store the updated view reference
 				this.view = update.view;
 
-				// Only process if overlay is enabled in settings
-				if (!plugin?.settings?.enableTaskLinkOverlay) {
+				// Only process if overlay is enabled in settings and for this editor
+				if (
+					!plugin?.settings?.enableTaskLinkOverlay ||
+					update.state.facet(taskLinkOverlayDisabled)
+				) {
 					this.decorations = Decoration.none;
 					return;
 				}
@@ -181,7 +185,10 @@ export function createTaskLinkViewPlugin(plugin: TaskNotesPlugin) {
 
 			buildDecorations(view: EditorView): DecorationSet {
 				try {
-					if (!plugin?.settings?.enableTaskLinkOverlay) {
+					if (
+						!plugin?.settings?.enableTaskLinkOverlay ||
+						view.state.facet(taskLinkOverlayDisabled)
+					) {
 						return Decoration.none;
 					}
 

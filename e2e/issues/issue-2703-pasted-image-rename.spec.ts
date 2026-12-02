@@ -200,3 +200,103 @@ test('applies automatic screenshot naming when saving the draft', async () => {
     }, { renamerId, originalRenamerSettings });
   }
 });
+
+test('Rename and Convert names screenshots saved from Create and Edit without an active note', async () => {
+  const renamerId = 'paste-image-rename-convert';
+  const tasksFolder = `${folder}/Convert tasks`;
+  const originalPlugin = await page.evaluate(async ({ renamerId, tasksFolder, folder }) => {
+    const app = (window as any).app;
+    const existing = app.plugins.getPlugin(renamerId);
+    const imageNamePattern = '{{DATE:YYYYMMDD-HHmmssSSS}}';
+    const settings = { autoRename: true, imageNamePattern, pngToWebp: false, pngToJpeg: false };
+    if (existing) {
+      (window as any).issue2703Convert = { settings: { ...existing.settings }, start: existing.startRenameProcess };
+      Object.assign(existing.settings, settings);
+    } else {
+      // Model the Convert plugin's create-time call without downloading it in the default suite.
+      const renamer = {
+        settings,
+        startRenameProcess: async () => {
+          document.body.createDiv({ text: 'Error: No active file found for renaming' });
+        },
+        testExcludeExtension: () => false,
+        generateNewName: (file, _source, date) => ({
+          newName: date.format('YYYYMMDD-HHmmssSSS') + '.' + file.extension,
+          isMeaningful: true,
+        }),
+        renameFile: (file, name) => app.fileManager.renameFile(file, file.parent.path + '/' + name),
+      };
+      app.plugins.plugins[renamerId] = renamer;
+      const ref = app.vault.on('create', file => {
+        if (/^Pasted image .*\.png$/.test(file.name)) void renamer.startRenameProcess(file, true);
+      });
+      (window as any).issue2703Convert = { ref, start: renamer.startRenameProcess };
+    }
+    app.vault.setConfig('alwaysUpdateLinks', true);
+    app.vault.setConfig('attachmentFolderPath', folder);
+    app.vault.setConfig('useMarkdownLinks', false);
+    app.vault.setConfig('newLinkFormat', 'shortest');
+    const plugin = app.plugins.getPlugin('tasknotes');
+    plugin.settings.tasksFolder = tasksFolder;
+    await app.workspace.getLeaf(false).setViewState({ type: 'empty' });
+    plugin.openTaskCreationModal({ title: 'Convert image task' });
+    return Boolean(existing);
+  }, { renamerId, tasksFolder, folder });
+
+  const resolvedImages = () => page.evaluate(({ tasksFolder, folder }) => {
+    const app = (window as any).app;
+    const task = app.vault.getMarkdownFiles().find(file => file.parent?.path === tasksFolder);
+    return task && app.metadataCache.getFileCache(task)?.embeds?.map(embed => {
+      const file = app.metadataCache.getFirstLinkpathDest(embed.link, task.path);
+      return file?.parent?.path === folder ? file.name : null;
+    });
+  }, { tasksFolder, folder });
+  const timestampName = expect.stringMatching(/^\d{8}-\d{9}\.png$/);
+  const renamerRestored = () => page.evaluate(renamerId => {
+    const app = (window as any).app;
+    const original = (window as any).issue2703Convert.start;
+    return app.plugins.getPlugin(renamerId).startRenameProcess === original;
+  }, renamerId);
+
+  try {
+    await pasteImage(details());
+    await expect.poll(activeValue).toMatch(/^!\[\[Pasted image \d+\.png\]\]$/);
+    await expect(page.getByText('Error: No active file found for renaming', { exact: true })).toHaveCount(0);
+    await modal().getByRole('button', { name: 'Create task', exact: true }).click();
+    await expect(modal()).toHaveCount(0);
+    await expect.poll(resolvedImages).toEqual([timestampName]);
+    expect(await renamerRestored()).toBe(true);
+
+    await page.evaluate(async tasksFolder => {
+      const app = (window as any).app;
+      const plugin = app.plugins.getPlugin('tasknotes');
+      const task = app.vault.getMarkdownFiles().find(file => file.parent?.path === tasksFolder);
+      await plugin.openTaskEditModal(await plugin.cacheManager.getTaskInfo(task.path));
+    }, tasksFolder);
+    await details().focus();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.insertText('\n');
+    await pasteImage(details());
+    await expect.poll(activeValue).toContain('Pasted image ');
+    await expect(page.getByText('Error: No active file found for renaming', { exact: true })).toHaveCount(0);
+    await modal().getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(modal()).toHaveCount(0);
+    await expect.poll(resolvedImages).toEqual([timestampName, timestampName]);
+    expect(await renamerRestored()).toBe(true);
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(resolvedImages).toEqual([timestampName]);
+  } finally {
+    await page.evaluate(({ renamerId, originalPlugin }) => {
+      const app = (window as any).app;
+      const { settings, ref } = (window as any).issue2703Convert;
+      if (originalPlugin) {
+        app.plugins.getPlugin(renamerId).settings = settings;
+      } else {
+        app.vault.offref(ref);
+        delete app.plugins.plugins[renamerId];
+      }
+      delete (window as any).issue2703Convert;
+    }, { renamerId, originalPlugin });
+  }
+});
