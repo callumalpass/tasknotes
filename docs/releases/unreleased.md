@@ -34,4 +34,6 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2764) Fixed task link overlays collapsing their table column width to a narrow sliver inside Dataview and Markdown table cells. Inline task cards inside table cells now size to their natural width so titles stay readable. Thanks to @navesecurity for reporting.
+- (#2766) Fixed custom date property inputs in the Create and Edit task modals having their calendar icon overlap the date value. Thanks to @minchinweb for reporting.
 - (#2768) Fixed clicking a context on a task card opening a `tag:` search instead of searching the configured contexts frontmatter property (`[contexts:value]`, respecting custom field mappings and quoting values with spaces or special characters). Thanks to @Arachnidai for reporting.
