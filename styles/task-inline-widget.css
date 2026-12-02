@@ -539,13 +539,21 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
     container-type: inline-size;
 }
 
+/* Inside table cells (#2764) and callout titles (#2657), inline-size containment
+   reports zero intrinsic width and collapses the column or flex item to a sliver. */
+:is(td, th) .tasknotes-inline-widget-host {
+    container-type: normal;
+}
+
 .tasknotes-inline-widget-host > .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence),
-.callout-title-inner .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) {
+.callout-title-inner .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence),
+:is(td, th) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) {
     display: inline;
     container-type: normal;
 }
 
-.callout-title-inner .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
+.callout-title-inner .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline,
+:is(td, th) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
     max-width: 100%;
 }
 
