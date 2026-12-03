@@ -32,7 +32,7 @@ describe("concurrent task edits", () => {
 			},
 			cacheManager: { updateTaskInfoInCache: jest.fn() },
 			emitter: { trigger: jest.fn() },
-			statusManager: { isCompletedStatus: () => false },
+			statusManager: { isCompletedStatus: () => false, isStarted: () => false },
 		};
 		const service = new TaskUpdateService({
 			runtime,
@@ -80,7 +80,7 @@ describe("concurrent task edits", () => {
 			},
 			cacheManager: { updateTaskInfoInCache: jest.fn() },
 			emitter: { trigger: jest.fn() },
-			statusManager: { isCompletedStatus: () => false },
+			statusManager: { isCompletedStatus: () => false, isStarted: () => false },
 		};
 		const service = new TaskUpdateService({
 			runtime,

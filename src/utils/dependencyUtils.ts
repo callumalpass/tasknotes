@@ -29,6 +29,23 @@ export function reltypeReleasedByPredecessorFinish(reltype: TaskDependencyRelTyp
 	return reltype === "FINISHTOSTART" || reltype === "FINISHTOFINISH";
 }
 
+export interface LifecycleStatusSource {
+	isStarted(status: string): boolean;
+	isCompletedStatus(status: string): boolean;
+}
+
+/** Start-anchored edges release when the predecessor starts, finish-anchored ones when it completes. */
+export function statusChangeAffectsDependents(
+	statuses: LifecycleStatusSource,
+	before: string,
+	after: string
+): boolean {
+	return (
+		statuses.isStarted(before) !== statuses.isStarted(after) ||
+		statuses.isCompletedStatus(before) !== statuses.isCompletedStatus(after)
+	);
+}
+
 export interface BlockingStateSource {
 	isTaskStartBlocked(taskPath: string): boolean;
 	isTaskFinishBlocked(taskPath: string): boolean;

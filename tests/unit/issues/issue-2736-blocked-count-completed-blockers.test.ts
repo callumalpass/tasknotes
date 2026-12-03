@@ -346,6 +346,7 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 				emitter,
 				statusManager: {
 					isCompletedStatus: (status: string) => status === "done",
+					isStarted: (status: string) => status === "done",
 					getStatusConfig: () => undefined,
 				},
 				normalizeStatusValue: (value) => String(value),
