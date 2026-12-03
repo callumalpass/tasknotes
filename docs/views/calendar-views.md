@@ -153,7 +153,7 @@ Open a Calendar Base, then open its view settings from the Bases toolbar. These 
 - **Layout**: calendar mode, custom/list day count, height, week start, clock format, week numbers, weekends, today's highlight, and search.
 - **Time grid**: all-day area, day start/end, time between grid lines, time slot height, pinch to resize, initial scroll time, current-time marker, and hourly breakdown. Available for Week, Day, and Custom days.
 - **Day cells**: events shown before a “+ more” link, for Month, Year, and the all-day area of time-grid views. `0` chooses the automatic limit.
-- **Property-based events**: start, end, and title properties. Hidden when property-based events are off.
+- **Property-based events**: start, end, title, and colour properties. Hidden when property-based events are off.
 - **Advanced**: opening date (fixed or taken from a property), daily-note creation, completed/skipped recurring instances, today column width, drag/resize step, selection preview, overlapping events, minimum event height, simultaneous-event limit, and the row-limit override.
 - Connected calendars have their own visibility sections.
 
@@ -181,6 +181,12 @@ The Calendar View provides several display options that control what types of ev
 Multiple saved calendar views can store different option sets (for example planning vs focus), avoiding repeated manual toggles.
 
 The **All-day slot** option is particularly useful when you have many all-day tasks on a single date, as hiding it can resolve scrolling issues and make the hourly time slots more accessible. When disabled, all-day events will not be displayed in time grid views, but they will still appear in month view.
+
+#### Property-based event colours
+
+Under **Property-based events**, choose a **Color property (optional)** (`colorProperty` in the `.base` file). Set that property on each event note to a literal CSS colour such as `"#3366ff"`, `rebeccapurple`, or `"rgb(51, 102, 255)"`. Quote hex values in frontmatter so YAML reads them as text. You can also select a Bases formula that returns a colour. Events with a missing or invalid colour use the theme accent.
+
+CSS snippets can target property-based events by their vault-relative note path. For example, `.tnc-item[data-event-type="property-based"][data-file-path^="Meetings/"]` selects events from notes in the `Meetings` folder.
 
 #### Multi-Day Task Spans
 

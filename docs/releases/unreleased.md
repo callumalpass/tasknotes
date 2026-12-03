@@ -32,6 +32,10 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 -->
 
+## Added
+
+- (#2776) Added a colour property for Bases Calendar events built from note properties, plus a `data-file-path` attribute for CSS snippets. See [Property-based event colours](https://tasknotes.dev/views/calendar-views/#property-based-event-colours). Thanks to @Joost-Maker for the suggestion.
+
 ## Fixed
 
 - (#2764) Fixed task link overlays collapsing their table column width to a narrow sliver inside Dataview and Markdown table cells. Inline task cards inside table cells now size to their natural width so titles stay readable. Thanks to @navesecurity for reporting.

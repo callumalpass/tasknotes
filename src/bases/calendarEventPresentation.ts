@@ -61,7 +61,7 @@ export function decorateCalendarEvent(context: CalendarPresentationContext, arg:
 		const extendedProps = arg.item.data;
 		if (!extendedProps) return;
 		const el = arg.el;
-		const { taskInfo, timeblock, icsEvent, eventType, relatedNoteCount } = extendedProps;
+		const { taskInfo, timeblock, icsEvent, eventType, filePath, relatedNoteCount } = extendedProps;
 		suppressCalendarContextMenuOnMobile(el);
 
 		const relatedNoteTotal = normalizeCalendarRelatedNoteCount(relatedNoteCount);
@@ -76,6 +76,7 @@ export function decorateCalendarEvent(context: CalendarPresentationContext, arg:
 
 		// Set event type attribute
 		el.setAttribute("data-event-type", eventType || "unknown");
+		if (eventType === "property-based" && filePath) el.dataset.filePath = filePath;
 		if (taskInfo?.recurrence) el.dataset.occurrenceDay = String(arg.day);
 		else delete el.dataset.occurrenceDay;
 		if (taskInfo?.path) {
@@ -184,7 +185,6 @@ export function decorateCalendarEvent(context: CalendarPresentationContext, arg:
 		}
 
 		// Add hover preview for property-based events (Ctrl+hover to preview note)
-		const filePath = extendedProps.filePath;
 		if (eventType === "property-based" && filePath) {
 			el.addEventListener("mouseover", (event: MouseEvent) => {
 				const file = context.plugin.app.vault.getAbstractFileByPath(filePath);

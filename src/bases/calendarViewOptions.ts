@@ -506,6 +506,13 @@ function buildCalendarPropertyEventOptions(
 				placeholder: t("propertyBasedEvents.titlePropertyPlaceholder"),
 				filter: (prop: string) => isNoteFileOrFormulaProperty(prop),
 			},
+			{
+				type: "property",
+				key: "colorProperty",
+				displayName: t("propertyBasedEvents.colorProperty"),
+				placeholder: t("propertyBasedEvents.colorPropertyPlaceholder"),
+				filter: (prop: string) => isNoteFileOrFormulaProperty(prop),
+			},
 		],
 	};
 }
