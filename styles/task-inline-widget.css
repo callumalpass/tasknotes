@@ -380,7 +380,7 @@ body.is-phone .tasknotes-plugin .task-card--layout-inline .task-card__metadata {
     flex-wrap: nowrap;
 }
 
-body.is-phone .tasknotes-plugin .task-card--layout-inline .task-card__metadata-date {
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__metadata-date {
     min-height: var(--tn-touch-target);
     align-items: center;
 }
@@ -455,11 +455,16 @@ body.is-phone .tasknotes-plugin .task-card--layout-inline .task-card__context-me
     margin-left: auto;
 }
 
-body.is-phone .tasknotes-plugin .task-card--layout-inline .task-card__metadata-overflow {
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__metadata-overflow {
     min-width: var(--tn-touch-target);
     min-height: var(--tn-touch-target);
     align-items: center;
     justify-content: center;
+}
+
+/* Centre the count in its touch target; `[hidden]` keeps it out of the line. */
+body.is-mobile .tasknotes-plugin .task-card--layout-inline .task-card__metadata-overflow:not([hidden]) {
+    display: inline-flex;
 }
 
 body .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card--layout-inline,
@@ -558,7 +563,7 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
 }
 
 @container (max-width: 480px) {
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
         display: inline-block;
         width: 100%;
         max-width: 100%;
@@ -566,7 +571,7 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
         vertical-align: top;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__main-row {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__main-row {
         display: grid;
         grid-template-columns: var(--tn-touch-target) minmax(0, 1fr) repeat(2, var(--tn-touch-target));
         grid-template-rows: auto var(--tn-touch-target);
@@ -574,20 +579,20 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
         width: 100%;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--no-lead .task-card__main-row {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--no-lead .task-card__main-row {
         grid-template-columns: 0 minmax(0, 1fr) repeat(2, var(--tn-touch-target));
     }
 
-    body.is-phone .tasknotes-inline-widget-host--task-item > .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
+    body.is-mobile .tasknotes-inline-widget-host--task-item > .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
         width: calc(100% - 2em);
     }
 
     /* A one-row card centres on the line, level with a bullet or checkbox. */
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty {
         vertical-align: middle;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__content {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__content {
         display: grid;
         grid-column: 1 / -1;
         grid-row: 1 / span 2;
@@ -596,7 +601,7 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
         pointer-events: none;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__title {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__title {
         display: block;
         grid-column: 2 / -1;
         grid-row: 1;
@@ -604,21 +609,21 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
         pointer-events: auto;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__title-text {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__title-text {
         display: inline;
         white-space: normal;
         overflow: visible;
         overflow-wrap: anywhere;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__status-dot {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__status-dot {
         grid-column: 1;
         grid-row: 1 / span 2;
         align-self: start;
         transform: none;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata {
         grid-column: 2;
         grid-row: 2;
         width: 100%;
@@ -629,43 +634,53 @@ body.is-mobile .tasknotes-plugin.tasknotes-inline-widget--sentence .task-card__i
         align-items: center;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__date-slot {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata > :not([hidden]) {
+        display: flex;
+    }
+
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata-values {
+        order: 3;
+        flex: 1 1 0;
+        overflow: hidden;
+    }
+
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__date-slot {
         flex: none;
         max-width: none;
         overflow: visible;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata-date,
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata-date > .task-card__date-value {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata-date,
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__metadata-date > .task-card__date-value {
         flex: none;
         white-space: nowrap;
         overflow: visible;
         text-overflow: clip;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline :is(.task-card__status-dot, .task-card__priority-dot, .task-card__context-menu, .task-card__metadata-date, .task-card__metadata-overflow) {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline :is(.task-card__status-dot, .task-card__priority-dot, .task-card__context-menu, .task-card__metadata-date, .task-card__metadata-overflow) {
         min-width: var(--tn-touch-target);
         min-height: var(--tn-touch-target);
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty > .task-card__main-row {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty > .task-card__main-row {
         grid-template-rows: var(--tn-touch-target);
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty > :where(.task-card__main-row) .task-card__title {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty > :where(.task-card__main-row) .task-card__title {
         grid-column: 2;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty > :where(.task-card__main-row) :is(.task-card__priority-dot, .task-card__context-menu, .task-card__content, .task-card__status-dot) {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-empty > :where(.task-card__main-row) :is(.task-card__priority-dot, .task-card__context-menu, .task-card__content, .task-card__status-dot) {
         grid-row: 1;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__priority-dot {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__priority-dot {
         grid-column: 3;
         grid-row: 2;
     }
 
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__context-menu {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline .task-card__context-menu {
         position: static;
         grid-column: 4;
         grid-row: 2;
@@ -701,39 +716,85 @@ body .tasknotes-plugin .task-card--layout-inline.task-card--metadata-wrap .task-
     overflow: visible;
 }
 
-/* Desktop and tablet: status, priority, title and menu on the first row, the properties under
-   the title, at any width. */
-body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    gap: 0 var(--tn-space-1);
-    align-items: center;
-    width: 100%;
+/* Desktop and wide tablet notes: status, priority, title and menu on the first row, the
+   properties under the title. Narrow notes on touch devices use the stacked grid below. Table
+   cells and callout titles have no size container (#2764), so they keep the plain inline card. */
+@container (min-width: 481px) {
+    body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        gap: 0 var(--tn-space-1);
+        align-items: center;
+        width: 100%;
+    }
+
+    body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__status-dot {
+        grid-area: 1 / 1;
+    }
+
+    body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__priority-dot {
+        grid-area: 1 / 2;
+    }
+
+    body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__content {
+        grid-area: 1 / 3;
+    }
+
+    body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__context-menu {
+        grid-area: 1 / 4;
+    }
+
+    body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__metadata {
+        grid-area: 2 / 3 / 3 / 5;
+    }
 }
 
-body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__status-dot {
-    grid-area: 1 / 1;
-}
-
-body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__priority-dot {
-    grid-area: 1 / 2;
-}
-
-body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__content {
-    grid-area: 1 / 3;
-}
-
-body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__context-menu {
-    grid-area: 1 / 4;
-}
-
-body:not(.is-phone) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__metadata {
-    grid-area: 2 / 3 / 3 / 5;
-}
-
-/* Narrow notes on phones keep their stacked grid; the properties row grows with its lines. */
 @container (max-width: 480px) {
-    body.is-phone .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap .task-card__main-row {
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        gap: 0 var(--tn-space-1);
+        align-items: center;
+        width: 100%;
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__status-dot {
+        grid-area: 1 / 1;
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__priority-dot {
+        grid-area: 1 / 2;
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__content {
+        grid-area: 1 / 3;
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__context-menu {
+        grid-area: 1 / 4;
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap > .task-card__main-row > .task-card__metadata {
+        grid-area: 2 / 3 / 3 / 5;
+    }
+}
+
+/* Narrow notes on desktop keep one row. The property line keeps room for its "+N"
+   count, so properties that do not fit collapse into it instead of shrinking out of sight, and a
+   checkbox line keeps room for the convert button. */
+@container (max-width: 480px) {
+    body:not(.is-mobile) .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline:not(.task-card--metadata-wrap) .task-card__metadata:not(:empty) {
+        min-width: calc(var(--tn-touch-target) + 0.5em);
+    }
+
+    body:not(.is-mobile) .tasknotes-inline-widget-host--task-item > .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline {
+        max-width: calc(100% - 2em);
+    }
+}
+
+/* Narrow notes on touch devices keep their stacked grid; the properties row grows with its lines. */
+@container (max-width: 480px) {
+    body.is-mobile .tasknotes-plugin.tasknotes-inline-widget:not(.tasknotes-inline-widget--sentence) .task-card--layout-inline.task-card--metadata-wrap .task-card__main-row {
         grid-template-rows: auto minmax(var(--tn-touch-target), auto);
     }
 }

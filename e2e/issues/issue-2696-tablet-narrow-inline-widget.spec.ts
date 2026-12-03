@@ -73,25 +73,31 @@ test.afterAll(async () => {
 });
 
 test('task links stay on one row in a narrow desktop pane', async () => {
-  await setObsidianViewport(page, { width: 560, height: 900 });
-  const rows = await widgetLines();
-  expect(rows).toHaveLength(3);
-  for (const row of rows) {
-    expect(row.hostWidth, row.text).toBeLessThanOrEqual(480);
-    // The stacked layout made these lines about 70px.
-    expect(row.height, row.text).toBeLessThanOrEqual(34);
+  for (const width of [560, 380]) {
+    await setObsidianViewport(page, { width, height: 900 });
+    const rows = await widgetLines();
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.hostWidth, row.text).toBeLessThanOrEqual(480);
+      // The stacked layout made these lines about 70px; properties that do not fit go into "+N".
+      expect(row.height, `${width}px: ${row.text}`).toBeLessThanOrEqual(34);
+    }
   }
 });
 
 test('task links stay on one row on a tablet', async () => {
-  await setObsidianViewport(page, { width: 820, height: 1180 });
-  await setMobile(true);
-  await setObsidianViewport(page, { width: 820, height: 1180 });
-  expect(await page.evaluate(() => document.body.classList.contains('is-tablet'))).toBe(true);
-  const rows = await widgetLines();
-  expect(rows).toHaveLength(3);
-  for (const row of rows) {
-    // One touch-target row; the phone layout made these lines about 85px.
-    expect(row.height, row.text).toBeLessThanOrEqual(48);
+  // iPad mini, Air and Pro, portrait and landscape.
+  const sizes = [[744, 1133], [820, 1180], [1024, 1366], [1366, 1024]];
+  for (const [width, height] of sizes) {
+    await setObsidianViewport(page, { width, height });
+    await setMobile(true);
+    await setObsidianViewport(page, { width, height });
+    expect(await page.evaluate(() => document.body.classList.contains('is-tablet'))).toBe(true);
+    const rows = await widgetLines();
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      // One touch-target row; the phone layout made these lines about 85px.
+      expect(row.height, `${width}px: ${row.text}`).toBeLessThanOrEqual(48);
+    }
   }
 });
