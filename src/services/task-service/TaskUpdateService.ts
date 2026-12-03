@@ -18,6 +18,10 @@ import {
 } from "./taskUpdatePlanning";
 import { createTaskNotesLogger } from "../../utils/tasknotesLogger";
 import { processVaultFile, processVaultFrontMatter } from "../VaultMutationService";
+import {
+	attachEventMutationContext,
+	resolveMutationContextForPaths,
+} from "../../api/mutationContext";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Services/TaskService/TaskUpdateService" });
 
@@ -281,6 +285,10 @@ export class TaskUpdateService {
 					runtime.cacheManager.getDependentTaskPaths &&
 					runtime.cacheManager.getTaskInfo
 				) {
+					const originatingMutationContext = resolveMutationContextForPaths(
+						runtime.emitter,
+						[originalTask.path, newPath]
+					);
 					const dependentTaskPaths = new Set([
 						...runtime.cacheManager.getDependentTaskPaths(originalTask.path),
 						...runtime.cacheManager.getDependentTaskPaths(newPath),
@@ -290,11 +298,17 @@ export class TaskUpdateService {
 							const dependentTask =
 								await runtime.cacheManager.getTaskInfo(dependentPath);
 							if (dependentTask) {
-								runtime.emitter.trigger(EVENT_TASK_UPDATED, {
-									path: dependentPath,
-									originalTask: dependentTask,
-									updatedTask: dependentTask,
-								});
+								runtime.emitter.trigger(
+									EVENT_TASK_UPDATED,
+									attachEventMutationContext(
+										{
+											path: dependentPath,
+											originalTask: dependentTask,
+											updatedTask: dependentTask,
+										},
+										originatingMutationContext
+									)
+								);
 							}
 						} catch (dependentError) {
 							tasknotesLogger.error(

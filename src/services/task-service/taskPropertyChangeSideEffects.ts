@@ -2,6 +2,10 @@ import type { TFile } from "obsidian";
 import { EVENT_TASK_UPDATED } from "../../types";
 import type { IWebhookNotifier, StatusConfig, TaskInfo } from "../../types";
 import { createTaskNotesLogger } from "../../utils/tasknotesLogger";
+import {
+	attachEventMutationContext,
+	resolveMutationContextForPaths,
+} from "../../api/mutationContext";
 
 const tasknotesLogger = createTaskNotesLogger({
 	tag: "Services/TaskService/TaskPropertyChangeSideEffects",
@@ -111,6 +115,10 @@ async function emitTaskUpdateEvents(
 			return;
 		}
 
+		const originatingMutationContext = resolveMutationContextForPaths(context.emitter, [
+			input.originalTask.path,
+			input.updatedTask.path,
+		]);
 		const dependentTaskPaths =
 			context.cacheManager.getDependentTaskPaths?.(input.originalTask.path) ??
 			context.cacheManager.getBlockedTaskPaths(input.originalTask.path);
@@ -119,11 +127,17 @@ async function emitTaskUpdateEvents(
 			try {
 				const dependentTask = await context.cacheManager.getTaskInfo(dependentPath);
 				if (dependentTask) {
-					context.emitter.trigger(EVENT_TASK_UPDATED, {
-						path: dependentPath,
-						originalTask: dependentTask,
-						updatedTask: dependentTask,
-					});
+					context.emitter.trigger(
+						EVENT_TASK_UPDATED,
+						attachEventMutationContext(
+							{
+								path: dependentPath,
+								originalTask: dependentTask,
+								updatedTask: dependentTask,
+							},
+							originatingMutationContext
+						)
+					);
 				}
 			} catch (dependentError) {
 				tasknotesLogger.error(
