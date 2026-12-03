@@ -174,6 +174,7 @@ export const DEFAULT_ICS_INTEGRATION_SETTINGS: ICSIntegrationSettings = {
 	customICSNoteFilenameTemplate: "{title}", // Simple title template for ICS notes
 	// Automatic export defaults
 	enableAutoExport: false,
+	disableAutoExportOnMobile: false,
 	autoExportPath: "tasknotes-calendar.ics",
 	autoExportInterval: 60, // 60 minutes by default
 	useDurationForExport: false, // Preserve existing behavior: use due date as DTEND
