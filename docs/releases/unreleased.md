@@ -35,6 +35,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Added
 
 - (#2776) Added a colour property for Bases Calendar events built from note properties, plus a `data-file-path` attribute for CSS snippets. See [Property-based event colours](https://tasknotes.dev/views/calendar-views/#property-based-event-colours). Thanks to @Joost-Maker for the suggestion.
+- (#2778) Added a **Disable automatic export on mobile** setting under Automatic ICS export, so a vault whose TaskNotes settings are shared between desktop and mobile can write the ICS file from desktop only. **Export now** still works on mobile. See [Integrations settings](https://tasknotes.dev/settings/integrations/#automatic-ics-export). Thanks to @kgadek for reporting and implementing.
 
 ## Fixed
 

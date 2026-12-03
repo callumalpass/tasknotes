@@ -6,6 +6,7 @@ import type { InterpolationValues, MessageDescriptor } from "../i18n";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import { publishUserNotice } from "../core/userNotices";
 import { createVaultFile } from "./VaultMutationService";
+import { isAutoExportActive } from "../utils/calendarIntegration";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Services/AutoExportService" });
 
@@ -28,11 +29,11 @@ export class AutoExportService {
 	 * Start the automatic export service
 	 */
 	start(): void {
-		if (!this.plugin.settings.icsIntegration.enableAutoExport) {
+		this.stop();
+		if (!isAutoExportActive(this.plugin.settings.icsIntegration)) {
 			return;
 		}
 
-		this.stop();
 		this.isRunning = true;
 
 		this.scheduleNextExport();
@@ -54,7 +55,7 @@ export class AutoExportService {
 	 * Update the export interval and restart the service
 	 */
 	updateInterval(newIntervalMinutes: number): void {
-		if (this.plugin.settings.icsIntegration.enableAutoExport) {
+		if (isAutoExportActive(this.plugin.settings.icsIntegration)) {
 			this.start(); // This will stop and restart with new interval
 		}
 	}
@@ -81,7 +82,7 @@ export class AutoExportService {
 	}
 
 	private scheduleNextExport(): void {
-		if (!this.isRunning || !this.plugin.settings.icsIntegration.enableAutoExport) {
+		if (!this.isRunning || !isAutoExportActive(this.plugin.settings.icsIntegration)) {
 			this.nextExportTime = null;
 			return;
 		}
