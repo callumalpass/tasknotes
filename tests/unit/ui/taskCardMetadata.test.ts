@@ -101,10 +101,13 @@ describe("taskCardMetadata", () => {
 		renderTaskCardMetadata({ ...config, visibleProperties: ["scheduled", "due"] });
 		expect(metadataLine.classList.contains("task-card__metadata--with-scheduled")).toBe(true);
 		expect(metadataLine.classList.contains("task-card__metadata--with-due")).toBe(true);
-		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(2);
+		// A task with no date gets no date slots, so no empty date columns are kept (#2782).
+		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(0);
 		expect(metadataLine.hidden).toBe(true);
-		expect(Array.from(metadataLine.querySelectorAll<HTMLElement>(".task-card__date-slot")).every(slot => slot.hidden)).toBe(true);
-		renderTaskCardMetadata({ ...config, visibleProperties: ["due"] });
+		renderTaskCardMetadata({ ...config, task: createTask({ due: "2026-11-08" }), visibleProperties: ["scheduled", "due"] });
+		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(2);
+		expect(metadataLine.querySelector<HTMLElement>(".task-card__date-slot--scheduled")?.hidden).toBe(true);
+		renderTaskCardMetadata({ ...config, task: createTask({ due: "2026-11-08" }), visibleProperties: ["due"] });
 		expect(metadataLine.classList.contains("task-card__metadata--with-scheduled")).toBe(false);
 		expect(metadataLine.classList.contains("task-card__metadata--with-due")).toBe(true);
 		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(1);
