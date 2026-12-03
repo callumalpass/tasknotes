@@ -49,6 +49,11 @@ import {
 import { TaskContextMenu } from "../components/TaskContextMenu";
 import { TaskNotesInteropPublisher } from "./tasknotes-interop";
 import {
+	getExplicitEventMutationContext,
+	registerMutationContextResolver,
+	unregisterMutationContextResolver,
+} from "./mutationContext";
+import {
 	TASKNOTES_RUNTIME_API_CAPABILITIES,
 	TASKNOTES_RUNTIME_EVENT_DEFINITIONS,
 	TASKNOTES_RUNTIME_LIFECYCLE_EVENT_DEFINITIONS,
@@ -120,6 +125,10 @@ interface TaskUpdatedEventPayload {
 interface TaskDeletedEventPayload {
 	path?: string;
 	deletedTask?: TaskInfo;
+}
+
+interface ActiveMutationContextEntry {
+	context: TaskNotesMutationContext;
 }
 
 interface RegisteredRuntimeExtension {
@@ -956,12 +965,15 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 		capabilities: () => this.getExtensionCapabilities(),
 	};
 
-	private readonly mutationContextByPath = new Map<string, TaskNotesMutationContext[]>();
-	private readonly mutationContextStack: TaskNotesMutationContext[] = [];
+	private readonly mutationContextByPath = new Map<string, ActiveMutationContextEntry[]>();
+	private readonly mutationContextStack: ActiveMutationContextEntry[] = [];
+	private readonly mutationContextResolver = (paths: readonly string[]) =>
+		this.resolveMutationContextForPaths(paths);
 	private readonly extensionRegistry = new Map<string, RegisteredRuntimeExtension>();
 	private readonly interopPublisher: TaskNotesInteropPublisher;
 
 	constructor(private plugin: TaskNotesPlugin) {
+		registerMutationContextResolver(plugin.emitter, this.mutationContextResolver);
 		this.interopPublisher = new TaskNotesInteropPublisher(plugin, this);
 		this.interopPublisher.connect();
 		if (typeof window !== "undefined" && typeof plugin.registerInterval === "function") {
@@ -972,6 +984,7 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 	}
 
 	async dispose(): Promise<void> {
+		unregisterMutationContextResolver(this.plugin.emitter, this.mutationContextResolver);
 		await this.interopPublisher.dispose();
 	}
 
@@ -2583,8 +2596,11 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 		context?: TaskNotesMutationContext
 	): Promise<TaskInfo> {
 		const task = await this.requireTask(path);
-		const occurrence = await this.withMutationContext([task.path], context, () =>
-			this.plugin.taskService.materializeOccurrence(task, date)
+		const occurrence = await this.withMutationContext(
+			[task.path],
+			context,
+			() => this.plugin.taskService.materializeOccurrence(task, date),
+			{ fallbackToStack: true }
 		);
 		return copyTaskInfo(occurrence);
 	}
@@ -2743,31 +2759,38 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 	private async withMutationContext<T>(
 		paths: string[],
 		context: TaskNotesMutationContext | undefined,
-		operation: () => Promise<T>
+		operation: () => Promise<T>,
+		options?: { fallbackToStack?: boolean }
 	): Promise<T> {
 		if (!context) {
 			return operation();
 		}
 
-		const normalizedPaths = paths.map((path) => normalizePath(path));
+		const entry: ActiveMutationContextEntry = { context };
+		const normalizedPaths = Array.from(new Set(paths.map((path) => normalizePath(path))));
+		const pushToStack = normalizedPaths.length === 0 || options?.fallbackToStack === true;
 		for (const path of normalizedPaths) {
-			const contexts = this.mutationContextByPath.get(path) ?? [];
-			contexts.push(context);
-			this.mutationContextByPath.set(path, contexts);
+			const entries = this.mutationContextByPath.get(path) ?? [];
+			entries.push(entry);
+			this.mutationContextByPath.set(path, entries);
 		}
-		this.mutationContextStack.push(context);
+		if (pushToStack) {
+			this.mutationContextStack.push(entry);
+		}
 
 		try {
 			return await operation();
 		} finally {
 			for (const path of normalizedPaths) {
-				const contexts = this.mutationContextByPath.get(path);
-				contexts?.pop();
-				if (!contexts?.length) {
+				const entries = this.mutationContextByPath.get(path);
+				removeEntryByIdentity(entries, entry);
+				if (!entries?.length) {
 					this.mutationContextByPath.delete(path);
 				}
 			}
-			this.mutationContextStack.pop();
+			if (pushToStack) {
+				removeEntryByIdentity(this.mutationContextStack, entry);
+			}
 		}
 	}
 
@@ -2958,27 +2981,44 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 		};
 	}
 
+	private resolveMutationContextForPaths(
+		paths: readonly string[]
+	): TaskNotesMutationContext | undefined {
+		for (const rawPath of paths) {
+			if (!rawPath) {
+				continue;
+			}
+			const path = normalizePath(rawPath);
+			const entries = this.mutationContextByPath.get(path);
+			const entry = entries?.[entries.length - 1];
+			if (entry) {
+				return entry.context;
+			}
+		}
+		return undefined;
+	}
+
 	private getMutationContext(
 		payload: TaskUpdatedEventPayload | TaskDeletedEventPayload
 	): TaskNotesMutationContext | undefined {
+		const explicit = getExplicitEventMutationContext(payload);
+		if (explicit.hasContext) {
+			return explicit.context;
+		}
+
 		const candidates = [
 			payload.path,
 			"originalTask" in payload ? payload.originalTask?.path : undefined,
 			"updatedTask" in payload ? payload.updatedTask?.path : undefined,
 			"deletedTask" in payload ? payload.deletedTask?.path : undefined,
-		]
-			.filter((path): path is string => !!path)
-			.map((path) => normalizePath(path));
+		].filter((path): path is string => !!path);
 
-		for (const path of candidates) {
-			const contexts = this.mutationContextByPath.get(path);
-			const context = contexts?.[contexts.length - 1];
-			if (context) {
-				return context;
-			}
+		const pathContext = this.resolveMutationContextForPaths(candidates);
+		if (pathContext) {
+			return pathContext;
 		}
 
-		return this.mutationContextStack[this.mutationContextStack.length - 1];
+		return this.mutationContextStack[this.mutationContextStack.length - 1]?.context;
 	}
 
 	private normalizeRawEvent(rawEvent: string, payload: unknown): TaskNotesApiEventPayload[] {
@@ -3005,7 +3045,9 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 		const data = payload as { task?: TaskInfo; session?: { taskPath?: string } };
 		const task = data.task ? copyTaskInfo(data.task) : undefined;
 		const taskPath = task?.path ?? data.session?.taskPath;
-		const context = this.mutationContextStack[this.mutationContextStack.length - 1];
+		const context =
+			(taskPath ? this.resolveMutationContextForPaths([taskPath]) : undefined) ??
+			this.mutationContextStack[this.mutationContextStack.length - 1]?.context;
 
 		return [
 			this.buildEventPayloadBase({
@@ -3018,6 +3060,16 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 				rawEvent,
 			}),
 		];
+	}
+}
+
+function removeEntryByIdentity<T>(entries: T[] | undefined, entry: T): void {
+	if (!entries) {
+		return;
+	}
+	const index = entries.indexOf(entry);
+	if (index >= 0) {
+		entries.splice(index, 1);
 	}
 }
 
