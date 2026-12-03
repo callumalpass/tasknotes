@@ -183,6 +183,9 @@ describe("calendar view options", () => {
 		expect(isHidden(findOption(options, "showSkippedRecurringInstances"))).toBe(false);
 		expect(isHidden(findOption(options, "showScheduledToDueSpan"))).toBe(false);
 		expect(isHidden(findGroup(options, "propertyBasedEvents"))).toBe(false);
+		expect(findGroup(options, "propertyBasedEvents").items).toContainEqual(
+			expect.objectContaining({ key: "colorProperty", type: "property" })
+		);
 		expect(isHidden(findOption(options, "initialDateStrategy"))).toBe(false);
 	});
 });

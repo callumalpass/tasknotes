@@ -2782,6 +2782,11 @@ msgctxt "modals.timeblockInfo.colorLabel"
 msgid "Color"
 msgstr "颜色"
 
+#: src/i18n/messages.ts
+msgctxt "views.basesCalendar.settings.propertyBasedEvents.colorProperty"
+msgid "Color property (optional)"
+msgstr "颜色属性（可选）"
+
 #: src/settings/native/connections.ts
 #: src/settings/native/properties.ts
 msgctxt "settings.taskProperties.taskStatuses.fields.color"
@@ -10089,6 +10094,11 @@ msgstr "启用此 Webhook 前，请至少选择一个事件。"
 msgctxt "views.basesCalendar.settings.propertyBasedEvents.endDatePropertyPlaceholder"
 msgid "Select property for end date/time"
 msgstr "选择结束日期/时间的属性"
+
+#: src/i18n/messages.ts
+msgctxt "views.basesCalendar.settings.propertyBasedEvents.colorPropertyPlaceholder"
+msgid "Select property for event color"
+msgstr "选择用于事件颜色的属性"
 
 #: src/i18n/messages.ts
 msgctxt "views.basesCalendar.settings.propertyBasedEvents.titlePropertyPlaceholder"

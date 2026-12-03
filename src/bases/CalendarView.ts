@@ -66,6 +66,7 @@ import {
 	getCalendarConfigValue as getCalendarConfigValueFromSnapshot,
 } from "./calendarConfigSnapshot";
 import { buildCalendarPropertyEvent } from "./calendarPropertyEvents";
+import { readBasesViewPropertyId } from "./basesViewConfig";
 import { filterListTopLevelSubtasks } from "./calendarListSubtasks";
 import { buildExternalCalendarEvents, buildLinkedGoogleEventPredicate, setProviderCalendarToggle } from "./calendarExternalEvents";
 import { acceptsExternalTaskDrop, getExternalTaskDropPath } from "./calendarExternalTaskDrop";
@@ -251,6 +252,7 @@ export class CalendarView extends BasesViewBase {
 		startDateProperty: string | null;
 		endDateProperty: string | null;
 		titleProperty: string | null;
+		colorProperty: string | null;
 	};
 
 	// ICS/Google/Microsoft calendar toggles (dynamic)
@@ -330,6 +332,7 @@ export class CalendarView extends BasesViewBase {
 			startDateProperty: null as string | null,
 			endDateProperty: null as string | null,
 			titleProperty: null as string | null,
+			colorProperty: null,
 		};
 	}
 
@@ -663,7 +666,16 @@ export class CalendarView extends BasesViewBase {
 		const propertyIds = this.getDataSignaturePropertyIds();
 
 		try {
-			return buildCalendarDataSignature(this.dataAdapter.extractDataItems(), propertyIds);
+			const items = this.dataAdapter.extractDataItems();
+			const { colorProperty, showPropertyBasedEvents } = this.viewOptions;
+			if (showPropertyBasedEvents && colorProperty && !colorProperty.startsWith("note.")) {
+				for (const item of items) {
+					if (item.properties) {
+						item.properties[colorProperty] = this.dataAdapter.getComputedProperty(item.basesData, colorProperty);
+					}
+				}
+			}
+			return buildCalendarDataSignature(items, propertyIds);
 		} catch {
 			return buildCalendarFallbackDataSignature(this.data.data);
 		}
@@ -684,6 +696,7 @@ export class CalendarView extends BasesViewBase {
 			startDateProperty: this.viewOptions?.startDateProperty,
 			endDateProperty: this.viewOptions?.endDateProperty,
 			titleProperty: this.viewOptions?.titleProperty,
+			colorProperty: this.viewOptions?.colorProperty,
 		});
 	}
 
@@ -1081,6 +1094,7 @@ export class CalendarView extends BasesViewBase {
 				"titleProperty",
 				this.viewOptions.titleProperty
 			);
+			this.viewOptions.colorProperty = readBasesViewPropertyId(this.config, "colorProperty");
 
 			// Read enableSearch toggle (default: false for backward compatibility)
 			this.enableSearch = this.getConfigOption("enableSearch", false);
@@ -2086,6 +2100,7 @@ export class CalendarView extends BasesViewBase {
 					startDateProperty: this.viewOptions.startDateProperty,
 					endDateProperty: this.viewOptions.endDateProperty,
 					titleProperty: this.viewOptions.titleProperty,
+					colorProperty: this.viewOptions.colorProperty,
 					getPropertyValue: (entry, propertyId) =>
 						this.dataAdapter.getPropertyValue(entry, propertyId),
 				});
