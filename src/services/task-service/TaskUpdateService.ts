@@ -8,6 +8,7 @@ import {
 	sanitizeForFilename,
 } from "../../utils/filenameGenerator";
 import { getCurrentDateString, getCurrentTimestamp } from "../../utils/dateUtils";
+import { statusChangeAffectsDependents } from "../../utils/dependencyUtils";
 import {
 	applyTaskUpdateFrontmatterChange,
 	buildTaskUpdateRecurrenceUpdates,
@@ -35,6 +36,7 @@ interface TaskUpdateFileManager {
 
 interface TaskUpdateStatusManager {
 	isCompletedStatus(status: string): boolean;
+	isStarted(status: string): boolean;
 	getStatusConfig(status: string): StatusConfig | undefined;
 }
 
@@ -282,10 +284,12 @@ export class TaskUpdateService {
 					updatedTask,
 				});
 
-				const wasCompleted = runtime.statusManager.isCompletedStatus(originalTask.status);
-				const isCompleted = runtime.statusManager.isCompletedStatus(updatedTask.status);
 				if (
-					wasCompleted !== isCompleted &&
+					statusChangeAffectsDependents(
+						runtime.statusManager,
+						originalTask.status,
+						updatedTask.status
+					) &&
 					runtime.cacheManager.getDependentTaskPaths &&
 					runtime.cacheManager.getTaskInfo
 				) {

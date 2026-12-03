@@ -44,6 +44,7 @@ function createContext(
 	};
 	const statusManager = {
 		isCompletedStatus: jest.fn((status: string) => status === "done"),
+		isStarted: jest.fn((status: string) => status === "in-progress" || status === "done"),
 		getStatusConfig: jest.fn(() => undefined),
 	};
 
@@ -145,6 +146,65 @@ describe("taskPropertyChangeSideEffects", () => {
 		});
 	});
 
+	it("emits dependent task updates when a status change starts the task", async () => {
+		const originalTask = createTask({ path: "TaskNotes/Blocker.md", status: "open" });
+		const updatedTask = createTask({ path: "TaskNotes/Blocker.md", status: "in-progress" });
+		const dependentTask = createTask({ path: "TaskNotes/Blocked.md" });
+		const context = createContext({
+			cacheManager: {
+				waitForFreshTaskData: jest.fn().mockResolvedValue(undefined),
+				updateTaskInfoInCache: jest.fn(),
+				getBlockedTaskPaths: jest.fn(() => []),
+				getDependentTaskPaths: jest.fn(() => [dependentTask.path]),
+				getTaskInfo: jest.fn().mockResolvedValue(dependentTask),
+			},
+		});
+
+		await runTaskPropertyChangeSideEffects(context, {
+			file,
+			originalTask,
+			updatedTask,
+			property: "status",
+			oldValue: "open",
+			newValue: "in-progress",
+		});
+
+		expect(context.emitter.trigger).toHaveBeenCalledWith(EVENT_TASK_UPDATED, {
+			path: dependentTask.path,
+			originalTask: dependentTask,
+			updatedTask: dependentTask,
+		});
+	});
+
+	it("does not emit dependent task updates when a status change leaves the task unstarted", async () => {
+		const originalTask = createTask({ path: "TaskNotes/Blocker.md", status: "open" });
+		const updatedTask = createTask({ path: "TaskNotes/Blocker.md", status: "someday" });
+		const dependentTask = createTask({ path: "TaskNotes/Blocked.md" });
+		const context = createContext({
+			cacheManager: {
+				waitForFreshTaskData: jest.fn().mockResolvedValue(undefined),
+				updateTaskInfoInCache: jest.fn(),
+				getBlockedTaskPaths: jest.fn(() => []),
+				getDependentTaskPaths: jest.fn(() => [dependentTask.path]),
+				getTaskInfo: jest.fn().mockResolvedValue(dependentTask),
+			},
+		});
+
+		await runTaskPropertyChangeSideEffects(context, {
+			file,
+			originalTask,
+			updatedTask,
+			property: "status",
+			oldValue: "open",
+			newValue: "someday",
+		});
+
+		expect(context.emitter.trigger).not.toHaveBeenCalledWith(
+			EVENT_TASK_UPDATED,
+			expect.objectContaining({ path: dependentTask.path })
+		);
+	});
+
 	it("uses completion-specific webhook and calendar side effects", async () => {
 		const originalTask = createTask({ status: "open" });
 		const updatedTask = createTask({ status: "done" });
@@ -189,6 +249,7 @@ describe("taskPropertyChangeSideEffects", () => {
 			autoArchiveService,
 			statusManager: {
 				isCompletedStatus: jest.fn((status: string) => status === "done"),
+				isStarted: jest.fn((status: string) => status === "done"),
 				getStatusConfig: jest.fn(() => doneStatus),
 			},
 		});
