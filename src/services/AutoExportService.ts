@@ -1,5 +1,6 @@
 import { displayError } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
+import { Platform } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { CalendarExportService } from "./CalendarExportService";
 import type { InterpolationValues, MessageDescriptor } from "../i18n";
@@ -14,7 +15,7 @@ export class AutoExportService {
 	private scheduledExportId: number | null = null;
 	private lastExportTime: Date | null = null;
 	private nextExportTime: Date | null = null;
-	private isRunning = false;
+	private scheduleGeneration = 0;
 
 	constructor(plugin: TaskNotesPlugin) {
 		this.plugin = plugin;
@@ -28,13 +29,7 @@ export class AutoExportService {
 	 * Start the automatic export service
 	 */
 	start(): void {
-		if (!this.plugin.settings.icsIntegration.enableAutoExport) {
-			return;
-		}
-
 		this.stop();
-		this.isRunning = true;
-
 		this.scheduleNextExport();
 	}
 
@@ -42,7 +37,7 @@ export class AutoExportService {
 	 * Stop the automatic export service
 	 */
 	stop(): void {
-		this.isRunning = false;
+		this.scheduleGeneration++;
 		if (this.scheduledExportId !== null) {
 			window.clearTimeout(this.scheduledExportId);
 			this.scheduledExportId = null;
@@ -56,6 +51,12 @@ export class AutoExportService {
 	updateInterval(newIntervalMinutes: number): void {
 		if (this.plugin.settings.icsIntegration.enableAutoExport) {
 			this.start(); // This will stop and restart with new interval
+		}
+	}
+
+	updateMobileSchedule(): void {
+		if (Platform.isMobile) {
+			this.start();
 		}
 	}
 
@@ -81,19 +82,22 @@ export class AutoExportService {
 	}
 
 	private scheduleNextExport(): void {
-		if (!this.isRunning || !this.plugin.settings.icsIntegration.enableAutoExport) {
+		const { enableAutoExport, disableAutoExportOnMobile, autoExportInterval } =
+			this.plugin.settings.icsIntegration;
+		if (!enableAutoExport || (Platform.isMobile && disableAutoExportOnMobile)) {
 			this.nextExportTime = null;
 			return;
 		}
 
-		const intervalMinutes = this.plugin.settings.icsIntegration.autoExportInterval;
-		const intervalMs = intervalMinutes * 60 * 1000;
+		const intervalMs = autoExportInterval * 60 * 1000;
 		this.nextExportTime = new Date(Date.now() + intervalMs);
 
+		const generation = this.scheduleGeneration;
 		this.scheduledExportId = window.setTimeout(() => {
 			this.scheduledExportId = null;
 			void this.performExport().finally(() => {
-				if (this.isRunning) {
+				// An export already in progress can outlive its schedule.
+				if (generation === this.scheduleGeneration) {
 					this.scheduleNextExport();
 				}
 			});

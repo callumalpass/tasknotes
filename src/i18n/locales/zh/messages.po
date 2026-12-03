@@ -4292,6 +4292,11 @@ msgid "Direction:"
 msgstr "方向："
 
 #: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.name"
+msgid "Disable automatic export on mobile"
+msgstr "在移动端禁用自动导出"
+
+#: src/settings/native/integrations.ts
 msgctxt "settings.integrations.mobileCalendar.disable.name"
 msgid "Disable calendar integrations on mobile"
 msgstr "在移动端禁用日历集成"
@@ -10742,6 +10747,11 @@ msgstr "在 Obsidian Mobile 上跳过 Google、Microsoft 和 ICS 日历加载。
 msgctxt "contextMenus.task.skipInstance"
 msgid "Skip instance"
 msgstr "跳过实例"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.description"
+msgid "Skip scheduled ICS exports on Obsidian mobile. You can still use Export now."
+msgstr "在 Obsidian 移动端跳过计划的 ICS 导出。仍可使用「立即导出」。"
 
 #: src/utils/propertyHelpers.ts
 msgctxt "settings.taskProperties.fieldMapping.fields.skippedInstances"

@@ -149,7 +149,15 @@ export class SettingsLifecycleService {
 	}
 
 	async onExternalSettingsChange(): Promise<void> {
+		const previousMobileExportPreference =
+			this.plugin.settings.icsIntegration.disableAutoExportOnMobile;
 		await this.plugin.loadSettings(true);
+		if (
+			previousMobileExportPreference !==
+			this.plugin.settings.icsIntegration.disableAutoExportOnMobile
+		) {
+			this.plugin.autoExportService?.updateMobileSchedule();
+		}
 		this.plugin.vaultTimeZoneService?.applySettings();
 		await this.plugin.mdbaseSpecService?.reloadCanonicalSettingsFromDisk();
 		this.applyEffectiveSettings();
