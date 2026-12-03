@@ -1,6 +1,7 @@
 import { uiText } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
 import { createElementInDocument } from "../utils/documentDom";
+import { resolveShortcutKey } from "../ui/kit/keyHint";
 
 export type BasesSelectionVisualState = {
 	isSelected(path: string): boolean;
@@ -40,7 +41,7 @@ type SelectionKeyboardOptions = {
 	event: Pick<
 		KeyboardEvent,
 		"key" | "ctrlKey" | "metaKey" | "shiftKey" | "preventDefault" | "target"
-	>;
+	> & Partial<Pick<KeyboardEvent, "code" | "altKey">>;
 	selectionService: BasesSelectionKeyboardState | null | undefined;
 	getVisibleTaskPaths: () => string[];
 	updateSelectionModeUi: (active: boolean) => void;
@@ -201,7 +202,12 @@ export function handleBasesSelectionKeyDown({
 		return true;
 	}
 
-	if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+	if (
+		(event.ctrlKey || event.metaKey) &&
+		!event.altKey &&
+		!event.shiftKey &&
+		resolveShortcutKey(event) === "a"
+	) {
 		event.preventDefault();
 		selectionService.selectAll(getVisibleTaskPaths());
 		updateSelectionVisuals();

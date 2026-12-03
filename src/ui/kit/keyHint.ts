@@ -9,6 +9,33 @@ const SYMBOL_KEYS: Record<string, string> = {
 	ArrowDown: "↓",
 	Backspace: "⌫",
 };
+const ASCII_KEY_PATTERN = /^[\x20-\x7e]+$/;
+const PHYSICAL_LETTER_CODE = /^Key([A-Z])$/;
+const LATIN_LETTER_PATTERN = /^[a-z]$/i;
+
+export function isLatinLetter(key: string): boolean {
+	return LATIN_LETTER_PATTERN.test(key);
+}
+
+/**
+ * Resolve a keyboard event's shortcut key in lowercase.
+ * ASCII keys (including Latin letters on QWERTY/Dvorak/AZERTY/QWERTZ, punctuation,
+ * and named keys like Enter/Escape) take priority; non-ASCII keys (e.g. Cyrillic,
+ * Greek, Arabic, Hebrew, Hangul) fall back to the physical `KeyA`-`KeyZ` code.
+ */
+export function resolveShortcutKey(
+	event: Pick<KeyboardEvent, "key"> & { code?: string }
+): string {
+	const key = event.key;
+	if (key && ASCII_KEY_PATTERN.test(key)) {
+		return key.toLowerCase();
+	}
+	const physical = event.code ? PHYSICAL_LETTER_CODE.exec(event.code) : null;
+	if (physical) {
+		return physical[1].toLowerCase();
+	}
+	return key.toLowerCase();
+}
 
 export const TASK_KEYBOARD_MAP = {
 	open: "Enter",

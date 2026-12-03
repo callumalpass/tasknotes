@@ -1,6 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { uiText } from "../../i18n/runtime";
 import { getContentBottomAboveMobileNavigation } from "../../utils/mobileNavigation";
+import { resolveShortcutKey } from "./keyHint";
 export interface ToastAction {
 	label: string;
 	run: () => void | Promise<unknown>;
@@ -163,7 +164,7 @@ export function registerUndoKeyboard(root: HTMLElement, scope: object): () => vo
 			!(event.ctrlKey || event.metaKey) ||
 			event.shiftKey ||
 			event.altKey ||
-			event.key.toLowerCase() !== "z"
+			resolveShortcutKey(event) !== "z"
 		)
 			return;
 		if (!histories.get(scope)?.length) return;
