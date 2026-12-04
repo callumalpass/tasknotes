@@ -36,6 +36,7 @@ interface ScrollableMarkdownEditor {
 	set(value: string): void;
 	onUpdate(update: ViewUpdate, changed: boolean): void;
 	buildLocalExtensions(): Extension[];
+	getDynamicExtensions(): Extension[];
 	destroy(): void;
 	unload(): void;
 	registerEvent(ref: EventRef): void;
@@ -101,6 +102,10 @@ type WorkspaceWithActiveEditor = {
 	activeEditor: ActiveMarkdownEditorOwner | null;
 };
 
+type WorkspaceWithEditorExtensions = {
+	editorExtensions?: readonly Extension[];
+};
+
 type ActiveLeafContext = {
 	activeCM?: {
 		hasFocus?: boolean;
@@ -150,6 +155,9 @@ function getEditorBase(): Constructor<ScrollableMarkdownEditor> {
 			buildLocalExtensions(): Extension[] {
 				return [];
 			}
+			getDynamicExtensions(): Extension[] {
+				return [];
+			}
 			destroy(): void {}
 			unload(): void {}
 			registerEvent(_ref: EventRef): void {}
@@ -188,6 +196,8 @@ export interface MarkdownEditorProps {
 	onChange?: (value: string, update: ViewUpdate) => void;
 	/** Additional CodeMirror extensions (e.g., autocomplete) */
 	extensions?: Extension[];
+	/** Include extensions registered with the Obsidian workspace. */
+	includeWorkspaceExtensions?: boolean;
 	/** Automatically enter vim insert mode on first focus when vim keybindings are enabled */
 	enterVimInsertMode?: boolean;
 	/** File associated with this modal editor for plugins that read workspace.activeEditor */
@@ -210,6 +220,7 @@ const defaultProperties: ResolvedMarkdownEditorProps = {
 	onPaste: () => {},
 	onChange: () => {},
 	extensions: [],
+	includeWorkspaceExtensions: true,
 	enterVimInsertMode: false,
 	file: undefined,
 };
@@ -471,6 +482,17 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 		if (changed) {
 			this.options.onChange(this.value, update);
 		}
+	}
+
+	getDynamicExtensions(): Extension[] {
+		const extensions = super.getDynamicExtensions();
+		if (this.options?.includeWorkspaceExtensions !== false) return extensions;
+
+		// Obsidian appends the registered extensions by reference. Keep the native
+		// Markdown configuration and filter only the workspace entries for this editor.
+		const workspace = this.app.workspace as WorkspaceWithEditorExtensions;
+		const registered = new Set(workspace.editorExtensions);
+		return extensions.filter((extension) => !registered.has(extension));
 	}
 
 	/**
