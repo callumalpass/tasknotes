@@ -562,8 +562,17 @@ export function renderTaskCardMetadata(config: RenderTaskCardMetadataConfig): HT
 		if (!element.classList.contains("task-card__metadata-date")) values.appendChild(element);
 	}
 	metadataLine.prepend(values);
+	// Date slots keep a dated row's dates in their columns in the wide Task List, with an empty
+	// column for a date the task lacks (#2756). A task with no date shows none, so it gets no
+	// slots and its properties keep the whole line (#2782).
+	const hasDate = metadataElements.some((element) =>
+		element.classList.contains("task-card__metadata-date")
+	);
 	for (const field of ["scheduled", "due"] as const) {
-		if (!propertiesToShow.some((property) => isPropertyForField(property, field, plugin)))
+		if (
+			!hasDate ||
+			!propertiesToShow.some((property) => isPropertyForField(property, field, plugin))
+		)
 			continue;
 		const slot = metadataLine.createSpan({
 			cls: `task-card__date-slot task-card__date-slot--${field}`,
