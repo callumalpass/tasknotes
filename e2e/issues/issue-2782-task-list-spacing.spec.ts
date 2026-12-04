@@ -6,6 +6,8 @@ import { launchObsidian, closeObsidian, ObsidianApp } from '../obsidian';
  * neither date still kept two empty date columns at the end of its row. The fixed-width gap
  * squeezed the task's other properties, so projects wrapped onto several lines. Empty date
  * columns are kept only on rows that show a date, where they keep the dates lined up (#2756).
+ * The relationships widget at the bottom of a task note uses the same rows, and there the gap
+ * squeezed the project's title down to a few letters.
  *
  * @see https://github.com/callumalpass/tasknotes/issues/2782
  */
@@ -43,8 +45,16 @@ test.beforeAll(async () => {
 			);
 		}
 		await w.app.vault.create(
+			`${dir}/Child 2782.md`,
+			'---\ntitle: Child 2782\nstatus: open\npriority: normal\nprojects:\n  - "[[Personal admin and everything]]"\ntags:\n  - task\n---\nbody\n'
+		);
+		await w.app.vault.create(
+			`${dir}/Personal admin and everything.md`,
+			'---\ntitle: Personal admin and everything\nstatus: open\npriority: normal\ntags:\n  - task\n  - GTD/project\n---\n'
+		);
+		await w.app.vault.create(
 			basePath,
-			`filters:\n  and:\n    - file.folder == "${dir}"\n    - file.ext == "md"\nviews:\n  - type: tasknotesTaskList\n    name: Spacing\n    order:\n      - file.name\n      - note.projects\n      - note.scheduled\n      - note.due\n    sort:\n      - property: file.name\n        direction: DESC\n`
+			`filters:\n  and:\n    - file.folder == "${dir}"\n    - file.ext == "md"\n    - file.name.startsWith("Child") == false\n    - file.name.startsWith("Personal") == false\nviews:\n  - type: tasknotesTaskList\n    name: Spacing\n    order:\n      - file.name\n      - note.projects\n      - note.scheduled\n      - note.due\n    sort:\n      - property: file.name\n        direction: DESC\n`
 		);
 		return before;
 	}, { dir: DIR, basePath: BASE_PATH, tasks: TASKS });
@@ -121,4 +131,40 @@ test('a task without dates keeps no empty date columns in a wide Task List', asy
 	// A dated row still keeps the due column after its scheduled date (#2756).
 	expect(layout.scheduled.scheduledLeft).toBeGreaterThan(0);
 	expect(layout.scheduled.gapAfterValues).toBeGreaterThan(50);
+});
+
+test('the relationships widget gives a task title its room', async () => {
+	const { page } = app;
+	await page.evaluate(async (dir) => {
+		const w = window as any;
+		const leaf = w.app.workspace.getLeaf('tab');
+		await leaf.openFile(w.app.vault.getAbstractFileByPath(`${dir}/Child 2782.md`), {
+			state: { mode: 'source', source: false },
+		});
+		w.app.workspace.setActiveLeaf(leaf, { focus: true });
+	}, DIR);
+	const widget = page.locator('.workspace-leaf.mod-active .tasknotes-relationships-widget');
+	const title = widget.locator('.task-card__title-text', { hasText: 'Personal admin and everything' });
+	await expect(title).toBeVisible({ timeout: 15000 });
+	// Wide enough for the one-line Task List layout, as in the reporter's note.
+	await widget.evaluate((el) => {
+		(el as HTMLElement).style.width = '900px';
+	});
+	await page.waitForTimeout(300);
+	const layout = await widget.evaluate((el) => {
+		const card = el.querySelector<HTMLElement>('.task-card')!;
+		const titleText = card.querySelector<HTMLElement>('.task-card__title-text')!;
+		const range = document.createRange();
+		range.selectNodeContents(titleText);
+		const lineTops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+		return {
+			width: Math.round(el.querySelector('.tn-tasknotesTaskList')!.getBoundingClientRect().width),
+			titleLines: lineTops.size,
+			dateSlots: card.querySelectorAll('.task-card__date-slot').length,
+		};
+	});
+	expect(layout.width).toBeGreaterThan(640);
+	// The title stays on one line instead of wrapping into a few letters per line.
+	expect(layout.titleLines).toBe(1);
+	expect(layout.dateSlots).toBe(0);
 });
