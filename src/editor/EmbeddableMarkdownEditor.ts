@@ -219,6 +219,29 @@ export function getMarkdownEditorTooltipParent(container: HTMLElement): HTMLElem
 }
 
 /**
+ * Use the full document viewport as the tooltip bounding space for embedded
+ * modal editors. Without an explicit `tooltipSpace` at highest precedence, any
+ * global editor extension that scopes `tooltipSpace` to `view.dom` (such as
+ * LanguageTool Integration) leaves a compact single-line modal input with less
+ * vertical room than `defaultLineHeight`, causing CodeMirror to position all
+ * autocomplete tooltips off-screen at `top: -10000px` (#2785).
+ */
+export function getMarkdownEditorTooltipSpace(view: EditorView): {
+	top: number;
+	left: number;
+	bottom: number;
+	right: number;
+} {
+	const docEl = view.dom.ownerDocument?.documentElement ?? activeDocument.documentElement;
+	return {
+		top: 0,
+		left: 0,
+		bottom: docEl.clientHeight,
+		right: docEl.clientWidth,
+	};
+}
+
+/**
  * An embeddable markdown editor that provides full CodeMirror editing capabilities
  * within any container element. Based on Fevol's implementation.
  *
@@ -458,9 +481,13 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 		const extensions = super.buildLocalExtensions();
 
 		extensions.push(
-			tooltips({
-				parent: getMarkdownEditorTooltipParent(this.containerEl),
-			})
+			Prec.highest(
+				tooltips({
+					position: "absolute",
+					parent: getMarkdownEditorTooltipParent(this.containerEl),
+					tooltipSpace: getMarkdownEditorTooltipSpace,
+				})
+			)
 		);
 
 		// Add placeholder if specified
