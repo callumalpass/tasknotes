@@ -35,6 +35,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Added
 
 - (#2776) Added a colour property for Bases Calendar events built from note properties, plus a `data-file-path` attribute for CSS snippets. See [Property-based event colours](https://tasknotes.dev/views/calendar-views/#property-based-event-colours). Thanks to @Joost-Maker for the suggestion.
+- (#2778) Added an option to pause scheduled ICS exports on mobile while keeping **Export now** available. See [Automatic ICS export](https://tasknotes.dev/settings/integrations/#automatic-ics-export). Thanks to @kgadek for the suggestion.
 
 ## Fixed
 

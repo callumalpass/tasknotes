@@ -370,6 +370,19 @@ export function calendarDefinitions(ctx: SettingsContext): SettingDefinitionItem
 						onChange: () => new Notice(t(msg({ message: "Please reload Obsidian for the automatic export changes to take effect.", context: "settings.integrations.autoExport.notices.reloadRequired" }))),
 					}
 				),
+				ctx.field(
+					ics,
+					"disableAutoExportOnMobile",
+					"icsIntegration.disableAutoExportOnMobile",
+					t(msg({ message: "Disable automatic export on mobile", context: "settings.integrations.autoExport.disableOnMobile.name" })),
+					{
+						desc: t(msg({ message: "Skip scheduled ICS exports on Obsidian mobile. You can still use Export now.", context: "settings.integrations.autoExport.disableOnMobile.description" })),
+						onChange: () => {
+							plugin.autoExportService?.updateMobileSchedule();
+							ctx.rebuild();
+						},
+					}
+				),
 				field(
 					ics,
 					"autoExportPath",
