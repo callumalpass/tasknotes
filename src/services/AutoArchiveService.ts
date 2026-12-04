@@ -6,6 +6,15 @@ import { hasRecurringSeriesEnded } from "../core/recurrence";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Services/AutoArchiveService" });
 
+function queueEntryKey(item: PendingAutoArchive): string {
+	return JSON.stringify([
+		item.taskPath,
+		item.statusChangeTimestamp,
+		item.archiveAfterTimestamp,
+		item.statusValue,
+	]);
+}
+
 /**
  * Service for automatically archiving tasks based on status configuration.
  * Uses a persistent queue that survives plugin restarts.
@@ -114,25 +123,20 @@ export class AutoArchiveService {
 			statusValue: statusConfig.value,
 		};
 
-		// Remove any existing entry for this task first
-		await this.cancelAutoArchive(task.path);
-
-		// Add new entry to queue
-		const queue = await this.getQueue();
-		queue.push(pendingArchive);
-		await this.saveQueue(queue);
+		await this.updateQueue((queue) => [
+			...queue.filter((item) => item.taskPath !== task.path),
+			pendingArchive,
+		]);
 	}
 
 	/**
 	 * Cancel auto-archiving for a specific task
 	 */
 	async cancelAutoArchive(taskPath: string): Promise<void> {
-		const queue = await this.getQueue();
-		const filteredQueue = queue.filter((item) => item.taskPath !== taskPath);
-
-		if (filteredQueue.length !== queue.length) {
-			await this.saveQueue(filteredQueue);
-		}
+		await this.updateQueue((queue) => {
+			const filteredQueue = queue.filter((item) => item.taskPath !== taskPath);
+			return filteredQueue.length === queue.length ? undefined : filteredQueue;
+		});
 	}
 
 	/**
@@ -140,37 +144,17 @@ export class AutoArchiveService {
 	 */
 	private async processQueue(): Promise<void> {
 		const queue = await this.getQueue();
-		if (queue.length === 0) {
-			return;
-		}
-
 		const now = Date.now();
-		const toProcess: PendingAutoArchive[] = [];
-		const toKeep: PendingAutoArchive[] = [];
+		const due = queue.filter((item) => now >= item.archiveAfterTimestamp);
+		if (due.length === 0) return;
 
-		// Separate items that are due for processing
-		for (const item of queue) {
-			if (now >= item.archiveAfterTimestamp) {
-				toProcess.push(item);
-			} else {
-				toKeep.push(item);
-			}
-		}
-
-		if (toProcess.length === 0) {
-			return;
-		}
-
-		// Process due items
-		const remainingItems: PendingAutoArchive[] = [];
-
-		for (const item of toProcess) {
+		// Calendar cleanup can write plugin data too, so process outside the lock.
+		const results = new Map<string, PendingAutoArchive | null>();
+		for (const item of due) {
+			const retry = { ...item };
 			try {
-				const processed = await this.processItem(item);
-				if (!processed) {
-					// Keep item if it couldn't be processed
-					remainingItems.push(item);
-				}
+				const processed = await this.processItem(retry);
+				results.set(queueEntryKey(item), processed ? null : retry);
 			} catch (error) {
 				tasknotesLogger.error(`Error processing auto-archive for ${item.taskPath}:`, {
 					category: "persistence",
@@ -178,13 +162,22 @@ export class AutoArchiveService {
 					error: error,
 				});
 				// Keep item for retry on next cycle
-				remainingItems.push(item);
+				results.set(queueEntryKey(item), retry);
 			}
 		}
 
-		// Save updated queue (items not processed + items to keep)
-		const updatedQueue = [...remainingItems, ...toKeep];
-		await this.saveQueue(updatedQueue);
+		// Apply results only to entries that still match what was processed.
+		await this.updateQueue((currentQueue) => {
+			let matched = false;
+			const updatedQueue = currentQueue.flatMap((item) => {
+				const retry = results.get(queueEntryKey(item));
+				if (retry === undefined) return [item];
+
+				matched = true;
+				return retry ? [retry] : [];
+			});
+			return matched ? updatedQueue : undefined;
+		});
 	}
 
 	/**
@@ -294,12 +287,16 @@ export class AutoArchiveService {
 	}
 
 	/**
-	 * Save the auto-archive queue to plugin data
+	 * Apply a queue update to the latest plugin data while holding the write lock.
 	 */
-	private async saveQueue(queue: PendingAutoArchive[]): Promise<void> {
+	private async updateQueue(
+		update: (queue: PendingAutoArchive[]) => PendingAutoArchive[] | undefined
+	): Promise<void> {
 		await withPluginDataWriteLock(this.plugin, async () => {
 			const data = await this.plugin.loadPluginDataForSafeWrite("save-auto-archive-queue");
 			if (!data) return;
+			const queue = update((data.autoArchiveQueue as PendingAutoArchive[] | undefined) ?? []);
+			if (!queue) return;
 			data.autoArchiveQueue = queue;
 			await this.plugin.saveData(data);
 		});
@@ -309,7 +306,7 @@ export class AutoArchiveService {
 	 * Clear all pending auto-archives (for testing or emergency reset)
 	 */
 	async clearQueue(): Promise<void> {
-		await this.saveQueue([]);
+		await this.updateQueue(() => []);
 	}
 
 	/**

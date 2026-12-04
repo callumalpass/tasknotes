@@ -252,6 +252,7 @@ describe("Google Calendar archive reliability", () => {
 		};
 		const pluginData = { autoArchiveQueue: [archivedItem] };
 		plugin.loadData = jest.fn().mockResolvedValue(pluginData);
+		plugin.loadPluginDataForSafeWrite = plugin.loadData;
 		plugin.saveData = jest.fn().mockResolvedValue(undefined);
 		plugin.cacheManager.getTaskByPath = jest.fn();
 		plugin.taskService.toggleArchive = jest.fn();
@@ -294,6 +295,7 @@ describe("Google Calendar archive reliability", () => {
 		};
 		const pluginData = { autoArchiveQueue: [archivedItem] };
 		plugin.loadData = jest.fn().mockResolvedValue(pluginData);
+		plugin.loadPluginDataForSafeWrite = plugin.loadData;
 		plugin.saveData = jest.fn().mockResolvedValue(undefined);
 		plugin.cacheManager.getTaskByPath = jest.fn();
 		plugin.taskService.toggleArchive = jest.fn();
@@ -340,6 +342,7 @@ describe("Google Calendar archive reliability", () => {
 		};
 		const pluginData = { autoArchiveQueue: [initialItem] };
 		plugin.loadData = jest.fn().mockResolvedValue(pluginData);
+		plugin.loadPluginDataForSafeWrite = plugin.loadData;
 		plugin.saveData = jest.fn().mockResolvedValue(undefined);
 		plugin.cacheManager.getTaskByPath = jest.fn();
 		plugin.taskService.toggleArchive = jest.fn();
