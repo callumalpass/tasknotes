@@ -1,5 +1,4 @@
 import { getConfiguredVaultTimeZone, vaultDate } from "../utils/vaultTime";
-import { createElementInDocument } from "../utils/documentDom";
 import { format } from "date-fns";
 import {
 	formatDateForStorage,
@@ -43,22 +42,8 @@ export type BuildCalendarPropertyEventInput<TEntry> = {
 	startDateProperty: string;
 	endDateProperty?: string | null;
 	titleProperty?: string | null;
-	colorProperty?: string | null;
 	getPropertyValue: (entry: TEntry, propertyId: string) => unknown;
 };
-
-function parsePropertyEventColor(value: unknown): string | undefined {
-	if (typeof value !== "string") return;
-	const color = value.trim();
-	if (!color || /^(?:inherit|initial|revert(?:-layer)?|unset)$/i.test(color)) return;
-
-	// The calendar uses this value in a background shorthand. Reject CSS substitutions
-	// and the escapes or comments that could disguise them before parsing the color.
-	if (/[\\;{}]|\/\*|(?:\b(?:var|env|attr|if)|--[\w-]+)\(/i.test(color)) return;
-	const { style } = createElementInDocument(activeDocument, "span");
-	style.color = color;
-	return style.color ? color : undefined;
-}
 
 /**
  * Normalize date-like inputs to UTC-anchored strings for all-day values, or
@@ -136,7 +121,6 @@ export function buildCalendarPropertyEvent<TEntry>({
 	startDateProperty,
 	endDateProperty,
 	titleProperty,
-	colorProperty,
 	getPropertyValue,
 }: BuildCalendarPropertyEventInput<TEntry>): CalendarPropertyEvent | null {
 	if (!file) {
@@ -164,16 +148,14 @@ export function buildCalendarPropertyEvent<TEntry>({
 		}
 	}
 
-	const propertyColor = colorProperty ? parsePropertyEventColor(getPropertyValue(entry, colorProperty)) : undefined;
-	const color = propertyColor ?? "var(--color-accent)";
 	return {
 		id: `property-${file.path}`,
 		title: getPropertyEventTitle(entry, titleProperty, file, getPropertyValue),
 		start: startDateStr,
 		end: endDateStr,
 		allDay: startNormalized.isAllDay && (endDateStr ? isEndAllDay : true),
-		backgroundColor: color,
-		borderColor: color,
+		backgroundColor: "var(--color-accent)",
+		borderColor: "var(--color-accent)",
 		textColor: "var(--text-on-accent)",
 		editable: true,
 		extendedProps: {

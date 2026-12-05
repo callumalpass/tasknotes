@@ -2783,11 +2783,6 @@ msgctxt "modals.timeblockInfo.colorLabel"
 msgid "Color"
 msgstr "Color"
 
-#: src/i18n/messages.ts
-msgctxt "views.basesCalendar.settings.propertyBasedEvents.colorProperty"
-msgid "Color property (optional)"
-msgstr "Color property (optional)"
-
 #: src/settings/native/connections.ts
 #: src/settings/native/properties.ts
 msgctxt "settings.taskProperties.taskStatuses.fields.color"
@@ -10097,11 +10092,6 @@ msgstr "Select at least one event before enabling this webhook."
 msgctxt "views.basesCalendar.settings.propertyBasedEvents.endDatePropertyPlaceholder"
 msgid "Select property for end date/time"
 msgstr "Select property for end date/time"
-
-#: src/i18n/messages.ts
-msgctxt "views.basesCalendar.settings.propertyBasedEvents.colorPropertyPlaceholder"
-msgid "Select property for event color"
-msgstr "Select property for event color"
 
 #: src/i18n/messages.ts
 msgctxt "views.basesCalendar.settings.propertyBasedEvents.titlePropertyPlaceholder"
