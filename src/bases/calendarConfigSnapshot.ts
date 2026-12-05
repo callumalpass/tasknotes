@@ -48,7 +48,6 @@ const CALENDAR_CONFIG_SNAPSHOT_KEYS = [
 	"startDateProperty",
 	"endDateProperty",
 	"titleProperty",
-	"colorProperty",
 	// Date navigation
 	"initialDate",
 	"initialDateProperty",
