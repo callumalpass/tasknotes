@@ -101,8 +101,6 @@ export const messages = {
 "views.basesCalendar.settings.propertyBasedEvents.endDatePropertyPlaceholder": msg({ message: "Select property for end date/time", context: "views.basesCalendar.settings.propertyBasedEvents.endDatePropertyPlaceholder" }),
 "views.basesCalendar.settings.propertyBasedEvents.titleProperty": msg({ message: "Title property (optional)", context: "views.basesCalendar.settings.propertyBasedEvents.titleProperty" }),
 "views.basesCalendar.settings.propertyBasedEvents.titlePropertyPlaceholder": msg({ message: "Select property for event title", context: "views.basesCalendar.settings.propertyBasedEvents.titlePropertyPlaceholder" }),
-"views.basesCalendar.settings.propertyBasedEvents.colorProperty": msg({ message: "Color property (optional)", context: "views.basesCalendar.settings.propertyBasedEvents.colorProperty" }),
-"views.basesCalendar.settings.propertyBasedEvents.colorPropertyPlaceholder": msg({ message: "Select property for event color", context: "views.basesCalendar.settings.propertyBasedEvents.colorPropertyPlaceholder" }),
 "settings.modalFields.manager.fieldTypes.core": msg({ message: "Core", context: "settings.modalFields.manager.fieldTypes.core" }),
 "settings.modalFields.manager.fieldTypes.user": msg({ message: "User", context: "settings.modalFields.manager.fieldTypes.user" }),
 "settings.modalFields.manager.fieldTypes.dependency": msg({ message: "Dependency", context: "settings.modalFields.manager.fieldTypes.dependency" }),
