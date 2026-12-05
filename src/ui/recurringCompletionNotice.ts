@@ -10,6 +10,14 @@ import { shouldWarnAboutInterval } from "../utils/rruleConverter";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "RecurringCompletionNotice" });
 
+/**
+ * Checks whether a completed recurring task's next scheduled date exceeds one recurrence
+ * interval from today, which typically indicates an accidental double completion.
+ *
+ * @param task - The recurring task that was just updated
+ * @param completed - Whether the occurrence was marked completed
+ * @returns True if an interval warning should be displayed
+ */
 export function hasRecurringIntervalWarning(task: TaskInfo, completed: boolean): boolean {
 	if (
 		!completed ||
@@ -70,6 +78,8 @@ export function recurringCompletionMessage(
 						context: "notices.recurringCompletion.noNext",
 					})
 				);
+	//append a warning when the next scheduled date exceeds one recurrence interval 
+	//for exemple, accidental double completion
 	if (hasRecurringIntervalWarning(task, completed)) {
 		const warning = translate(
 			msg({
