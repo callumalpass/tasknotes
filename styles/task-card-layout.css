@@ -180,7 +180,7 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
 
 /* Stacked layout: status, title, badges, priority and menu on the first line; metadata below the title.
    Priority keeps one column beside the menu on every row, so priorities line up down the list.
-   --tn-task-lead is the first column; it collapses when a card shows neither status nor priority. */
+   --tn-task-lead is the first column; it collapses when a card hides its status indicator. */
 body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card:not(.task-card--layout-inline) .task-card__main-row {
     grid-template-columns: var(--tn-task-lead, var(--tn-board-control-size)) minmax(0, 1fr) auto auto var(--tn-board-control-size);
     grid-template-rows: auto minmax(var(--tn-task-line-control), auto);
@@ -335,12 +335,12 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
 /* Too narrow for status, title, priority and menu on one line: priority moves under the status,
    the title and metadata take the full width, and interactive badges get a line of their own. */
 @container tn-task-card (max-width: 240px) {
-    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card:not(.task-card--layout-inline) .task-card__priority-dot {
+    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card:not(.task-card--layout-inline, .task-card--no-lead) .task-card__priority-dot {
         grid-column: 1;
         grid-row: 2;
     }
 
-    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card:not(.task-card--layout-inline) .task-card__title-text {
+    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card:not(.task-card--layout-inline, .task-card--no-lead) .task-card__title-text {
         grid-column: 2 / 5;
     }
 
@@ -362,11 +362,11 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
         justify-self: start;
     }
 
-    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--metadata-empty:not(.task-card--layout-inline) > .task-card__main-row {
+    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--metadata-empty:not(.task-card--layout-inline, .task-card--no-lead) > .task-card__main-row {
         grid-template-rows: auto minmax(var(--tn-board-control-size), auto);
     }
 
-    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--metadata-empty:not(.task-card--layout-inline) > :where(.task-card__main-row) .task-card__priority-dot {
+    body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--metadata-empty:not(.task-card--layout-inline, .task-card--no-lead) > :where(.task-card__main-row) .task-card__priority-dot {
         grid-row: 2;
     }
 }
@@ -569,8 +569,19 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
     }
 }
 
-/* A view that shows neither status nor priority (a Kanban board grouped by status, for one)
-   drops the empty first column, so titles start at the edge. */
+/* Left-mode subtask chevrons sit inside Kanban cards only on cards that actually have subtasks,
+   keeping cards without subtasks free of an empty left gutter. Non-reorderable list cards preserve
+   their left gutter even in compact and mobile layouts. */
+body .tasknotes-plugin .kanban-view__card-wrapper > .task-card.task-card--chevron-left.task-card--has-chevron:not(.task-card--layout-inline) {
+    padding-left: calc(var(--tn-space-2) + var(--tn-control-sm) + var(--tn-space-half));
+}
+
+body :is(.tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--chevron-left:not(.task-card--layout-inline, .task-card--reorderable, .task-card--subtask) {
+    padding-left: calc(var(--tn-space-3) + var(--tn-space-5));
+}
+
+/* A view that hides card status icons (a Kanban board grouped by status with consolidated headers,
+   for one) drops the empty first column, so titles start at the edge. */
 body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--no-lead:not(.task-card--layout-inline) > .task-card__main-row {
     --tn-task-lead: 0px;
 }

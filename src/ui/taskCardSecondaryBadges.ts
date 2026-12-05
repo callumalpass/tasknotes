@@ -112,6 +112,7 @@ function syncBadgeInteractionLayout(card: HTMLElement): void {
 	badges?.classList.toggle("task-card__badges--interactive", interactive);
 	card.classList.toggle("task-card--has-interactive-badges", interactive);
 	card.classList.toggle("task-card--has-decorative-badges", Boolean(badges?.childElementCount) && !interactive);
+	card.classList.toggle("task-card--has-chevron", Boolean(badges?.querySelector(".task-card__chevron")));
 }
 
 function removeSecondaryBadges(card: HTMLElement): void {
