@@ -25,7 +25,6 @@ describe("calendarDataSignature", () => {
 			startDateProperty: "file.ctime",
 			endDateProperty: "file.mtime",
 			titleProperty: "title",
-			colorProperty: "note.event-color",
 		});
 
 		expect(propertyIds).toContain("planned");
@@ -35,7 +34,6 @@ describe("calendarDataSignature", () => {
 		expect(propertyIds).toContain("formula.Score");
 		expect(propertyIds).toContain("file.ctime");
 		expect(propertyIds).toContain("file.mtime");
-		expect(propertyIds).toContain("note.event-color");
 		expect(propertyIds.filter((propertyId) => propertyId === "tags")).toHaveLength(1);
 		expect(propertyIds).not.toContain("");
 	});

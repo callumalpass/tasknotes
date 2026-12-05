@@ -1536,11 +1536,14 @@ body .tasknotes-plugin .task-card.task-card--chevron-left:not(.task-card--layout
     min-height: 0;
 }
 
-/* The drag handle shares that gutter, so it drops below the chevron. */
+/* Reorderable list rows with left chevrons reserve room for both controls side by side so the
+   drag handle stays clear of the chevron even on compact and one-line rows. */
+body:not(.is-mobile) .tn-tasknotesTaskList .task-card--reorderable.task-card--chevron-left:not(.task-card--layout-inline) {
+    padding-left: calc(var(--tn-space-2) + var(--tn-space-5) + var(--tn-control-sm));
+}
+
 body:not(.is-mobile) .tn-tasknotesTaskList .task-card--reorderable.task-card--chevron-left:not(.task-card--layout-inline) > .task-card__main-row > .task-card__drag-handle {
-    top: auto;
-    bottom: 0;
-    transform: none;
+    left: calc(var(--tn-space-half) - var(--tn-space-2) - var(--tn-space-5) - var(--tn-control-sm));
 }
 
 body .tasknotes-plugin .task-card:not(.task-card--layout-inline) .task-card__context-menu {

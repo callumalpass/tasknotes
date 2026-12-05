@@ -153,7 +153,7 @@ Open a Calendar Base, then open its view settings from the Bases toolbar. These 
 - **Layout**: calendar mode, custom/list day count, height, week start, clock format, week numbers, weekends, today's highlight, and search.
 - **Time grid**: all-day area, day start/end, time between grid lines, time slot height, pinch to resize, initial scroll time, current-time marker, and hourly breakdown. Available for Week, Day, and Custom days.
 - **Day cells**: events shown before a “+ more” link, for Month, Year, and the all-day area of time-grid views. `0` chooses the automatic limit.
-- **Property-based events**: start, end, title, and colour properties. Hidden when property-based events are off.
+- **Property-based events**: start, end, and title properties. Hidden when property-based events are off.
 - **Advanced**: opening date (fixed or taken from a property), daily-note creation, completed/skipped recurring instances, today column width, drag/resize step, selection preview, overlapping events, minimum event height, simultaneous-event limit, and the row-limit override.
 - Connected calendars have their own visibility sections.
 
@@ -184,9 +184,15 @@ The **All-day slot** option is particularly useful when you have many all-day ta
 
 #### Property-based event colours
 
-Under **Property-based events**, choose a **Color property (optional)** (`colorProperty` in the `.base` file). Set that property on each event note to a literal CSS colour such as `"#3366ff"`, `rebeccapurple`, or `"rgb(51, 102, 255)"`. Quote hex values in frontmatter so YAML reads them as text. You can also select a Bases formula that returns a colour. Events with a missing or invalid colour use the theme accent.
+Property-based events use the theme accent colour. To colour them differently, use a [CSS snippet](https://help.obsidian.md/snippets). Each property-based event has a `data-file-path` attribute with its note's vault-relative path, so a snippet can match notes by folder or name. This snippet colours events from notes in the `Meetings` folder blue:
 
-CSS snippets can target property-based events by their vault-relative note path. For example, `.tnc-item[data-event-type="property-based"][data-file-path^="Meetings/"]` selects events from notes in the `Meetings` folder.
+```css
+.tnc-item[data-event-type="property-based"][data-file-path^="Meetings/"] {
+	--tnc-c: var(--color-blue) !important;
+}
+```
+
+`--tnc-c` sets the event's colour; the calendar uses it for the left border and a lighter tint of it for the fill, as it does for task events. `!important` is needed because the calendar sets the accent colour on each event directly. Theme colours such as `var(--color-blue)` follow light and dark mode.
 
 #### Multi-Day Task Spans
 

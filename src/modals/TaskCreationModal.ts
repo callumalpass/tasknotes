@@ -174,8 +174,7 @@ export class TaskCreationModal extends TaskModal {
 		);
 
 		try {
-			// Create NLP autocomplete extension for @, #, +, status triggers
-			// Returns array: [autocomplete, keymap]
+			// Create NLP autocomplete extension for @, #, +, and status triggers.
 			const nlpAutocomplete = createNLPAutocomplete(this.plugin);
 
 			// Create embeddable markdown editor with autocomplete
@@ -188,6 +187,8 @@ export class TaskCreationModal extends TaskModal {
 					})
 				),
 				cls: "nlp-editor",
+				// A workspace autocomplete override can conflict with our task completion sources.
+				includeWorkspaceExtensions: false,
 				extensions: [
 					...nlpAutocomplete,
 					// Links stay plain on the input line instead of drawing task cards (#2744).

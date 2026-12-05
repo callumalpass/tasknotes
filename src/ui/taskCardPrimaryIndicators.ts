@@ -58,9 +58,11 @@ export function shouldShowPriorityIndicator(
 }
 
 /**
- * When the view shows neither status nor priority, the card drops its first layout column so the
- * title starts at the edge. This follows the view's properties, not the task, so every card in a
- * view lines up.
+ * When the view hides the status indicator (for example, a Kanban board showing status icons in
+ * column headers only, or a view that omits status from its properties), the card drops its first
+ * layout column so the title starts at the edge. Priority sits on the trailing side above 240px
+ * and stays there when the lead column is dropped. This follows the view's properties, not the
+ * task, so every card in a view lines up.
  */
 export function syncTaskCardLeadColumn(
 	card: HTMLElement,
@@ -70,8 +72,7 @@ export function syncTaskCardLeadColumn(
 ): void {
 	card.classList.toggle(
 		"task-card--no-lead",
-		!shouldShowStatusIndicator(visibleProperties, plugin, hideStatusIndicator) &&
-			!shouldShowPriorityIndicator(visibleProperties, plugin)
+		!shouldShowStatusIndicator(visibleProperties, plugin, hideStatusIndicator)
 	);
 }
 
