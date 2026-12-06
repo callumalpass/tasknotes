@@ -27,6 +27,8 @@ export interface TaskCardRelationshipExpansionContext {
 	getRelationshipOptions?: (card: HTMLElement) => TaskCardRelationshipOptions;
 }
 
+export const BLOCKING_TASKS_SELECTOR = ":scope > .task-card__blocking";
+
 function getTaskCardExpansionLogger(plugin: TaskNotesPlugin) {
 	return createTaskNotesLogger({
 		tag: "TaskCard/Relationships",
@@ -71,7 +73,7 @@ export function removeRelationshipContainer(card: HTMLElement, selector: string)
 
 export function cleanupTaskCardExpansions(card: HTMLElement): void {
 	removeRelationshipContainer(card, ".task-card__subtasks");
-	removeRelationshipContainer(card, ".task-card__blocking");
+	removeRelationshipContainer(card, BLOCKING_TASKS_SELECTOR);
 	removeRelationshipContainer(card, ".task-card__blocked-by");
 }
 
@@ -247,13 +249,13 @@ export async function toggleBlockingTasksExpansion(
 	const logger = getTaskCardExpansionLogger(plugin);
 
 	if (!shouldExpand) {
-		removeRelationshipContainer(card, ".task-card__blocking");
+		removeRelationshipContainer(card, BLOCKING_TASKS_SELECTOR);
 		return;
 	}
 
 	const container = ensureRelationshipContainer(
 		card,
-		".task-card__blocking",
+		BLOCKING_TASKS_SELECTOR,
 		"task-card__blocking",
 		{ stopExtraPointerEvents: true }
 	);
