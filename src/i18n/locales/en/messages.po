@@ -4303,6 +4303,11 @@ msgid "Direction:"
 msgstr "Direction:"
 
 #: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.name"
+msgid "Disable automatic export on mobile"
+msgstr "Disable automatic export on mobile"
+
+#: src/settings/native/integrations.ts
 msgctxt "settings.integrations.mobileCalendar.disable.name"
 msgid "Disable calendar integrations on mobile"
 msgstr "Disable calendar integrations on mobile"
@@ -10755,6 +10760,11 @@ msgstr "Skip Google, Microsoft, and ICS calendar loading on Obsidian mobile. Des
 msgctxt "contextMenus.task.skipInstance"
 msgid "Skip instance"
 msgstr "Skip instance"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.description"
+msgid "Skip scheduled ICS exports on Obsidian mobile. Desktop exports and Export now are unchanged."
+msgstr "Skip scheduled ICS exports on Obsidian mobile. Desktop exports and Export now are unchanged."
 
 #: src/utils/propertyHelpers.ts
 msgctxt "settings.taskProperties.fieldMapping.fields.skippedInstances"
