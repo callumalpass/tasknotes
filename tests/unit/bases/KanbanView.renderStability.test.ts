@@ -134,6 +134,19 @@ describe("Kanban render stability", () => {
 		expect(internals.renderFlat).toHaveBeenCalledTimes(4);
 	});
 
+	it("renders again when only the description indicator setting changes", async () => {
+		const { view, internals } = setupBoard();
+		await view.render();
+		internals.getCardOptions.mockReturnValue({
+			propertyLabels: { status: "Status" },
+			showDescriptionIndicator: false,
+		});
+		await view.render();
+		expect(internals.renderFlat).toHaveBeenCalledTimes(2);
+		await view.render();
+		expect(internals.renderFlat).toHaveBeenCalledTimes(2);
+	});
+
 	it("refreshes an expanded related task that is outside the Bases results", async () => {
 		const { view, board, task, cachedTasks, internals } = setupBoard();
 		cachedTasks.set("tasks/child.md", {
