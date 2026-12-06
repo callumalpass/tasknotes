@@ -11997,7 +11997,7 @@ msgstr "HTTP API と MCP サーバーは、このコンピューターで Obsidi
 #: src/ui/recurringCompletionNotice.ts
 msgctxt "notices.recurringCompletion.intervalWarning"
 msgid "The next date is further away than the recurrence interval."
-msgstr ""
+msgstr "予定されている次の日付は、繰り返し間隔を超えています。"
 
 #: src/settings/native/properties.ts
 msgctxt "settings.native.theTagsPropertyIsReservedByObsidian"

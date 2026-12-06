@@ -11995,7 +11995,7 @@ msgstr "HTTP API 和 MCP 服务器仅在此电脑上的 Obsidian 打开时运行
 #: src/ui/recurringCompletionNotice.ts
 msgctxt "notices.recurringCompletion.intervalWarning"
 msgid "The next date is further away than the recurrence interval."
-msgstr ""
+msgstr "下一个日期超出了重复间隔。"
 
 #: src/settings/native/properties.ts
 msgctxt "settings.native.theTagsPropertyIsReservedByObsidian"

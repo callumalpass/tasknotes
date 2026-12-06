@@ -11997,7 +11997,7 @@ msgstr "HTTP API와 MCP 서버는 이 컴퓨터에서 Obsidian이 열려 있는 
 #: src/ui/recurringCompletionNotice.ts
 msgctxt "notices.recurringCompletion.intervalWarning"
 msgid "The next date is further away than the recurrence interval."
-msgstr ""
+msgstr "다음 날짜는 반복 간격보다 더 먼 날짜입니다."
 
 #: src/settings/native/properties.ts
 msgctxt "settings.native.theTagsPropertyIsReservedByObsidian"

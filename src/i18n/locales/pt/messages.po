@@ -11999,7 +11999,7 @@ msgstr "A API HTTP e o servidor MCP só funcionam enquanto o Obsidian está aber
 #: src/ui/recurringCompletionNotice.ts
 msgctxt "notices.recurringCompletion.intervalWarning"
 msgid "The next date is further away than the recurrence interval."
-msgstr ""
+msgstr "A próxima data está mais distante do que o intervalo de recorrência."
 
 #: src/settings/native/properties.ts
 msgctxt "settings.native.theTagsPropertyIsReservedByObsidian"
