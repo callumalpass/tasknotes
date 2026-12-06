@@ -118,6 +118,7 @@ describe("task card metadata line", () => {
 			plugin,
 			visibleProperties: ["file.name", "file.basename", "title", "file.tags"],
 			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
 		});
 
 		expect(elements).toHaveLength(1);

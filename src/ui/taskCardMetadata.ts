@@ -15,8 +15,11 @@ import {
 import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
 import { prepareInteractiveControl } from "./taskCardIndicators";
 import { openPopover } from "./kit/popover";
+import { BLOCKING_TASKS_SELECTOR } from "./taskCardRelationshipExpansion";
 import {
+	setTaskCardBlockingControlExpanded,
 	toggleTaskCardBlockedByExpansion,
+	toggleTaskCardBlockingExpansion,
 	type TaskCardSecondaryBadgeHandlers,
 	type TaskCardSecondaryBadgeOptions,
 } from "./taskCardSecondaryBadges";
@@ -281,6 +284,7 @@ export interface RenderTaskCardMetadataConfig {
 	visibleProperties?: string[];
 	propertyOptions?: TaskCardPropertyOptions & Pick<TaskCardSecondaryBadgeOptions, "showSecondaryBadges">;
 	onBlockedByToggle: () => void;
+	onBlockingToggle: () => void;
 }
 
 export interface RenderTaskCardMetadataLineConfig {
@@ -290,7 +294,7 @@ export interface RenderTaskCardMetadataLineConfig {
 	plugin: TaskNotesPlugin;
 	visibleProperties?: string[];
 	propertyOptions?: TaskCardPropertyOptions & Pick<TaskCardSecondaryBadgeOptions, "showSecondaryBadges">;
-	handlers: Pick<TaskCardSecondaryBadgeHandlers, "toggleBlockedByTasks">;
+	handlers: Pick<TaskCardSecondaryBadgeHandlers, "toggleBlockedByTasks" | "toggleBlockingTasks">;
 }
 
 function getPropertiesToShow(
@@ -357,7 +361,7 @@ function createBlockedMetadataPill(config: RenderTaskCardMetadataConfig): HTMLEl
 }
 
 function createBlockingMetadataPill(config: RenderTaskCardMetadataConfig): HTMLElement | null {
-	const { metadataLine, task, plugin } = config;
+	const { metadataLine, card, task, plugin, onBlockingToggle } = config;
 	if (!task.isBlocking) {
 		return null;
 	}
@@ -371,6 +375,17 @@ function createBlockingMetadataPill(config: RenderTaskCardMetadataConfig): HTMLE
 		cls: "task-card__metadata-pill task-card__metadata-pill--blocking",
 		text: pillText,
 	});
+	if (blockingCount > 0) {
+		prepareInteractiveControl(blockingPill);
+		setTaskCardBlockingControlExpanded(
+			blockingPill,
+			Boolean(card.querySelector(BLOCKING_TASKS_SELECTOR))
+		);
+		blockingPill.addEventListener("click", (event) => {
+			event.stopPropagation();
+			onBlockingToggle();
+		});
+	}
 	setTooltip(
 		blockingPill,
 		plugin.i18n.translate(
@@ -599,6 +614,7 @@ export function renderTaskCardMetadataLine(
 		plugin,
 		visibleProperties,
 		propertyOptions,
+		onBlockingToggle: () => void toggleTaskCardBlockingExpansion(card, task, handlers),
 		onBlockedByToggle: () =>
 			void toggleTaskCardBlockedByExpansion({
 				card,
