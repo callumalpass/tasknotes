@@ -2782,11 +2782,6 @@ msgctxt "modals.timeblockInfo.colorLabel"
 msgid "Color"
 msgstr "색상"
 
-#: src/i18n/messages.ts
-msgctxt "views.basesCalendar.settings.propertyBasedEvents.colorProperty"
-msgid "Color property (optional)"
-msgstr "색상 속성 (선택사항)"
-
 #: src/settings/native/connections.ts
 #: src/settings/native/properties.ts
 msgctxt "settings.taskProperties.taskStatuses.fields.color"
@@ -10101,11 +10096,6 @@ msgstr "웹훅을 활성화하기 전에 이벤트를 하나 이상 선택하세
 msgctxt "views.basesCalendar.settings.propertyBasedEvents.endDatePropertyPlaceholder"
 msgid "Select property for end date/time"
 msgstr "종료 날짜/시간 속성 선택"
-
-#: src/i18n/messages.ts
-msgctxt "views.basesCalendar.settings.propertyBasedEvents.colorPropertyPlaceholder"
-msgid "Select property for event color"
-msgstr "이벤트 색상에 사용할 속성 선택"
 
 #: src/i18n/messages.ts
 msgctxt "views.basesCalendar.settings.propertyBasedEvents.titlePropertyPlaceholder"

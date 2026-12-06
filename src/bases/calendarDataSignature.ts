@@ -121,7 +121,6 @@ export function buildCalendarDataSignaturePropertyIds(options: {
 	startDateProperty?: unknown;
 	endDateProperty?: unknown;
 	titleProperty?: unknown;
-	colorProperty?: unknown;
 }): string[] {
 	const propertyIds = new Set<string>();
 	const addPropertyId = (propertyId: unknown) => {
@@ -146,7 +145,6 @@ export function buildCalendarDataSignaturePropertyIds(options: {
 		addPropertyId(options.startDateProperty);
 		addPropertyId(options.endDateProperty);
 		addPropertyId(options.titleProperty);
-		addPropertyId(options.colorProperty);
 	}
 
 	return Array.from(propertyIds);

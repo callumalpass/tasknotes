@@ -59,8 +59,6 @@ describe("calendarPropertyEvents", () => {
 				start: "2026-05-18",
 				end: "2026-05-19",
 				allDay: true,
-				backgroundColor: "var(--color-accent)",
-				borderColor: "var(--color-accent)",
 				editable: true,
 				extendedProps: {
 					eventType: "property-based",
@@ -69,28 +67,6 @@ describe("calendarPropertyEvents", () => {
 					basesEntry: entry,
 				},
 			});
-		});
-
-		it.each([
-			[" #3366ff ", "#3366ff"],
-			["rebeccapurple", "rebeccapurple"],
-			["hsl(220, 80%, 55%)", "hsl(220, 80%, 55%)"],
-			["Work", "var(--color-accent)"],
-			["", "var(--color-accent)"],
-			[undefined, "var(--color-accent)"],
-			[["red"], "var(--color-accent)"],
-			["red; background: url(example.png)", "var(--color-accent)"],
-			["var(--image, red)", "var(--color-accent)"],
-		])("handles the configured colour %j", (value, expected) => {
-			const event = buildCalendarPropertyEvent({
-				entry: { start: "2026-05-18", color: value },
-				file,
-				startDateProperty: "start",
-				colorProperty: "color",
-				getPropertyValue: (entry, propertyId) => entry[propertyId as keyof typeof entry],
-			});
-
-			expect(event).toMatchObject({ backgroundColor: expected, borderColor: expected });
 		});
 
 		it("uses the file title fallback when the title property is missing", () => {
