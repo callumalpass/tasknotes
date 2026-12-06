@@ -16,6 +16,7 @@ Example:
 ```
 ## Fixed
 
+- (#2795) Fixed the Kanban Compact layout on desktop so cards use tighter padding, smaller text, and smaller status and priority controls. Thanks to @Oneiran for reporting.
 - (#768) Fixed calendar view appearing empty in week and day views due to invalid time configuration values
   - Added time validation in settings UI with proper error messages and debouncing
   - Prevents "Cannot read properties of null (reading 'years')" error from FullCalendar
