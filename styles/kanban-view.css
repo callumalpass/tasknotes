@@ -616,6 +616,7 @@ body.is-mobile .tasknotes-plugin .kanban-view__card-wrapper--selected > .task-ca
 .tasknotes-plugin .kanban-view__column-header:focus-within .kanban-view__add-task-button,
 .tasknotes-plugin .kanban-view__column-header-cell:focus-within .kanban-view__add-task-button,
 .tasknotes-plugin .kanban-view__column-header:focus-within .kanban-view__column-collapse-button,
+.tasknotes-plugin .kanban-view__column-header-cell:focus-within .kanban-view__column-collapse-button,
 .tasknotes-plugin .kanban-view__column--collapsed .kanban-view__column-collapse-button {
     opacity: 1;
 }
@@ -623,7 +624,8 @@ body.is-mobile .tasknotes-plugin .kanban-view__card-wrapper--selected > .task-ca
 @media (hover: hover) {
     .tasknotes-plugin .kanban-view__column-header:hover .kanban-view__add-task-button,
     .tasknotes-plugin .kanban-view__column-header-cell:hover .kanban-view__add-task-button,
-    .tasknotes-plugin .kanban-view__column-header:hover .kanban-view__column-collapse-button {
+    .tasknotes-plugin .kanban-view__column-header:hover .kanban-view__column-collapse-button,
+    .tasknotes-plugin .kanban-view__column-header-cell:hover .kanban-view__column-collapse-button {
         opacity: 1;
     }
 }
