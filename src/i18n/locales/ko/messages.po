@@ -1553,6 +1553,16 @@ msgctxt "keyboard key name"
 msgid "Alt"
 msgstr "Alt"
 
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Always new line"
+msgstr "항상 다음 줄"
+
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Always same line"
+msgstr "항상 같은 줄"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.anIcsFileInThisVault"
 msgid "An .ics file in this vault."
@@ -1783,6 +1793,11 @@ msgstr "인증 실패"
 msgctxt "OAuth callback description"
 msgid "Authorization was not completed. Return to Obsidian."
 msgstr "인증이 완료되지 않았습니다. Obsidian으로 돌아가세요."
+
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Auto"
+msgstr "자동"
 
 #: src/settings/native/integrations.ts
 msgctxt "settings.integrations.autoExport.notices.serviceUnavailable"
@@ -4285,6 +4300,11 @@ msgstr "세부정보"
 msgctxt "settings.defaults.reminders.fields.direction"
 msgid "Direction:"
 msgstr "방향:"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.name"
+msgid "Disable automatic export on mobile"
+msgstr "모바일에서 자동 내보내기 비활성화"
 
 #: src/settings/native/integrations.ts
 msgctxt "settings.integrations.mobileCalendar.disable.name"
@@ -9229,6 +9249,11 @@ msgctxt "settings.taskProperties.propertyCard.propertyKey"
 msgid "Property key:"
 msgstr "속성 키:"
 
+#: src/bases/registration.ts
+msgctxt "Task List view option"
+msgid "Property layout"
+msgstr "속성 배치"
+
 #: src/settings/TaskNotesSettingTab.ts
 msgctxt "settings.native.propertyMappingsStatusesPrioritiesAndCustomProperties"
 msgid "Property mappings, statuses, priorities, and custom properties."
@@ -10734,6 +10759,11 @@ msgstr "Obsidian Mobile에서 Google, Microsoft 및 ICS 캘린더 로드를 건�
 msgctxt "contextMenus.task.skipInstance"
 msgid "Skip instance"
 msgstr "회차 건너뛰기"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.description"
+msgid "Skip scheduled ICS exports on Obsidian mobile. Desktop exports and Export now are unchanged."
+msgstr "Obsidian Mobile에서 예약된 ICS 내보내기를 건너뜁니다. 데스크톱 내보내기와 '지금 내보내기'는 변경되지 않습니다."
 
 #: src/utils/propertyHelpers.ts
 msgctxt "settings.taskProperties.fieldMapping.fields.skippedInstances"

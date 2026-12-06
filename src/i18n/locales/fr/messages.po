@@ -1554,6 +1554,16 @@ msgctxt "keyboard key name"
 msgid "Alt"
 msgstr "Alt"
 
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Always new line"
+msgstr "Toujours sur une nouvelle ligne"
+
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Always same line"
+msgstr "Toujours sur la même ligne"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.anIcsFileInThisVault"
 msgid "An .ics file in this vault."
@@ -1784,6 +1794,11 @@ msgstr "Échec de l'autorisation"
 msgctxt "OAuth callback description"
 msgid "Authorization was not completed. Return to Obsidian."
 msgstr "L'autorisation n'a pas été menée à terme. Retournez dans Obsidian."
+
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Auto"
+msgstr "Automatique"
 
 #: src/settings/native/integrations.ts
 msgctxt "settings.integrations.autoExport.notices.serviceUnavailable"
@@ -4286,6 +4301,11 @@ msgstr "Détails"
 msgctxt "settings.defaults.reminders.fields.direction"
 msgid "Direction:"
 msgstr "Direction :"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.name"
+msgid "Disable automatic export on mobile"
+msgstr "Désactiver l''export automatique sur mobile"
 
 #: src/settings/native/integrations.ts
 msgctxt "settings.integrations.mobileCalendar.disable.name"
@@ -9230,6 +9250,11 @@ msgctxt "settings.taskProperties.propertyCard.propertyKey"
 msgid "Property key:"
 msgstr "Clé de propriété :"
 
+#: src/bases/registration.ts
+msgctxt "Task List view option"
+msgid "Property layout"
+msgstr "Disposition des propriétés"
+
 #: src/settings/TaskNotesSettingTab.ts
 msgctxt "settings.native.propertyMappingsStatusesPrioritiesAndCustomProperties"
 msgid "Property mappings, statuses, priorities, and custom properties."
@@ -10735,6 +10760,11 @@ msgstr "Ne pas charger les calendriers Google, Microsoft et ICS dans Obsidian Mo
 msgctxt "contextMenus.task.skipInstance"
 msgid "Skip instance"
 msgstr "Ignorer l''instance"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.description"
+msgid "Skip scheduled ICS exports on Obsidian mobile. Desktop exports and Export now are unchanged."
+msgstr "Ignorer les exports ICS planifiés dans Obsidian Mobile. Les exports sur ordinateur et « Exporter maintenant » restent inchangés."
 
 #: src/utils/propertyHelpers.ts
 msgctxt "settings.taskProperties.fieldMapping.fields.skippedInstances"

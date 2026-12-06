@@ -35,10 +35,14 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Added
 
 - (#2776) Property-based events in the Bases Calendar now have a `data-file-path` attribute with their note's path, so CSS snippets can colour them by folder or note. See [Property-based event colours](https://tasknotes.dev/views/calendar-views/#property-based-event-colours). Thanks to @Joost-Maker for the suggestion.
+- (#2729) Added a [Property layout](https://tasknotes.dev/views/task-list/#property-layout) option to the Task List view so properties can stay below or beside the title at any pane width. Thanks to @Glint-Eye for the suggestion.
+- (#2778) Added a **Disable automatic export on mobile** setting under Automatic ICS export, so a vault whose TaskNotes settings are shared between desktop and mobile can write the ICS file from desktop only. **Export now** still works on mobile. See [Integrations settings](https://tasknotes.dev/settings/integrations/#automatic-ics-export). Thanks to @kgadek for reporting and implementing.
 
 ## Fixed
 
 - (#2659) Fixed Create Task opening expanded and ignoring natural-language input when another plugin overrides editor autocomplete. Thanks to @wealthychef1 for reporting.
+- (#2782) Fixed tasks without a scheduled or due date keeping two empty date columns at the end of their row in a wide Task List that shows dates. The gap left the task's other properties, such as projects, so little room that they wrapped onto several lines; in the relationships section at the bottom of a task note, task titles were squeezed to a few letters per line. Empty date columns are now kept only on rows that show a date, so the dates still line up. Thanks to @minchinweb for reporting.
 - (#2785) Fixed Create Task modal NLP autocomplete menus (`+`, `@`, `*`) being positioned off-screen when another plugin (such as LanguageTool Integration) registers a global CodeMirror `tooltips({ tooltipSpace })` extension that constrains tooltips to the compact editor element. Thanks to @jadaCamp for reporting.
 - (#2771) Fixed left subtask chevron and Kanban status-column layout issues: in the Task List view, the left subtask chevron and reorder drag handle now sit side by side without overlapping; in Kanban, left chevrons stay inside cards that have subtasks; and with "Show status icon in column header only" enabled, Kanban cards no longer reserve an empty status column on the left when priority is visible. Thanks to @Arachnidai for reporting.
+- (#2345) Fixed overlapping auto-archive queue updates on one device dropping pending archives or undoing cancellations. Thanks to @johannes-kaindl for reporting.
 - (#2791) The Blocking pill now expands and collapses the inline list of dependent tasks in Task List and Kanban. Thanks to @Vigilans for reporting.

@@ -463,6 +463,9 @@ export class TaskListView extends BasesViewBase {
 				expandedRelationshipFilterModeValue
 			);
 			this.hideTopLevelSubtasks = get("hideTopLevelSubtasks") === true;
+			const propertyLayout = get("propertyLayout");
+			this.rootElement?.classList.toggle("tn-tasknotesTaskList--properties-new-line", propertyLayout === "new-line");
+			this.rootElement?.classList.toggle("tn-tasknotesTaskList--properties-same-line", propertyLayout === "same-line");
 			// Mark config as successfully loaded
 			this.configLoaded = true;
 		} catch (e) {
