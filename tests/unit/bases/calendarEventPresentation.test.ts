@@ -5,6 +5,17 @@ import type { CalendarEventProps } from "../../../src/bases/calendarEngine";
 import { TaskFactory } from "../../helpers/mock-factories";
 import type TaskNotesPlugin from "../../../src/main";
 
+it("exposes the source note path on property events in the Calendar list", () => {
+	const el = document.createElement("div");
+	const filePath = 'Meetings/Client "A".md';
+	const argument = {
+		el, variant: "list", view: { type: "list" },
+		item: { id: "meeting", title: "Meeting", start: "2026-11-25", data: { eventType: "property-based", filePath } },
+	} as ItemArg<CalendarEventProps>;
+	decorateCalendarEvent({ plugin: {} as TaskNotesPlugin, rootElement: null }, argument);
+	expect(el.getAttribute("data-file-path")).toBe(filePath);
+});
+
 describe("calendar task glyphs", () => {
 	const originalCSS = globalThis.CSS;
 	beforeAll(() => { globalThis.CSS = { escape: (value: string) => value } as typeof CSS; });

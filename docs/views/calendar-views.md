@@ -182,6 +182,18 @@ Multiple saved calendar views can store different option sets (for example plann
 
 The **All-day slot** option is particularly useful when you have many all-day tasks on a single date, as hiding it can resolve scrolling issues and make the hourly time slots more accessible. When disabled, all-day events will not be displayed in time grid views, but they will still appear in month view.
 
+#### Property-based event colours
+
+Property-based events use the theme accent colour. To colour them differently, use a [CSS snippet](https://help.obsidian.md/snippets). Each property-based event has a `data-file-path` attribute with its note's vault-relative path, so a snippet can match notes by folder or name. This snippet colours events from notes in the `Meetings` folder blue:
+
+```css
+.tnc-item[data-event-type="property-based"][data-file-path^="Meetings/"] {
+	--tnc-c: var(--color-blue) !important;
+}
+```
+
+`--tnc-c` sets the event's colour; the calendar uses it for the left border and a lighter tint of it for the fill, as it does for task events. `!important` is needed because the calendar sets the accent colour on each event directly. Theme colours such as `var(--color-blue)` follow light and dark mode.
+
 #### Multi-Day Task Spans
 
 The **Span tasks between scheduled and due dates** option provides a visual representation of task duration on the calendar. When enabled:

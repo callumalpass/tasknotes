@@ -7,6 +7,7 @@ import {
 	applyTaskCardStatusColors,
 	createPriorityIndicator,
 	createStatusIndicator,
+	syncTaskCardLeadColumn,
 	updatePriorityIndicator,
 	updateStatusIndicator,
 } from "../../../src/ui/taskCardPrimaryIndicators";
@@ -222,5 +223,22 @@ describe("taskCardPrimaryIndicators", () => {
 
 		expect(card.style.getPropertyValue("--current-status-color")).toBe("");
 		expect(card.style.getPropertyValue("--next-status-color")).toBe("#111111");
+	});
+
+	it("drops the lead column whenever status is hidden, even when priority is visible", () => {
+		const plugin = createPlugin();
+		const { card } = createCard();
+
+		syncTaskCardLeadColumn(card, ["status", "priority", "due"], plugin, false);
+		expect(card.classList.contains("task-card--no-lead")).toBe(false);
+
+		syncTaskCardLeadColumn(card, ["status", "priority", "due"], plugin, true);
+		expect(card.classList.contains("task-card--no-lead")).toBe(true);
+
+		syncTaskCardLeadColumn(card, ["priority", "due"], plugin, false);
+		expect(card.classList.contains("task-card--no-lead")).toBe(true);
+
+		syncTaskCardLeadColumn(card, ["status"], plugin, false);
+		expect(card.classList.contains("task-card--no-lead")).toBe(false);
 	});
 });

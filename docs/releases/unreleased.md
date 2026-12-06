@@ -32,12 +32,13 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 -->
 
+## Added
+
+- (#2776) Property-based events in the Bases Calendar now have a `data-file-path` attribute with their note's path, so CSS snippets can colour them by folder or note. See [Property-based event colours](https://tasknotes.dev/views/calendar-views/#property-based-event-colours). Thanks to @Joost-Maker for the suggestion.
+
 ## Fixed
 
-- (#2764) Fixed task link overlays collapsing their table column width to a narrow sliver inside Dataview and Markdown table cells. Inline task cards inside table cells now size to their natural width so titles stay readable. Thanks to @navesecurity for reporting.
-- (#2766) Fixed custom date property inputs in the Create and Edit task modals having their calendar icon overlap the date value. Thanks to @minchinweb for reporting.
-- (#2768) Fixed clicking a context on a task card opening a `tag:` search instead of searching the configured contexts frontmatter property (`[contexts:value]`, respecting custom field mappings and quoting values with spaces or special characters). Thanks to @Arachnidai for reporting.
-- (#2772) Fixed letter keyboard shortcuts in task context menus, Task List, Kanban, Calendar, Mini Calendar, selection, and undo stopping when using a non-Latin keyboard layout (such as Cyrillic). Letter shortcuts now fall back to the physical key code when `event.key` is non-ASCII while keeping Latin layouts (including Dvorak, AZERTY, and QWERTZ) unchanged. Thanks to @Arachnidai for reporting.
-- (#2774) Fixed API events from overlapping writes carrying the wrong mutation context. Overlapping writes now remove their own context entries by identity, dependent task update events explicitly carry the originating write's context instead of reading the shared context stack, and unattributed events carry no context. Thanks to @renatomen for reporting.
-- (#2700) Create or open task now shows a recurring task’s saved series status, including custom completed statuses and their colours. Thanks to @chmac for reporting.
-- (#2425) Fixed long Task List views embedded in a note rendering only their first rows until the list itself was scrolled. The visible rows now follow the note's own scrolling, including inside multi-column callouts.
+- (#2659) Fixed Create Task opening expanded and ignoring natural-language input when another plugin overrides editor autocomplete. Thanks to @wealthychef1 for reporting.
+- (#2785) Fixed Create Task modal NLP autocomplete menus (`+`, `@`, `*`) being positioned off-screen when another plugin (such as LanguageTool Integration) registers a global CodeMirror `tooltips({ tooltipSpace })` extension that constrains tooltips to the compact editor element. Thanks to @jadaCamp for reporting.
+- (#2771) Fixed left subtask chevron and Kanban status-column layout issues: in the Task List view, the left subtask chevron and reorder drag handle now sit side by side without overlapping; in Kanban, left chevrons stay inside cards that have subtasks; and with "Show status icon in column header only" enabled, Kanban cards no longer reserve an empty status column on the left when priority is visible. Thanks to @Arachnidai for reporting.
+- (#2425) Fixed long Task List views embedded in a note rendering only their first rows until the list itself was scrolled. The visible rows now follow the note's own scrolling, including inside multi-column callouts. Thanks to @asmbatati for the fix.

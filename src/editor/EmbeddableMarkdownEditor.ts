@@ -36,6 +36,7 @@ interface ScrollableMarkdownEditor {
 	set(value: string): void;
 	onUpdate(update: ViewUpdate, changed: boolean): void;
 	buildLocalExtensions(): Extension[];
+	getDynamicExtensions(): Extension[];
 	destroy(): void;
 	unload(): void;
 	registerEvent(ref: EventRef): void;
@@ -101,6 +102,10 @@ type WorkspaceWithActiveEditor = {
 	activeEditor: ActiveMarkdownEditorOwner | null;
 };
 
+type WorkspaceWithEditorExtensions = {
+	editorExtensions?: readonly Extension[];
+};
+
 type ActiveLeafContext = {
 	activeCM?: {
 		hasFocus?: boolean;
@@ -150,6 +155,9 @@ function getEditorBase(): Constructor<ScrollableMarkdownEditor> {
 			buildLocalExtensions(): Extension[] {
 				return [];
 			}
+			getDynamicExtensions(): Extension[] {
+				return [];
+			}
 			destroy(): void {}
 			unload(): void {}
 			registerEvent(_ref: EventRef): void {}
@@ -188,6 +196,8 @@ export interface MarkdownEditorProps {
 	onChange?: (value: string, update: ViewUpdate) => void;
 	/** Additional CodeMirror extensions (e.g., autocomplete) */
 	extensions?: Extension[];
+	/** Include extensions registered with the Obsidian workspace. */
+	includeWorkspaceExtensions?: boolean;
 	/** Automatically enter vim insert mode on first focus when vim keybindings are enabled */
 	enterVimInsertMode?: boolean;
 	/** File associated with this modal editor for plugins that read workspace.activeEditor */
@@ -210,12 +220,36 @@ const defaultProperties: ResolvedMarkdownEditorProps = {
 	onPaste: () => {},
 	onChange: () => {},
 	extensions: [],
+	includeWorkspaceExtensions: true,
 	enterVimInsertMode: false,
 	file: undefined,
 };
 
 export function getMarkdownEditorTooltipParent(container: HTMLElement): HTMLElement {
 	return container.ownerDocument?.body ?? activeDocument.body;
+}
+
+/**
+ * Use the full document viewport as the tooltip bounding space for embedded
+ * modal editors. Without an explicit `tooltipSpace` at highest precedence, any
+ * global editor extension that scopes `tooltipSpace` to `view.dom` (such as
+ * LanguageTool Integration) leaves a compact single-line modal input with less
+ * vertical room than `defaultLineHeight`, causing CodeMirror to position all
+ * autocomplete tooltips off-screen at `top: -10000px` (#2785).
+ */
+export function getMarkdownEditorTooltipSpace(view: EditorView): {
+	top: number;
+	left: number;
+	bottom: number;
+	right: number;
+} {
+	const docEl = view.dom.ownerDocument?.documentElement ?? activeDocument.documentElement;
+	return {
+		top: 0,
+		left: 0,
+		bottom: docEl.clientHeight,
+		right: docEl.clientWidth,
+	};
 }
 
 /**
@@ -450,6 +484,17 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 		}
 	}
 
+	getDynamicExtensions(): Extension[] {
+		const extensions = super.getDynamicExtensions();
+		if (this.options?.includeWorkspaceExtensions !== false) return extensions;
+
+		// Obsidian appends the registered extensions by reference. Keep the native
+		// Markdown configuration and filter only the workspace entries for this editor.
+		const workspace = this.app.workspace as WorkspaceWithEditorExtensions;
+		const registered = new Set(workspace.editorExtensions);
+		return extensions.filter((extension) => !registered.has(extension));
+	}
+
 	/**
 	 * Build CodeMirror extensions for the editor
 	 * This is where we add keyboard handlers and other editor features
@@ -458,9 +503,13 @@ export class EmbeddableMarkdownEditor extends getEditorBase() {
 		const extensions = super.buildLocalExtensions();
 
 		extensions.push(
-			tooltips({
-				parent: getMarkdownEditorTooltipParent(this.containerEl),
-			})
+			Prec.highest(
+				tooltips({
+					position: "absolute",
+					parent: getMarkdownEditorTooltipParent(this.containerEl),
+					tooltipSpace: getMarkdownEditorTooltipSpace,
+				})
+			)
 		);
 
 		// Add placeholder if specified
