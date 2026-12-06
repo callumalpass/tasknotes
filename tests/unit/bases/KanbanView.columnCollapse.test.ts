@@ -1,3 +1,4 @@
+import { Menu } from "obsidian";
 import { KanbanView } from "../../../src/bases/KanbanView";
 import { StatusManager } from "../../../src/services/StatusManager";
 import type { StatusConfig } from "../../../src/types";
@@ -172,6 +173,78 @@ describe("Kanban column collapse state", () => {
 		(view as any).pinnedColumns = ["done"];
 		const pinned = await (view as any).createColumn("done", [], [], "status");
 		expect(pinned.dataset.collapsed).toBe("false");
+	});
+
+	describe("column collapse menu", () => {
+		const menuMock = Menu as unknown as jest.Mock;
+		type MenuItem = { setTitle: jest.Mock; onClick: jest.Mock };
+
+		async function boardWithColumns(store: Record<string, unknown>, keys: string[]) {
+			const view = makeView(store);
+			const board = document.createElement("div");
+			(view as any).boardEl = board;
+			for (const key of keys) board.append(await createColumn(view, key));
+			return { view, board };
+		}
+
+		function openMenu(column: HTMLElement): MenuItem[] {
+			column
+				.querySelector(".kanban-view__column-collapse-button")!
+				.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+			const menu = menuMock.mock.results[menuMock.mock.results.length - 1].value;
+			expect(menu.showAtPosition).toHaveBeenCalled();
+			return menu.items;
+		}
+
+		function choose(items: MenuItem[], title: string): void {
+			const item = items.find((candidate) => candidate.setTitle?.mock.calls[0]?.[0] === title);
+			expect(item).toBeDefined();
+			item!.onClick.mock.calls[0][0]();
+		}
+
+		const collapsedKeys = (board: HTMLElement) =>
+			Array.from(board.querySelectorAll<HTMLElement>("[data-collapse-value]"))
+				.filter((column) => column.dataset.collapsed === "true")
+				.map((column) => column.dataset.collapseValue);
+
+		it("collapses every column and saves them in one write", async () => {
+			const store: Record<string, unknown> = {};
+			const { view, board } = await boardWithColumns(store, ["open", "doing", "done"]);
+			choose(openMenu(board.children[1] as HTMLElement), "Collapse all columns");
+
+			expect(collapsedKeys(board)).toEqual(["open", "doing", "done"]);
+			expect((view as any).config.set).toHaveBeenCalledTimes(1);
+			expect(JSON.parse(store.collapsedColumns as string)).toEqual({ status: ["open", "doing", "done"] });
+		});
+
+		it("expands every column, including empty ones that collapse by default", async () => {
+			const store: Record<string, unknown> = { collapsedColumns: JSON.stringify({ status: ["open"] }) };
+			const { view, board } = await boardWithColumns(store, ["open", "done"]);
+			const empty = await (view as any).createColumn("waiting", [], [], "status");
+			board.append(empty);
+			expect(collapsedKeys(board)).toEqual(["open", "waiting"]);
+
+			choose(openMenu(board.children[1] as HTMLElement), "Expand all columns");
+
+			expect(collapsedKeys(board)).toEqual([]);
+			expect(JSON.parse(store.collapsedColumns as string)).toEqual({});
+		});
+
+		it("collapses the other columns and keeps the chosen one open", async () => {
+			const store: Record<string, unknown> = { collapsedColumns: JSON.stringify({ status: ["doing"] }) };
+			const { board } = await boardWithColumns(store, ["open", "doing", "done"]);
+
+			choose(openMenu(board.children[1] as HTMLElement), "Collapse other columns");
+
+			expect(collapsedKeys(board)).toEqual(["open", "done"]);
+			expect(JSON.parse(store.collapsedColumns as string)).toEqual({ status: ["open", "done"] });
+		});
+
+		it("still toggles only its own column on a plain click", async () => {
+			const { board } = await boardWithColumns({}, ["open", "done"]);
+			board.querySelector<HTMLButtonElement>(".kanban-view__column-collapse-button")!.click();
+			expect(collapsedKeys(board)).toEqual(["open"]);
+		});
 	});
 
 	it("preserves the public rail width and freezes board sizing during a drag", async () => {
