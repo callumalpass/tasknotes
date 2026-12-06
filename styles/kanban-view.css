@@ -136,6 +136,7 @@
     align-items: center;
     padding: var(--tn-space-1) var(--tn-space-half);
     border-bottom: 0;
+    background: transparent;
 }
 
 .tasknotes-plugin .kanban-view__column--collapsed .kanban-view__drag-handle,
