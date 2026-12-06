@@ -1555,6 +1555,16 @@ msgctxt "keyboard key name"
 msgid "Alt"
 msgstr "Alt"
 
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Always new line"
+msgstr "Sempre em uma nova linha"
+
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Always same line"
+msgstr "Sempre na mesma linha"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.anIcsFileInThisVault"
 msgid "An .ics file in this vault."
@@ -1785,6 +1795,11 @@ msgstr "Falha na autorização"
 msgctxt "OAuth callback description"
 msgid "Authorization was not completed. Return to Obsidian."
 msgstr "A autorização não foi concluída. Volte ao Obsidian."
+
+#: src/bases/registration.ts
+msgctxt "Task List property layout"
+msgid "Auto"
+msgstr "Automático"
 
 #: src/settings/native/integrations.ts
 msgctxt "settings.integrations.autoExport.notices.serviceUnavailable"
@@ -9230,6 +9245,11 @@ msgstr "Chave da Propriedade:"
 msgctxt "settings.taskProperties.propertyCard.propertyKey"
 msgid "Property key:"
 msgstr "Chave da propriedade:"
+
+#: src/bases/registration.ts
+msgctxt "Task List view option"
+msgid "Property layout"
+msgstr "Disposição das propriedades"
 
 #: src/settings/TaskNotesSettingTab.ts
 msgctxt "settings.native.propertyMappingsStatusesPrioritiesAndCustomProperties"

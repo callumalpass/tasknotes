@@ -92,6 +92,17 @@ export async function registerBasesTaskList(plugin: TaskNotesPlugin): Promise<bo
 						},
 						{
 							type: "dropdown",
+							key: "propertyLayout",
+							displayName: uiText(msg({ message: "Property layout", context: "Task List view option" })),
+							default: "auto",
+							options: {
+								auto: uiText(msg({ message: "Auto", context: "Task List property layout" })),
+								"new-line": uiText(msg({ message: "Always new line", context: "Task List property layout" })),
+								"same-line": uiText(msg({ message: "Always same line", context: "Task List property layout" })),
+							},
+						},
+						{
+							type: "dropdown",
 							key: "defaultCollapsedState",
 							displayName: uiText(msg({ message: "Default collapsed state", context: "bases/registration: registerBasesTaskList.attemptRegistration.options displayName" })),
 							default: "Expanded",

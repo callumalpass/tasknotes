@@ -456,6 +456,18 @@ body.tn-drag-active .tasknotes-plugin .task-card:is(:focus-visible, .tn-task-foc
 
 .tn-tasknotesTaskList {
     container: tn-task-list / inline-size;
+    --tn-task-list-property-layout: new-line;
+}
+
+/* Auto keeps touch and mobile rows stacked, even in wide panes. */
+@media (hover: hover) and (pointer: fine) {
+    body:not(.is-mobile) .tn-tasknotesTaskList:not(.tn-tasknotesTaskList--properties-new-line, .tn-tasknotesTaskList--properties-same-line) {
+        --tn-task-list-property-layout: auto;
+    }
+}
+
+.tn-tasknotesTaskList--properties-same-line {
+    --tn-task-list-property-layout: same-line;
 }
 
 .tn-tasknotesTaskList .virtual-scroller__content > .task-card + .task-group {

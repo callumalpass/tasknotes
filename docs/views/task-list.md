@@ -77,6 +77,14 @@ filters:
 ```
 Start with one or two simple filters, verify results, then layer complexity. Incremental edits are much easier to debug than large one-shot query rewrites.
 
+### Property layout
+
+Open the Bases view menu and select the settings icon next to the active Task List view to find **Property layout**. You can also set `propertyLayout` in the view's YAML.
+
+- **Auto** (`auto`, default) puts properties beside the title in panes at least 640px wide when using a mouse or trackpad on desktop. In narrower panes and on touch devices, properties appear below the title.
+- **Always new line** (`new-line`) puts properties below the title at any pane width.
+- **Always same line** (`same-line`) puts properties beside the title at any pane width.
+
 ### Property Mapping
 
 TaskNotes properties are accessed in Bases YAML using these paths:
