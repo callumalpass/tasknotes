@@ -14,6 +14,8 @@
     --tn-type-md: calc(var(--tn-type-base) * 0.875);
     --tn-type-lg: calc(var(--tn-type-base) * 1.125);
     --tn-type-xl: calc(var(--tn-type-base) * 1.5);
+    /* Compact Kanban metadata stays one step below standard card metadata. */
+    --tn-kanban-compact-metadata-size: calc(var(--tn-type-base) * 0.6875);
     /* Interface chrome (menus, pickers, toasts, buttons, key hints, board and group headers)
        follows Obsidian's UI sizes rather than the reading size, as Obsidian's own chrome does. */
     --tn-ui-type-xs: var(--font-ui-smaller, 12px);
