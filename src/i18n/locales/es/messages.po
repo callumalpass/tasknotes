@@ -11995,6 +11995,11 @@ msgctxt "settings.integrations.httpApi.mdbaseMcp.description"
 msgid "The HTTP API and MCP server run only while Obsidian is open on this computer. To use your tasks from Claude and other AI apps at any time, sync this vault with mdbase Connect and add the mdbase MCP server."
 msgstr "La API HTTP y el servidor MCP solo funcionan mientras Obsidian está abierto en este ordenador. Para usar tus tareas desde Claude y otras apps de IA en cualquier momento, sincroniza esta bóveda con mdbase Connect y añade el servidor MCP de mdbase."
 
+#: src/ui/recurringCompletionNotice.ts
+msgctxt "notices.recurringCompletion.intervalWarning"
+msgid "The next date is further away than the recurrence interval."
+msgstr "La próxima fecha está más lejos que el intervalo de recurrencia."
+
 #: src/settings/native/properties.ts
 msgctxt "settings.native.theTagsPropertyIsReservedByObsidian"
 msgid "The tags property is reserved by Obsidian."
