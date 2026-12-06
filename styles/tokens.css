@@ -8,7 +8,8 @@
     --tn-task-date-width: 21ch;
     --tn-type-timer: clamp(var(--tn-type-xl), calc(var(--tn-type-base) * 4 * var(--pomodoro-scale, 1)), calc(var(--tn-type-base) * 4));
     --tn-type-base: var(--font-text-size, 16px);
-    --tn-type-2xs: max(var(--font-ui-smaller, 12px), calc(var(--tn-type-base) * 0.6875));
+    --tn-type-2xs-scaled: calc(var(--tn-type-base) * 0.6875);
+    --tn-type-2xs: max(var(--font-ui-smaller, 12px), var(--tn-type-2xs-scaled));
     --tn-type-xs: calc(var(--tn-type-base) * 0.75);
     --tn-type-sm: calc(var(--tn-type-base) * 0.8125);
     --tn-type-md: calc(var(--tn-type-base) * 0.875);
