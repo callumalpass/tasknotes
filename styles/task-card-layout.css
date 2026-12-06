@@ -654,8 +654,7 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
     }
 
     body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact .task-card__metadata {
-        /* Use the 2xs scale without the UI font floor, which equals the default metadata size. */
-        font-size: var(--tn-type-2xs-scaled);
+        font-size: var(--tn-kanban-compact-metadata-size);
     }
 
     body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact > .task-card__main-row > .task-card__status-dot {

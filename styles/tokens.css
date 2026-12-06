@@ -8,13 +8,14 @@
     --tn-task-date-width: 21ch;
     --tn-type-timer: clamp(var(--tn-type-xl), calc(var(--tn-type-base) * 4 * var(--pomodoro-scale, 1)), calc(var(--tn-type-base) * 4));
     --tn-type-base: var(--font-text-size, 16px);
-    --tn-type-2xs-scaled: calc(var(--tn-type-base) * 0.6875);
-    --tn-type-2xs: max(var(--font-ui-smaller, 12px), var(--tn-type-2xs-scaled));
+    --tn-type-2xs: max(var(--font-ui-smaller, 12px), calc(var(--tn-type-base) * 0.6875));
     --tn-type-xs: calc(var(--tn-type-base) * 0.75);
     --tn-type-sm: calc(var(--tn-type-base) * 0.8125);
     --tn-type-md: calc(var(--tn-type-base) * 0.875);
     --tn-type-lg: calc(var(--tn-type-base) * 1.125);
     --tn-type-xl: calc(var(--tn-type-base) * 1.5);
+    /* Compact Kanban metadata stays one step below standard card metadata. */
+    --tn-kanban-compact-metadata-size: calc(var(--tn-type-base) * 0.6875);
     /* Interface chrome (menus, pickers, toasts, buttons, key hints, board and group headers)
        follows Obsidian's UI sizes rather than the reading size, as Obsidian's own chrome does. */
     --tn-ui-type-xs: var(--font-ui-smaller, 12px);
