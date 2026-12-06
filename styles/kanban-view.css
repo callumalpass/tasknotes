@@ -24,8 +24,11 @@
     overflow: hidden;
 }
 
-.tasknotes-plugin :is(.kanban-view__cards, .kanban-view__tasks-container) {
+.tasknotes-plugin .kanban-view__board--task-dragging [data-kanban-drag-scrollbar] {
     scrollbar-gutter: stable;
+}
+
+.tasknotes-plugin :is(.kanban-view__cards, .kanban-view__tasks-container) {
     scrollbar-color: var(--scrollbar-thumb-bg) transparent;
 }
 

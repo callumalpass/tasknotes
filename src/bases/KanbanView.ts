@@ -3161,12 +3161,24 @@ export class KanbanView extends BasesViewBase {
 		this.touchDragSources.add(element);
 	}
 
+	private setTaskDragActive(active: boolean): void {
+		const board = this.boardEl;
+		if (!board) return;
+
+		// Preserve the occupied gutter when drag styles hide the native scrollbar.
+		const containers = board.querySelectorAll<HTMLElement>(".kanban-view__cards, .kanban-view__tasks-container");
+		for (const container of containers) {
+			container.toggleAttribute("data-kanban-drag-scrollbar", active && container.offsetWidth > container.clientWidth);
+		}
+		board.classList.toggle("kanban-view__board--task-dragging", active);
+	}
+
 	private clearTouchDragState(): void {
 		this.cancelNativeDragOver();
 		const restoreScroll = !this.taskDropAccepted ? this.restoreDragScroll : null;
 		this.restoreDragScroll = null;
 		for (const scroller of this.columnScrollers.values()) scroller.setPinnedItemKeys([]);
-		this.boardEl?.classList.remove("kanban-view__board--task-dragging");
+		this.setTaskDragActive(false);
 		for (const element of this.touchDragSources) {
 			element.classList.remove(
 				"kanban-view__touch-drag-source",
@@ -3447,7 +3459,7 @@ export class KanbanView extends BasesViewBase {
 				}
 			}
 			dragImageSource.classList.add("kanban-view__card--dragging");
-			board?.classList.add("kanban-view__board--task-dragging");
+			this.setTaskDragActive(true);
 			for (const scroller of this.columnScrollers.values()) scroller.setPinnedItemKeys(this.draggedTaskPaths);
 
 			// Capture the source column and swimlane for list property handling (single drag fallback)
@@ -3469,7 +3481,7 @@ export class KanbanView extends BasesViewBase {
 			e.stopPropagation();
 			this.cancelNativeDragOver();
 			for (const scroller of this.columnScrollers.values()) scroller.setPinnedItemKeys([]);
-			this.boardEl?.classList.remove("kanban-view__board--task-dragging");
+			this.setTaskDragActive(false);
 			this.debugLog("DRAGEND-FIRED", {
 				draggedTask: task.path.split("/").pop(),
 				draggedTaskPath: this.draggedTaskPath?.split("/").pop() || "(already null)",
@@ -3722,7 +3734,7 @@ export class KanbanView extends BasesViewBase {
 		this.restoreDragScroll = captureTaskViewScroll(this.rootElement ?? this.containerEl);
 		this.touchDragActive = true;
 		this.touchDragType = "task";
-		this.boardEl?.classList.add("kanban-view__board--task-dragging");
+		this.setTaskDragActive(true);
 		// Use containerEl.ownerDocument to support pop-out windows
 		this.containerEl.ownerDocument.addEventListener(
 			"contextmenu",
