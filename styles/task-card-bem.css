@@ -214,6 +214,23 @@ body .tasknotes-plugin .task-card .task-card__metadata.task-card__metadata--wrap
     white-space: nowrap;
 }
 
+/* Let the values move below the dates when they need more than the remaining space. */
+body .tasknotes-plugin .kanban-view__card-wrapper .task-card .task-card__metadata--wrap > .task-card__metadata-values {
+    flex-basis: auto;
+}
+
+.tasknotes-plugin .kanban-view__card-wrapper .task-card__metadata--wrap .task-card__progress {
+    min-width: 0;
+}
+
+.tasknotes-plugin .kanban-view__card-wrapper .task-card__metadata--wrap .task-card__progress-bar {
+    flex-shrink: 1;
+}
+
+.tasknotes-plugin .kanban-view__card-wrapper .task-card__metadata--wrap .task-card__progress-label {
+    white-space: nowrap;
+}
+
 .tasknotes-plugin .kanban-view__card-wrapper .task-card__metadata > .task-card__date-slot {
     overflow: visible;
     flex: none;
