@@ -4287,6 +4287,11 @@ msgid "Direction:"
 msgstr "방향:"
 
 #: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.name"
+msgid "Disable automatic export on mobile"
+msgstr "모바일에서 자동 내보내기 비활성화"
+
+#: src/settings/native/integrations.ts
 msgctxt "settings.integrations.mobileCalendar.disable.name"
 msgid "Disable calendar integrations on mobile"
 msgstr "모바일에서 캘린더 연동 비활성화"
@@ -10734,6 +10739,11 @@ msgstr "Obsidian Mobile에서 Google, Microsoft 및 ICS 캘린더 로드를 건�
 msgctxt "contextMenus.task.skipInstance"
 msgid "Skip instance"
 msgstr "회차 건너뛰기"
+
+#: src/settings/native/integrations.ts
+msgctxt "settings.integrations.autoExport.disableOnMobile.description"
+msgid "Skip scheduled ICS exports on Obsidian mobile. Desktop exports and Export now are unchanged."
+msgstr "Obsidian Mobile에서 예약된 ICS 내보내기를 건너뜁니다. 데스크톱 내보내기와 '지금 내보내기'는 변경되지 않습니다."
 
 #: src/utils/propertyHelpers.ts
 msgctxt "settings.taskProperties.fieldMapping.fields.skippedInstances"
