@@ -4737,6 +4737,7 @@ export class KanbanView extends BasesViewBase {
 
 		return this.buildTaskCardOptions({
 			layout: this.cardLayout,
+			showDescriptionIndicator: readBasesViewConfigValue(this.config, "showDescriptionIndicator") !== false,
 			targetDate,
 			usePendingOccurrenceIdentity: true,
 			onSelectionClick: (event, path) => this.handleSelectionClick(event, path),
