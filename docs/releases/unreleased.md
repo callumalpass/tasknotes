@@ -49,3 +49,4 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2345) Fixed overlapping auto-archive queue updates on one device dropping pending archives or undoing cancellations. Thanks to @johannes-kaindl for reporting.
 - (#2791) The Blocking pill now expands and collapses the inline list of dependent tasks in Task List and Kanban. Thanks to @Vigilans for reporting.
 - (#2797) Fixed cramped Kanban card properties and checklist counts by letting metadata wrap across the available width, including on expanded subtasks. Thanks to @Oneiran for reporting.
+- (#2802) Fixed submenus inside nested task menus, such as **Organization › Dependencies**, so hovering a sibling item opens its own list instead of leaving the first one open. Thanks to @renatomen for implementing.
