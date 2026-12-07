@@ -6,8 +6,7 @@ import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import { createElementInDocument } from "../utils/documentDom";
 import {
 	filterExpandedRelationshipTasks,
-	getActiveBlockedByTaskPaths,
-	getBlockedByTaskPaths,
+	resolveBlockedConstraint,
 	sortExpandedRelationshipTasks,
 	type TaskCardRelationshipOptions,
 } from "./taskCardRelationships";
@@ -333,10 +332,7 @@ export async function toggleBlockedByTasksExpansion(
 	});
 
 	try {
-		const activeBlockerPaths = getActiveBlockedByTaskPaths(task, plugin);
-		const blockerPaths = activeBlockerPaths.length
-			? activeBlockerPaths
-			: getBlockedByTaskPaths(task, plugin.app);
+		const blockerPaths = resolveBlockedConstraint(task, plugin).paths;
 		const blockerInfos = await Promise.all(
 			blockerPaths.map((path) => plugin.cacheManager.getTaskInfo(path))
 		);
