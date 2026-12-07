@@ -58,7 +58,7 @@ describe("resolveBlockedConstraint", () => {
 				app: resolvingApp,
 				dependencyCache: predecessors(["Tasks/pred.md"], []),
 			})
-		).toEqual({ state: "start", count: 1 });
+		).toEqual({ state: "start", count: 1, paths: ["Tasks/pred.md"] });
 	});
 
 	it("reports a finish-to-finish edge to an unfinished predecessor as finish-blocked", () => {
@@ -74,10 +74,10 @@ describe("resolveBlockedConstraint", () => {
 				app: resolvingApp,
 				dependencyCache: predecessors([], ["Tasks/pred.md"]),
 			})
-		).toEqual({ state: "finish", count: 1 });
+		).toEqual({ state: "finish", count: 1, paths: ["Tasks/pred.md"] });
 	});
 
-	it("reports a task blocked at both endpoints as start-blocked", () => {
+	it("reports a task blocked at both endpoints as start-blocked, listing only its start blockers", () => {
 		const task = createTask({
 			blockedBy: [edge("Tasks/a.md", "STARTTOSTART"), edge("Tasks/b.md", "FINISHTOFINISH")],
 			startBlocked: true,
@@ -90,7 +90,7 @@ describe("resolveBlockedConstraint", () => {
 				app: resolvingApp,
 				dependencyCache: predecessors(["Tasks/a.md"], ["Tasks/b.md"]),
 			})
-		).toEqual({ state: "start", count: 1 });
+		).toEqual({ state: "start", count: 1, paths: ["Tasks/a.md"] });
 	});
 
 	it("reports released dependencies as released while still counting them", () => {
@@ -109,10 +109,11 @@ describe("resolveBlockedConstraint", () => {
 		).toEqual({
 			state: "released",
 			count: 1,
+			paths: ["Tasks/pred.md"],
 		});
 	});
 
-	it("holds a dependency whose link does not resolve as start-blocked", () => {
+	it("shows a dependency whose link does not resolve as released, as the dependency graph does", () => {
 		const task = createTask({
 			blockedBy: [edge("[[Missing]]", "STARTTOSTART")],
 			startBlocked: false,
@@ -126,8 +127,9 @@ describe("resolveBlockedConstraint", () => {
 				dependencyCache: predecessors([], []),
 			})
 		).toEqual({
-			state: "start",
+			state: "released",
 			count: 1,
+			paths: ["Missing"],
 		});
 	});
 
@@ -144,7 +146,7 @@ describe("resolveBlockedConstraint", () => {
 				app: resolvingApp,
 				dependencyCache: predecessors(["Tasks/a.md"], []),
 			})
-		).toEqual({ state: "start", count: 1 });
+		).toEqual({ state: "start", count: 1, paths: ["Tasks/a.md"] });
 	});
 
 	it("reports no state for a task without dependencies", () => {
@@ -156,6 +158,7 @@ describe("resolveBlockedConstraint", () => {
 		).toEqual({
 			state: "none",
 			count: 0,
+			paths: [],
 		});
 	});
 
@@ -170,6 +173,7 @@ describe("resolveBlockedConstraint", () => {
 		expect(resolveBlockedConstraint(task, { app: resolvingApp })).toEqual({
 			state: "start",
 			count: 1,
+			paths: ["Tasks/pred.md"],
 		});
 	});
 });
