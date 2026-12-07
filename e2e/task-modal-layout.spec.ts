@@ -83,6 +83,21 @@ test('labels sit above their fields, and multi-value fields take a full row', as
   await closeModal();
 });
 
+test('list sections put their add buttons on the same line as their title', async () => {
+  await openEdit();
+  for (const title of ['Projects', 'Subtasks', 'Blocked by', 'Blocking', 'Attachments']) {
+    const header = modal().locator('.tn-task-modal__list-header').filter({ has: page.getByText(title, { exact: true }) });
+    const label = (await header.locator('.setting-item-name').boundingBox())!;
+    const buttons = await header.getByRole('button').all();
+    expect(buttons, title).toHaveLength(title === 'Attachments' ? 2 : 1);
+    for (const button of buttons) {
+      const box = (await button.boundingBox())!;
+      expect(Math.abs(box.y + box.height / 2 - (label.y + label.height / 2)), title).toBeLessThanOrEqual(2);
+    }
+  }
+  await closeModal();
+});
+
 test('contexts added and removed as pills are saved to the task', async () => {
   await openEdit(pillsPath);
   const chips = field('contexts').locator('.tn-list-chips__label');

@@ -19,7 +19,7 @@ TaskNotes also supports **Natural Language Creation**, which allows you to creat
 
 In most workflows, users combine both approaches: fast capture with natural language, then occasional structured edits in the modal when more precision is needed.
 
-In the modal, each field's label sits above it. Fields that hold one value share a row, while fields that can hold several, such as contexts, tags, projects, dependencies and list-type user fields, take a full row so they can grow without unbalancing their neighbours. Contexts, tags and list-type user fields show each value as a pill: type a value and press Enter or a comma, or pick a suggestion, to add one, and use a pill's remove button or Backspace in the empty field to take one out. On a wide window the note body opens in a **Details** pane beside the fields. Use the button at the top of the pane to fold it to a narrow rail and back, and drag the divider (or focus it and use the arrow keys) to change its width; double-click the divider to return to the default width. On a narrow window the details sit above the fields and fold with the chevron beside their label. The pane remembers whether it is folded and how wide it is on each device.
+In the modal, each field's label sits above it. Fields that hold one value share a row, while fields that can hold several, such as contexts, tags, projects, dependencies and list-type user fields, take a full row so they can grow without unbalancing their neighbours. Contexts, tags and list-type user fields show each value as a pill: type a value and press Enter or a comma, or pick a suggestion, to add one, and use a pill's remove button or Backspace in the empty field to take one out. Projects, subtasks, dependencies and attachments are lists you add to, so each sits in its own box, with its **Add** buttons on the list's title line. On a wide window the note body opens in a **Details** pane beside the fields. Use the button at the top of the pane to fold it to a narrow rail and back, and drag the divider (or focus it and use the arrow keys) to change its width; double-click the divider to return to the default width. On a narrow window the details sit above the fields and fold with the chevron beside their label. The pane remembers whether it is folded and how wide it is on each device.
 
 ### Natural Language Selector Rules
 
@@ -210,10 +210,10 @@ Each name links to its file. A link to a file that no longer exists keeps its pa
 
 ### Managing attachments in the task modals
 
-The **Attachments** field in the task creation and edit modals shows the task's attachments in order. From there you can:
+The **Attachments** field in the task creation and edit modals shows the task's attachments in order. Its buttons sit beside the field's title. From there you can:
 
-- **Add from vault** to pick an existing file with fuzzy search. The picker only selects files; it does not create new ones.
-- **Import file** to choose a file from your device, or drag files onto the field. Imported files are copied into the vault only when you save the task, into the folder set by Obsidian's **Default location for new attachments** setting (relative to the task note). If you cancel or discard the modal, nothing is written.
+- **From vault** to pick an existing file with fuzzy search. The picker only selects files; it does not create new ones.
+- **Import** to choose a file from your device, or drag files onto the field. Imported files are copied into the vault only when you save the task, into the folder set by Obsidian's **Default location for new attachments** setting (relative to the task note). If you cancel or discard the modal, nothing is written.
 - Select a file name to open it in a new tab.
 - Use the arrow buttons to change the order.
 - Use the remove button to unlink a file from the task. Removing an attachment never deletes the file from the vault; delete it from Obsidian's file explorer if you no longer need it.

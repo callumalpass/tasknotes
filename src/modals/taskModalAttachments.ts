@@ -2,6 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { attachmentPathFromReference, canonicalAttachmentReference } from "@tasknotes/model";
 import { Setting, setIcon, setTooltip } from "obsidian";
+import { styleTaskModalListAction } from "./taskModalOrganizationFields";
 
 /**
  * One row in the task modal attachment list.
@@ -203,7 +204,9 @@ export class TaskModalAttachmentsField {
 	constructor(options: TaskModalAttachmentsFieldOptions) {
 		this.options = options;
 		const t = options.translate;
-		this.fieldEl = options.container.createDiv({ cls: "task-attachments-field" });
+		this.fieldEl = options.container.createDiv({
+			cls: ["task-attachments-field", "tn-task-modal__list-section"],
+		});
 
 		this.fileInput = this.fieldEl.createEl("input", {
 			cls: "task-attachments-file-input",
@@ -214,15 +217,15 @@ export class TaskModalAttachmentsField {
 			this.fileInput.value = "";
 		});
 
-		new Setting(this.fieldEl)
-			.setName(options.label)
+		const setting = new Setting(this.fieldEl).setName(options.label);
+		setting
 			.addButton((button) => {
 				button
 					.setButtonText(
 						t(
 							msg({
-								message: "Add from vault",
-								context: "modals.task.attachments.addFromVaultButton",
+								message: "From vault",
+								context: "modals.task.attachments.fromVaultButton",
 							})
 						)
 					)
@@ -237,12 +240,8 @@ export class TaskModalAttachmentsField {
 					.onClick(() => {
 						options.pickVaultFile((file) => this.addVaultFile(file));
 					});
-				button.buttonEl.addClasses([
-					"tn-btn",
-					"tn-btn--ghost",
-					"tn-task-modal__field-action",
-					"task-attachments-add",
-				]);
+				styleTaskModalListAction(setting, button);
+				button.buttonEl.addClass("task-attachments-add");
 				this.addButtonEl = button.buttonEl;
 			})
 			.addButton((button) => {
@@ -250,8 +249,8 @@ export class TaskModalAttachmentsField {
 					.setButtonText(
 						t(
 							msg({
-								message: "Import file",
-								context: "modals.task.attachments.importButton",
+								message: "Import",
+								context: "modals.task.attachments.importShortButton",
 							})
 						)
 					)
@@ -267,12 +266,8 @@ export class TaskModalAttachmentsField {
 					.onClick(() => {
 						this.fileInput.click();
 					});
-				button.buttonEl.addClasses([
-					"tn-btn",
-					"tn-btn--ghost",
-					"tn-task-modal__field-action",
-					"task-attachments-import",
-				]);
+				styleTaskModalListAction(setting, button);
+				button.buttonEl.addClass("task-attachments-import");
 			});
 
 		this.listEl = this.fieldEl.createEl("ul", { cls: "task-attachments-list" });
