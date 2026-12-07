@@ -188,14 +188,6 @@ export function getActiveBlockedByTaskPaths(
 	);
 }
 
-function hasUnresolvedBlockedBy(task: TaskInfo, app: App): boolean {
-	const entries = Array.isArray(task.blockedBy) ? task.blockedBy : [];
-	return entries.some((entry) => {
-		const normalized = normalizeDependencyEntry(entry);
-		return normalized !== null && !resolveDependencyEntry(app, task.path, normalized);
-	});
-}
-
 export interface DependencyConstraintSource {
 	getStartBlockingPredecessorPaths(taskPath: string): string[];
 	getFinishBlockingPredecessorPaths(taskPath: string): string[];
@@ -212,6 +204,7 @@ export const BLOCKED_STATE_CLASSES: Record<Exclude<BlockedConstraintState, "none
 export interface BlockedConstraintInfo {
 	state: BlockedConstraintState;
 	count: number;
+	paths: string[];
 }
 
 export interface BlockedConstraintContext extends ActiveBlockedByContext {
@@ -221,9 +214,9 @@ export interface BlockedConstraintContext extends ActiveBlockedByContext {
 }
 
 /**
- * Start-blocked wins over finish-blocked. The count is the open predecessors holding that endpoint;
- * a given cache decides them over the task's own flags, which may predate a status change.
- * Released and unresolved-link states count every listed dependency.
+ * Start-blocked wins over finish-blocked; `paths` are the open predecessors holding that endpoint,
+ * or every listed dependency once released. A given cache decides them over the task's own flags,
+ * which may predate a status change.
  */
 export function resolveBlockedConstraint(
 	task: TaskInfo,
@@ -231,28 +224,24 @@ export function resolveBlockedConstraint(
 ): BlockedConstraintInfo {
 	const existence = getBlockedByTaskPaths(task, context.app);
 	if (existence.length === 0) {
-		return { state: "none", count: 0 };
+		return { state: "none", count: 0, paths: [] };
 	}
 	const { dependencyCache } = context;
 	if (dependencyCache) {
-		const startConstraining = dependencyCache.getStartBlockingPredecessorPaths(task.path).length;
-		if (startConstraining > 0) {
-			return { state: "start", count: startConstraining };
+		const startConstraining = dependencyCache.getStartBlockingPredecessorPaths(task.path);
+		if (startConstraining.length > 0) {
+			return { state: "start", count: startConstraining.length, paths: startConstraining };
 		}
-		const finishConstraining = dependencyCache.getFinishBlockingPredecessorPaths(task.path).length;
-		if (finishConstraining > 0) {
-			return { state: "finish", count: finishConstraining };
+		const finishConstraining = dependencyCache.getFinishBlockingPredecessorPaths(task.path);
+		if (finishConstraining.length > 0) {
+			return { state: "finish", count: finishConstraining.length, paths: finishConstraining };
 		}
 	} else {
-		const open = getActiveBlockedByTaskPaths(task, context).length;
-		if (open > 0) {
+		const open = getActiveBlockedByTaskPaths(task, context);
+		if (open.length > 0) {
 			const state = task.finishBlocked && !task.startBlocked ? "finish" : "start";
-			return { state, count: open };
+			return { state, count: open.length, paths: open };
 		}
 	}
-	// A dependency whose link does not resolve cannot be confirmed released.
-	if (hasUnresolvedBlockedBy(task, context.app)) {
-		return { state: "start", count: existence.length };
-	}
-	return { state: "released", count: existence.length };
+	return { state: "released", count: existence.length, paths: existence };
 }
