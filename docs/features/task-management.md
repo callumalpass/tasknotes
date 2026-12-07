@@ -185,14 +185,14 @@ These controls create finish-to-start dependencies unless **Advanced dependency 
 
 ### Choosing a relationship type and lag
 
-Turn on **Advanced dependency types** in [Task Properties settings](../settings/task-properties.md) to set a relationship type and a lag for each dependency. Each row under “Blocked by” and “Blocking” in the task creation and edit modals then shows a button with the dependency’s relationship type and any lag. Hovering it spells out the choice, for example “Order hardware must finish before Install rack can start”. Clicking it opens a menu with:
+Turn on **Advanced dependency types** in [Task Properties settings](../settings/task-properties.md) to set a relationship type and a lag for each dependency. Each row under “Blocked by” and “Blocking” in the task creation and edit modals then shows a button with the dependency’s relationship type and any lag. Hovering it spells out the choice from this task’s side, for example “This can't start until that finishes” on a “Blocked by” row. Clicking it opens a menu with:
 
 - **Relationship**: finish-to-start, start-to-start, finish-to-finish or start-to-finish.
-- **Set lag…**: a whole number of days, weeks or hours, stored as the dependency’s `gap`. Leave the value empty or enter 0 to remove the lag.
+- **Set lag…**: a whole number of days, weeks or hours, stored as the dependency’s `gap` for scheduling. Blocking does not wait for it. Leave the value empty or enter 0 to remove the lag.
 
 In the task context menu, **Add “blocked by”…** and **Add “blocking”…** under Organization → Dependencies then list the four relationship types, and the task selector opens once you pick one. Picking a task that is already linked changes the relationship type of that dependency; it does not add a second one. The menu does not set a lag.
 
-A change made on a “Blocking” row is saved to the dependent task’s `blockedBy` entry, because that is where the dependency is stored. A `gap` written in frontmatter in a form these fields cannot express, such as `P1DT2H`, is shown in the menu as text and left unchanged.
+A change made on a “Blocking” row is saved to the dependent task’s `blockedBy` entry, because that is where the dependency is stored. The “Blocking” list shows only the tasks this one still holds back; to change the type of a dependency that is already released, pick that task again from **Add “blocking”…** in the task context menu. A `gap` written in frontmatter in a form the lag dialog cannot express, such as `P1DT2H`, is shown in the menu as text and left unchanged.
 
 ### How blocking is evaluated
 
