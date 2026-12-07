@@ -282,6 +282,7 @@ export class SettingsLifecycleService {
 		return JSON.stringify(
 			(this.plugin.settings.customStatuses ?? []).map((status) => [
 				status.value,
+				status.label,
 				status.isCompleted === true,
 				status.category ?? null,
 			])
