@@ -8,6 +8,7 @@ import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import { createRecurrenceClickHandler, createReminderClickHandler } from "./taskCardActions";
 import {
 	getAttachmentCountLabel,
+	getBlockedEndpointLabel,
 	getChevronTooltip,
 	getRecurrenceTooltip,
 	getReminderTooltip,
@@ -17,7 +18,11 @@ import {
 	BLOCKING_TASKS_SELECTOR,
 	removeRelationshipContainer,
 } from "./taskCardRelationshipExpansion";
-import { type BlockedConstraintState, resolveBlockedConstraint } from "./taskCardRelationships";
+import {
+	BLOCKED_STATE_CLASSES,
+	type BlockedConstraintState,
+	resolveBlockedConstraint,
+} from "./taskCardRelationships";
 import { type TaskCardPresentationOptions } from "./taskCardPresentation";
 
 export interface TaskCardSecondaryBadgeOptions {
@@ -362,12 +367,6 @@ function getBlockingToggleTooltip(task: TaskInfo, plugin: TaskNotesPlugin, count
 
 type BlockedToggleState = Exclude<BlockedConstraintState, "none">;
 
-const BLOCKED_STATE_CLASSES: Record<BlockedToggleState, string> = {
-	start: "is-start-blocked",
-	finish: "is-finish-blocked",
-	released: "is-released",
-};
-
 interface BlockedToggleDescriptor {
 	state: BlockedToggleState;
 	stateClass: string;
@@ -382,9 +381,7 @@ function getBlockedToggleLabel(plugin: TaskNotesPlugin, state: BlockedToggleStat
 			msg({ message: "Dependencies", context: "contextMenus.task.dependencies.title" })
 		);
 	}
-	return tTaskCard(plugin, state === "start" ? "blockedStart" : "blockedFinish", {
-		label: tTaskCard(plugin, "blockedBadge"),
-	});
+	return getBlockedEndpointLabel(plugin, state);
 }
 
 function describeBlockedToggle(
