@@ -1,11 +1,10 @@
 import { uiData } from "../i18n/dataText";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { setIcon, setTooltip, TFile } from "obsidian";
+import { Menu, setIcon, setTooltip, TFile } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { TaskDependency, TaskDependencyRelType, TaskInfo } from "../types";
 import {
-	composeDependencyGap,
 	DEFAULT_DEPENDENCY_RELTYPE,
 	type DependencyGapUnit,
 	formatDependencyLink,
@@ -16,6 +15,14 @@ import {
 import { appendInternalLink, type LinkServices } from "../ui/renderers/linkRenderer";
 import { createTaskModalTaskRow } from "./taskModalTaskRow";
 import { stringifyUnknown } from "../utils/stringUtils";
+import { uiNumber } from "../i18n/formatters";
+import {
+	DEPENDENCY_RELTYPE_LABELS,
+	DEPENDENCY_RELTYPE_ORDER,
+	dependencyReltypeMeaning,
+	dependencyReltypeMenuTitle,
+} from "../ui/dependencyReltypeOptions";
+import { DependencyLagModal } from "./DependencyLagModal";
 
 export interface DependencyItem {
 	dependency: TaskDependency;
@@ -44,36 +51,13 @@ export type DependencyListSide = "blocked-by" | "blocking";
 
 export interface DependencyReltypeControls {
 	side: DependencyListSide;
-	/** How the summary line names the task being edited. */
-	selfName: string;
-	/** Like `onGapChange`, must not re-render the list: the row rewords its own summary. */
+	/** Like `onGapChange`, must not re-render the list: the row relabels its own control. */
 	onReltypeChange: (index: number, reltype: TaskDependencyRelType) => void;
-	/**
-	 * Called on each keystroke, so re-rendering the list from it would take focus from the field.
-	 * `gap` is undefined when the entry composes no duration, which removes a stored gap.
-	 */
+	/** `gap` is undefined when the entry composes no duration, which removes a stored gap. */
 	onGapChange: (index: number, gap: string | undefined) => void;
 }
 
-const DEPENDENCY_RELTYPE_LABELS: Record<TaskDependencyRelType, MessageDescriptor> = {
-	FINISHTOSTART: msg({ message: "Finish-to-start", context: "ui.dependencies.reltype.finishToStart" }),
-	STARTTOSTART: msg({ message: "Start-to-start", context: "ui.dependencies.reltype.startToStart" }),
-	FINISHTOFINISH: msg({ message: "Finish-to-finish", context: "ui.dependencies.reltype.finishToFinish" }),
-	STARTTOFINISH: msg({ message: "Start-to-finish", context: "ui.dependencies.reltype.startToFinish" }),
-};
-
-const DEPENDENCY_SUMMARIES: Record<TaskDependencyRelType, MessageDescriptor> = {
-	FINISHTOSTART: msg({ message: "{predecessor} must finish before {successor} can start", context: "modals.task.dependencies.summary.finishToStart" }),
-	STARTTOSTART: msg({ message: "{predecessor} must start before {successor} can start", context: "modals.task.dependencies.summary.startToStart" }),
-	FINISHTOFINISH: msg({ message: "{predecessor} must finish before {successor} can finish", context: "modals.task.dependencies.summary.finishToFinish" }),
-	STARTTOFINISH: msg({ message: "{predecessor} must start before {successor} can finish", context: "modals.task.dependencies.summary.startToFinish" }),
-};
-
-const GAP_UNIT_LABELS: Record<DependencyGapUnit, MessageDescriptor> = {
-	days: msg({ message: "days", context: "settings.defaults.reminders.units.days" }),
-	weeks: msg({ message: "weeks", context: "modals.task.dependencies.gap.units.weeks" }),
-	hours: msg({ message: "hours", context: "settings.defaults.reminders.units.hours" }),
-};
+const GAP_UNIT_INTL: Record<DependencyGapUnit, string> = { hours: "hour", days: "day", weeks: "week" };
 
 export function createDependencyItemFromFile(
 	{ plugin, sourcePath }: CreateDependencyContext,
@@ -232,6 +216,7 @@ export async function renderDependencyList({
 		return;
 	}
 
+	listEl.toggleClass("task-dependency-list--with-reltype", Boolean(reltypeControls));
 	const version = (dependencyListRenderVersions.get(listEl) ?? 0) + 1;
 	dependencyListRenderVersions.set(listEl, version);
 	// Build off-DOM so concurrent renders cannot interleave rows in the visible list.
@@ -268,6 +253,17 @@ export async function renderDependencyList({
 			renderUnresolvedDependency(contentEl, item);
 		}
 
+		if (reltypeControls) {
+			renderReltypeControl(itemEl, {
+				plugin,
+				item,
+				index,
+				controls: reltypeControls,
+				translate,
+				isCurrent: () => dependencyListRenderVersions.get(listEl) === version,
+			});
+		}
+
 		const removeBtn = itemEl.createEl("button", {
 			cls: "task-project-remove",
 			text: "×",
@@ -282,16 +278,6 @@ export async function renderDependencyList({
 			if (dependencyListRenderVersions.get(listEl) !== version) return;
 			onRemove(index);
 		});
-
-		if (reltypeControls) {
-			renderReltypeControls(itemEl, {
-				item,
-				index,
-				controls: reltypeControls,
-				translate,
-				isCurrent: () => dependencyListRenderVersions.get(listEl) === version,
-			});
-		}
 	}
 
 	if (dependencyListRenderVersions.get(listEl) === version) {
@@ -299,7 +285,8 @@ export async function renderDependencyList({
 	}
 }
 
-interface ReltypeControlsOptions {
+interface ReltypeControlOptions {
+	plugin: TaskNotesPlugin;
 	item: DependencyItem;
 	index: number;
 	controls: DependencyReltypeControls;
@@ -308,88 +295,93 @@ interface ReltypeControlsOptions {
 	isCurrent: () => boolean;
 }
 
-function renderReltypeControls(itemEl: HTMLElement, options: ReltypeControlsOptions): void {
-	const { item, index, controls, translate, isCurrent } = options;
+function renderReltypeControl(itemEl: HTMLElement, options: ReltypeControlOptions): void {
+	const { plugin, item, index, controls, translate, isCurrent } = options;
+	const side = controls.side === "blocked-by" ? "blockedBy" : "blocking";
+	let { reltype, gap } = item.dependency;
+
 	itemEl.addClass("task-project-item--with-reltype");
-	const controlsEl = itemEl.createDiv({ cls: "task-dependency-controls" });
-
-	const reltypeLabel = translate(msg({ message: "Relationship", context: "modals.task.dependencies.reltype.label" }));
-	const reltypeField = controlsEl.createDiv({ cls: "task-dependency-field" });
-	reltypeField.createSpan({ cls: "task-dependency-field-label", text: reltypeLabel });
-	const reltypeSelect = reltypeField.createEl("select", {
-		cls: "tn-select task-dependency-reltype",
-		attr: { "aria-label": reltypeLabel },
+	const button = itemEl.createEl("button", {
+		cls: "task-dependency-reltype",
+		attr: { type: "button", "aria-haspopup": "menu" },
 	});
-	for (const [reltype, label] of Object.entries(DEPENDENCY_RELTYPE_LABELS)) {
-		reltypeSelect.createEl("option", { value: reltype, text: translate(label) });
-	}
-	reltypeSelect.value = item.dependency.reltype;
+	const labelEl = button.createSpan({ cls: "task-dependency-reltype__label" });
+	const lagEl = button.createSpan({ cls: "task-dependency-reltype__lag" });
+	setIcon(button.createSpan({ cls: "task-dependency-reltype__chevron" }), "chevron-down");
 
-	renderGapField(controlsEl, options);
-
-	const summaryEl = controlsEl.createDiv({ cls: "task-dependency-summary" });
-	const showSummary = (reltype: TaskDependencyRelType) => {
-		summaryEl.textContent = translate(
-			DEPENDENCY_SUMMARIES[reltype],
-			controls.side === "blocked-by"
-				? { predecessor: item.name, successor: controls.selfName }
-				: { predecessor: controls.selfName, successor: item.name }
-		);
+	const refresh = () => {
+		labelEl.textContent = translate(DEPENDENCY_RELTYPE_LABELS[reltype]);
+		lagEl.textContent = formatLag(gap);
+		lagEl.toggleClass("is-hidden", !gap);
+		const meaning = dependencyReltypeMeaning(translate, side, reltype);
+		button.setAttr("aria-label", meaning);
+		setTooltip(button, meaning, { placement: "top" });
 	};
-	showSummary(item.dependency.reltype);
-	reltypeSelect.addEventListener("change", () => {
+	refresh();
+
+	button.addEventListener("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
 		if (!isCurrent()) return;
-		const reltype = reltypeSelect.value as TaskDependencyRelType;
-		showSummary(reltype);
-		controls.onReltypeChange(index, reltype);
+
+		const menu = new Menu();
+		for (const option of DEPENDENCY_RELTYPE_ORDER) {
+			menu.addItem((menuItem) =>
+				menuItem
+					.setTitle(dependencyReltypeMenuTitle(translate, side, option))
+					.setChecked(option === reltype)
+					.onClick(() => {
+						if (!isCurrent() || option === reltype) return;
+						reltype = option;
+						refresh();
+						controls.onReltypeChange(index, reltype);
+					})
+			);
+		}
+		menu.addSeparator();
+
+		const currentGap = gap;
+		const parsedGap = parseDependencyGap(currentGap);
+		if (currentGap && !parsedGap) {
+			// Read-only: any value composed here would replace a duration this control cannot express.
+			menu.addItem((menuItem) =>
+				menuItem
+					.setTitle(
+						translate(msg({ message: "Custom offset: {gap}", context: "modals.task.dependencies.gap.exotic" }), { gap: currentGap })
+					)
+					.setIcon("timer")
+					.setDisabled(true)
+			);
+		} else {
+			menu.addItem((menuItem) =>
+				menuItem
+					.setTitle(translate(msg({ message: "Set lag…", context: "modals.task.dependencies.gap.setLag" })))
+					.setIcon("timer")
+					.onClick(() => {
+						new DependencyLagModal(plugin.app, translate, parsedGap, (nextGap) => {
+							if (!isCurrent()) return;
+							gap = nextGap;
+							refresh();
+							controls.onGapChange(index, nextGap);
+						}).open();
+					})
+			);
+		}
+		const rect = button.getBoundingClientRect();
+		menu.showAtPosition({ x: rect.left, y: rect.bottom });
 	});
 }
 
-function renderGapField(
-	controlsEl: HTMLElement,
-	{ item, index, controls, translate, isCurrent }: ReltypeControlsOptions
-): void {
-	const gapLabel = translate(msg({ message: "Lag", context: "modals.task.dependencies.gap.label" }));
-	const gapField = controlsEl.createDiv({ cls: "task-dependency-field" });
-	gapField.createSpan({ cls: "task-dependency-field-label", text: gapLabel });
-
-	const parsed = parseDependencyGap(item.dependency.gap);
-	if (item.dependency.gap && !parsed) {
-		// Read-only: any value composed here would replace a duration these fields cannot express.
-		gapField.createSpan({
-			cls: "task-dependency-gap-exotic",
-			text: translate(msg({ message: "Custom offset: {gap}", context: "modals.task.dependencies.gap.exotic" }), {
-				gap: item.dependency.gap,
-			}),
-		});
-		return;
-	}
-
-	const valueInput = gapField.createEl("input", {
-		cls: "task-dependency-gap-value",
-		type: "number",
-		value: parsed ? String(parsed.value) : "",
-		attr: { "aria-label": gapLabel, min: "0", max: "100000", step: "1", placeholder: "0" },
+function formatLag(gap: string | undefined): string {
+	if (!gap) return "";
+	const parsed = parseDependencyGap(gap);
+	if (!parsed) return gap;
+	return uiNumber(parsed.value, {
+		style: "unit",
+		unit: GAP_UNIT_INTL[parsed.unit],
+		unitDisplay: "narrow",
+		signDisplay: "always",
 	});
-	const unitSelect = gapField.createEl("select", {
-		cls: "tn-select task-dependency-gap-unit",
-		attr: { "aria-label": gapLabel },
-	});
-	for (const [unit, label] of Object.entries(GAP_UNIT_LABELS)) {
-		unitSelect.createEl("option", { value: unit, text: translate(label) });
-	}
-	unitSelect.value = parsed?.unit ?? "days";
-
-	const emitGap = () => {
-		if (!isCurrent()) return;
-		controls.onGapChange(
-			index,
-			composeDependencyGap(Number(valueInput.value), unitSelect.value as DependencyGapUnit)
-		);
-	};
-	// Not "change": saving from the keyboard leaves the field focused, so "change" would never fire.
-	valueInput.addEventListener("input", emitGap);
-	unitSelect.addEventListener("change", emitGap);
 }
 
 async function renderResolvedDependency(

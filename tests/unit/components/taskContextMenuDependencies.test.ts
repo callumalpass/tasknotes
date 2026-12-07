@@ -28,16 +28,16 @@ const ADD_BLOCKED_BY = "Add “blocked by”…";
 const ADD_BLOCKING = "Add “blocking”…";
 
 const BLOCKED_BY_RELTYPES = [
-	"Finish → start · this can't start until that finishes",
-	"Start → start · this can't start until that starts",
-	"Finish → finish · this can't finish until that finishes",
-	"Start → finish · this can't finish until that starts",
+	"Finish-to-start · This can't start until that finishes",
+	"Start-to-start · This can't start until that starts",
+	"Finish-to-finish · This can't finish until that finishes",
+	"Start-to-finish · This can't finish until that starts",
 ];
 const BLOCKING_RELTYPES = [
-	"Finish → start · they can't start until this finishes",
-	"Start → start · they can't start until this starts",
-	"Finish → finish · they can't finish until this finishes",
-	"Start → finish · they can't finish until this starts",
+	"Finish-to-start · They can't start until this finishes",
+	"Start-to-start · They can't start until this starts",
+	"Finish-to-finish · They can't finish until this finishes",
+	"Start-to-finish · They can't finish until this starts",
 ];
 const [BLOCKED_BY_FINISH_TO_START, BLOCKED_BY_START_TO_START] = BLOCKED_BY_RELTYPES;
 const [BLOCKING_FINISH_TO_START, BLOCKING_START_TO_START, BLOCKING_FINISH_TO_FINISH] =
@@ -114,7 +114,13 @@ function createPlugin(options: {
 }
 
 function titleOf(item: MockMenuItem): string | undefined {
-	return "type" in item ? undefined : item.setTitle?.mock.calls[0]?.[0];
+	if ("type" in item) return undefined;
+	const title: string | DocumentFragment | undefined = item.setTitle?.mock.calls[0]?.[0];
+	return typeof title === "string" || title === undefined ? title : menuTitleText(title);
+}
+
+function menuTitleText(title: DocumentFragment): string {
+	return Array.from(title.children, (line) => line.textContent).join(" · ");
 }
 
 function submenuOf(item: MockMenuItem | undefined): MockMenu | undefined {
@@ -278,19 +284,19 @@ describe("adding a dependency from the task menu", () => {
 			[
 				"„Blockiert durch“ hinzufügen…",
 				[
-					"Ende → Anfang · diese Aufgabe kann erst beginnen, wenn die andere abgeschlossen ist",
-					"Anfang → Anfang · diese Aufgabe kann erst beginnen, wenn die andere begonnen hat",
-					"Ende → Ende · diese Aufgabe kann erst abgeschlossen werden, wenn die andere abgeschlossen ist",
-					"Anfang → Ende · diese Aufgabe kann erst abgeschlossen werden, wenn die andere begonnen hat",
+					"Ende-Anfang · Diese Aufgabe kann erst beginnen, wenn die andere abgeschlossen ist",
+					"Anfang-Anfang · Diese Aufgabe kann erst beginnen, wenn die andere begonnen hat",
+					"Ende-Ende · Diese Aufgabe kann erst abgeschlossen werden, wenn die andere abgeschlossen ist",
+					"Anfang-Ende · Diese Aufgabe kann erst abgeschlossen werden, wenn die andere begonnen hat",
 				],
 			],
 			[
 				"„Blockiert“ hinzufügen…",
 				[
-					"Ende → Anfang · sie können erst beginnen, wenn diese Aufgabe abgeschlossen ist",
-					"Anfang → Anfang · sie können erst beginnen, wenn diese Aufgabe begonnen hat",
-					"Ende → Ende · sie können erst abgeschlossen werden, wenn diese Aufgabe abgeschlossen ist",
-					"Anfang → Ende · sie können erst abgeschlossen werden, wenn diese Aufgabe begonnen hat",
+					"Ende-Anfang · Sie können erst beginnen, wenn diese Aufgabe abgeschlossen ist",
+					"Anfang-Anfang · Sie können erst beginnen, wenn diese Aufgabe begonnen hat",
+					"Ende-Ende · Sie können erst abgeschlossen werden, wenn diese Aufgabe abgeschlossen ist",
+					"Anfang-Ende · Sie können erst abgeschlossen werden, wenn diese Aufgabe begonnen hat",
 				],
 			],
 		])("%s shows the relationship types in the interface language", (title, reltypeTitles) => {
