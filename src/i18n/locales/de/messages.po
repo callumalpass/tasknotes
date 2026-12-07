@@ -2758,6 +2758,11 @@ msgctxt "ui.audit.collapseAll"
 msgid "Collapse all groups and subgroups"
 msgstr "Alle Gruppen und Untergruppen zuklappen"
 
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.collapse"
+msgid "Collapse details"
+msgstr "Details einklappen"
+
 #: src/bases/KanbanView.ts
 msgctxt "views.kanban.collapseOtherColumns"
 msgid "Collapse other columns"
@@ -5190,6 +5195,11 @@ msgstr "Alle Gruppen ausklappen"
 msgctxt "ui.audit.expandAll"
 msgid "Expand all groups and subgroups"
 msgstr "Alle Gruppen und Untergruppen aufklappen"
+
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.expand"
+msgid "Expand details"
+msgstr "Details ausklappen"
 
 #: src/bases/TaskListView.ts
 msgctxt "bases/TaskListView: TaskListView.showGroupHeaderContextMenu display"
@@ -9792,6 +9802,11 @@ msgstr "Formularfelder zurücksetzen?"
 msgctxt "settings.features.recurring.resetStatusName"
 msgid "Reset status after each occurrence"
 msgstr "Status nach jedem Vorkommen zurücksetzen"
+
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.resize"
+msgid "Resize details"
+msgstr "Detailbreite anpassen"
 
 #: src/settings/native/tasknotesApp.ts
 msgctxt "settings.tasknotesApp.migrationRecovery.restoreBackup.name"

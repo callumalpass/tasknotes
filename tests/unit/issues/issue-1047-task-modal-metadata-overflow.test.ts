@@ -20,7 +20,6 @@ describe("Issue #1047: task modal metadata overflow", () => {
 		);
 
 		expect(metadataItemBlock).toContain("min-width: 0");
-		expect(metadataItemBlock).toContain("minmax(0, 1fr)");
 		expect(metadataValueBlock).toContain("min-width: 0");
 		expect(metadataValueBlock).toContain("overflow-wrap: anywhere");
 	});

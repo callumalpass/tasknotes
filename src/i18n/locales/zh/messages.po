@@ -2757,6 +2757,11 @@ msgctxt "ui.audit.collapseAll"
 msgid "Collapse all groups and subgroups"
 msgstr "折叠所有组和子组"
 
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.collapse"
+msgid "Collapse details"
+msgstr "折叠详情"
+
 #: src/bases/KanbanView.ts
 msgctxt "views.kanban.collapseOtherColumns"
 msgid "Collapse other columns"
@@ -5189,6 +5194,11 @@ msgstr "展开所有分组"
 msgctxt "ui.audit.expandAll"
 msgid "Expand all groups and subgroups"
 msgstr "展开所有组和子组"
+
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.expand"
+msgid "Expand details"
+msgstr "展开详情"
 
 #: src/bases/TaskListView.ts
 msgctxt "bases/TaskListView: TaskListView.showGroupHeaderContextMenu display"
@@ -9791,6 +9801,11 @@ msgstr "重置表单字段？"
 msgctxt "settings.features.recurring.resetStatusName"
 msgid "Reset status after each occurrence"
 msgstr "每次重复后重置状态"
+
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.resize"
+msgid "Resize details"
+msgstr "调整详情大小"
 
 #: src/settings/native/tasknotesApp.ts
 msgctxt "settings.tasknotesApp.migrationRecovery.restoreBackup.name"

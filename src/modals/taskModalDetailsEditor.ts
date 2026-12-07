@@ -8,6 +8,7 @@ type Nullable<T> = T | null;
 export interface TaskModalDetailsEditorOptions {
 	app: App;
 	parent: HTMLElement;
+	labelParent?: HTMLElement;
 	label: string;
 	value: string;
 	placeholder: string;
@@ -29,7 +30,7 @@ const attachmentListeners = new WeakMap<EmbeddableMarkdownEditor, Component>();
 export function createTaskModalDetailsEditor(
 	options: TaskModalDetailsEditorOptions
 ): EmbeddableMarkdownEditor | null {
-	const labelEl = options.parent.createDiv("detail-label");
+	const labelEl = (options.labelParent ?? options.parent).createDiv("detail-label");
 	labelEl.textContent = options.label;
 	labelEl.id = `tn-task-modal-details-label-${++labelCount}`;
 

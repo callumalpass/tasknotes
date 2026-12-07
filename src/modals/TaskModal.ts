@@ -7,7 +7,7 @@ import { App, EventRef, Menu, Modal, Notice, Setting, setIcon, setTooltip, TAbst
 type Nullable<T> = T | null;
 
 import TaskNotesPlugin from "../main";
-import { shouldShowFieldForModal } from "./taskModalFieldConfig";
+import { isMultiValueModalField, shouldShowFieldForModal } from "./taskModalFieldConfig";
 import type { ModalFieldConfigLike, ModalFieldsConfigLike } from "./taskModalFieldConfig";
 import {
 	renderTaskModalFieldGroups,
@@ -118,6 +118,7 @@ import {
 } from "./taskModalTitleInput";
 import { createTaskModalTitleEditor } from "./taskModalTitleEditor";
 import { setTaskModalDetailsCollapsed } from "./taskModalLayout";
+import { attachTaskModalDetailsPane, isTaskModalDetailsPaneCollapsed } from "./taskModalDetailsPane";
 import { resizeTaskModalTitleTextarea } from "./taskModalTitleInput";
 import { TaskFormModel, type TaskFormErrorField } from "./taskFormModel";
 import type { TaskSaveOutcome } from "./taskModalSave";
@@ -994,10 +995,12 @@ export abstract class TaskModal extends Modal {
 		// Details editor goes in the right column
 		if (shouldShowDetails) {
 			const rightColumn = this.splitRightColumn || this.detailsContainer;
+			const paneHeader = this.splitRightColumn?.createDiv("tn-task-modal__details-header");
 
 			this.detailsMarkdownEditor = createTaskModalDetailsEditor({
 				app: this.app,
 				parent: rightColumn,
+				labelParent: paneHeader,
 				label: this.t(msg({ message: "Details", context: "modals.task.detailsLabel" })),
 				value: this.form.values.details,
 				placeholder: this.t(
@@ -1025,6 +1028,20 @@ export abstract class TaskModal extends Modal {
 					this.attachMobileKeyboardScrollGuard(container);
 				},
 			});
+			if (paneHeader) {
+				attachTaskModalDetailsPane({
+					app: this.app,
+					layoutEl: this.containerEl,
+					modalEl: this.modalEl,
+					pane: this.splitRightColumn,
+					header: paneHeader,
+					labels: {
+						collapse: this.t(msg({ message: "Collapse details", context: "modals.task.details.collapse" })),
+						expand: this.t(msg({ message: "Expand details", context: "modals.task.details.expand" })),
+						resize: this.t(msg({ message: "Resize details", context: "modals.task.details.resize" })),
+					},
+				});
+			}
 		}
 
 		// Additional form fields (contexts, tags, etc.) go in the details container (left side)
@@ -1068,6 +1085,8 @@ export abstract class TaskModal extends Modal {
 			renderUserField: (fieldContainer, fieldConfig) => {
 				this.createUserFieldByConfig(fieldContainer, fieldConfig);
 			},
+			isWideField: (fieldConfig) =>
+				isMultiValueModalField(fieldConfig, this.plugin.settings.userFields),
 		});
 	}
 
@@ -1796,7 +1815,11 @@ export abstract class TaskModal extends Modal {
 
 	/** Enter and Tab from the title land in the details, or the properties without them. */
 	protected focusFieldAfterTitle(): boolean {
-		if (this.detailsMarkdownEditor && !this.usesCompactLayout()) {
+		if (
+			this.detailsMarkdownEditor &&
+			!this.usesCompactLayout() &&
+			!isTaskModalDetailsPaneCollapsed(this.containerEl)
+		) {
 			this.detailsMarkdownEditor.editor.cm.focus();
 			return true;
 		}
