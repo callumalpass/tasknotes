@@ -1,15 +1,33 @@
 import { FieldMapper } from "../../../src/services/FieldMapper";
 import { StatusManager } from "../../../src/services/StatusManager";
-import { DEFAULT_FIELD_MAPPING, DEFAULT_STATUSES } from "../../../src/settings/defaults";
+import { DEFAULT_FIELD_MAPPING } from "../../../src/settings/defaults";
+import type { StatusCategory, StatusConfig } from "../../../src/types";
 import { DependencyCache } from "../../../src/utils/DependencyCache";
 import { MockObsidian } from "../../helpers/obsidian-runtime";
 
 type Edge = { uid: string; reltype: string; gap?: string };
 type NoteSpec = { name: string; status?: string; blockedBy?: Edge[]; isTask?: boolean };
 
-const NOT_STARTED = "open";
-const STARTED = "in-progress";
-const COMPLETED = "done";
+const NOT_STARTED = "not started";
+const STARTED = "started";
+const COMPLETED = "completed";
+
+const categorized = (value: string, category: StatusCategory, order: number): StatusConfig => ({
+	id: value,
+	value,
+	label: value,
+	color: "#808080",
+	isCompleted: category === "completed",
+	category,
+	order,
+	autoArchive: false,
+	autoArchiveDelay: 5,
+});
+const STATUSES = [
+	categorized(NOT_STARTED, "planned", 0),
+	categorized(STARTED, "in-progress", 1),
+	categorized(COMPLETED, "completed", 2),
+];
 
 const p = (name: string) => `Tasks/${name}.md`;
 const edge =
@@ -47,7 +65,7 @@ function createVault(notes: NoteSpec[]) {
 		app,
 		{} as never,
 		new FieldMapper(DEFAULT_FIELD_MAPPING),
-		new StatusManager(DEFAULT_STATUSES),
+		new StatusManager(STATUSES),
 		(frontmatter) => Array.isArray((frontmatter as { tags?: unknown }).tags)
 	);
 	return { app, cache };
@@ -72,39 +90,48 @@ function successorOf(
 describe("DependencyCache per-endpoint blocking", () => {
 	beforeEach(() => MockObsidian.reset());
 
-	it("finish-to-start: start-blocks until the predecessor is completed", async () => {
-		for (const status of [NOT_STARTED, STARTED]) {
+	it.each([NOT_STARTED, STARTED])(
+		"finish-to-start: start-blocks while the predecessor is %s",
+		async (status) => {
 			const blocked = await successorOf(status, fs("pred"));
 			expect(blocked.isTaskStartBlocked(p("dep"))).toBe(true);
 			expect(blocked.isTaskFinishBlocked(p("dep"))).toBe(false);
 			expect(blocked.isTaskBlocked(p("dep"))).toBe(true);
 		}
+	);
 
+	it("finish-to-start: releases once the predecessor is completed", async () => {
 		const released = await successorOf(COMPLETED, fs("pred"));
 		expect(released.isTaskStartBlocked(p("dep"))).toBe(false);
 		expect(released.isTaskBlocked(p("dep"))).toBe(false);
 	});
 
-	it("start-to-start: start-blocks only while the predecessor is not started", async () => {
+	it("start-to-start: start-blocks while the predecessor is not started", async () => {
 		const blocked = await successorOf(NOT_STARTED, ss("pred"));
 		expect(blocked.isTaskStartBlocked(p("dep"))).toBe(true);
 		expect(blocked.isTaskFinishBlocked(p("dep"))).toBe(false);
+	});
 
-		for (const status of [STARTED, COMPLETED]) {
+	it.each([STARTED, COMPLETED])(
+		"start-to-start: releases once the predecessor is %s",
+		async (status) => {
 			const released = await successorOf(status, ss("pred"));
 			expect(released.isTaskStartBlocked(p("dep"))).toBe(false);
 			expect(released.isTaskBlocked(p("dep"))).toBe(false);
 		}
-	});
+	);
 
-	it("finish-to-finish: finish-blocks, and does not start-block, while the predecessor is unfinished", async () => {
-		for (const status of [NOT_STARTED, STARTED]) {
+	it.each([NOT_STARTED, STARTED])(
+		"finish-to-finish: finish-blocks, and does not start-block, while the predecessor is %s",
+		async (status) => {
 			const blocked = await successorOf(status, ff("pred"));
 			expect(blocked.isTaskStartBlocked(p("dep"))).toBe(false);
 			expect(blocked.isTaskFinishBlocked(p("dep"))).toBe(true);
 			expect(blocked.isTaskBlocked(p("dep"))).toBe(true);
 		}
+	);
 
+	it("finish-to-finish: releases once the predecessor is completed", async () => {
 		const released = await successorOf(COMPLETED, ff("pred"));
 		expect(released.isTaskFinishBlocked(p("dep"))).toBe(false);
 	});
