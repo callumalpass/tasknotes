@@ -967,13 +967,14 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 
 	private readonly mutationContextByPath = new Map<string, ActiveMutationContextEntry[]>();
 	private readonly mutationContextStack: ActiveMutationContextEntry[] = [];
+	private registeredMutationContextEmitter: object | null = null;
 	private readonly mutationContextResolver = (paths: readonly string[]) =>
 		this.resolveMutationContextForPaths(paths);
 	private readonly extensionRegistry = new Map<string, RegisteredRuntimeExtension>();
 	private readonly interopPublisher: TaskNotesInteropPublisher;
 
 	constructor(private plugin: TaskNotesPlugin) {
-		registerMutationContextResolver(plugin.emitter, this.mutationContextResolver);
+		this.ensureMutationContextResolverRegistered();
 		this.interopPublisher = new TaskNotesInteropPublisher(plugin, this);
 		this.interopPublisher.connect();
 		if (typeof window !== "undefined" && typeof plugin.registerInterval === "function") {
@@ -984,6 +985,13 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 	}
 
 	async dispose(): Promise<void> {
+		if (this.registeredMutationContextEmitter) {
+			unregisterMutationContextResolver(
+				this.registeredMutationContextEmitter,
+				this.mutationContextResolver
+			);
+			this.registeredMutationContextEmitter = null;
+		}
 		unregisterMutationContextResolver(this.plugin.emitter, this.mutationContextResolver);
 		await this.interopPublisher.dispose();
 	}
@@ -2756,6 +2764,24 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 		return normalizePath(path);
 	}
 
+	private ensureMutationContextResolverRegistered(): void {
+		const emitter = this.plugin.emitter;
+		if (!emitter || typeof emitter !== "object") {
+			return;
+		}
+		if (this.registeredMutationContextEmitter === emitter) {
+			return;
+		}
+		if (this.registeredMutationContextEmitter) {
+			unregisterMutationContextResolver(
+				this.registeredMutationContextEmitter,
+				this.mutationContextResolver
+			);
+		}
+		registerMutationContextResolver(emitter, this.mutationContextResolver);
+		this.registeredMutationContextEmitter = emitter;
+	}
+
 	private async withMutationContext<T>(
 		paths: string[],
 		context: TaskNotesMutationContext | undefined,
@@ -2766,6 +2792,7 @@ export class TaskNotesAPI implements TaskNotesRuntimeApiV1 {
 			return operation();
 		}
 
+		this.ensureMutationContextResolverRegistered();
 		const entry: ActiveMutationContextEntry = { context };
 		const normalizedPaths = Array.from(new Set(paths.map((path) => normalizePath(path))));
 		const pushToStack = normalizedPaths.length === 0 || options?.fallbackToStack === true;
