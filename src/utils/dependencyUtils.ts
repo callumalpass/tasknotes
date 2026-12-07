@@ -110,19 +110,16 @@ export function composeDependencyGap(value: number, unit: DependencyGapUnit): st
 	return unit === "weeks" ? `P${whole}W` : `P${whole}D`;
 }
 
-/** Null for a missing gap and for any form `composeDependencyGap` does not produce, such as `P1DT2H`. */
+/** Null for a missing gap and for any value `composeDependencyGap` would not write back unchanged, such as `P1DT2H`. */
 export function parseDependencyGap(gap: string | undefined): StructuredGap | null {
-	if (!gap) {
-		return null;
-	}
-	const match = /^P(?:T(\d+)H|(\d+)([DW]))$/.exec(gap.trim().toUpperCase());
+	const match = gap ? /^P(?:T(\d+)H|(\d+)([DW]))$/.exec(gap) : null;
 	if (!match) {
 		return null;
 	}
-	if (match[1]) {
-		return { value: Number(match[1]), unit: "hours" };
-	}
-	return { value: Number(match[2]), unit: match[3] === "W" ? "weeks" : "days" };
+	const parsed: StructuredGap = match[1]
+		? { value: Number(match[1]), unit: "hours" }
+		: { value: Number(match[2]), unit: match[3] === "W" ? "weeks" : "days" };
+	return composeDependencyGap(parsed.value, parsed.unit) === gap ? parsed : null;
 }
 
 export function extractDependencyUid(entry: unknown): string {

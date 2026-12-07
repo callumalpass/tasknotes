@@ -45,6 +45,13 @@ describe("dependency gap composing and parsing", () => {
 		expect(parseDependencyGap("P1DT2H")).toBeNull();
 		expect(parseDependencyGap("P1M")).toBeNull();
 	});
+
+	it.each(["P0D", "PT0H", "P100001D", "P02D", "p2d"])(
+		"returns null for %s, which saving the parsed value would not write back unchanged",
+		(gap) => {
+			expect(parseDependencyGap(gap)).toBeNull();
+		}
+	);
 });
 
 describe("dependency reltype and gap frontmatter", () => {
