@@ -7,10 +7,7 @@ import {
 } from "../../../src/settings/defaults";
 import { englishText } from "../../helpers/real-i18n";
 
-const createStatus = (
-	value: string,
-	overrides: Partial<StatusConfig> = {}
-): StatusConfig => ({
+const createStatus = (value: string, overrides: Partial<StatusConfig> = {}): StatusConfig => ({
 	id: value,
 	value,
 	label: value,
@@ -22,9 +19,9 @@ const createStatus = (
 	...overrides,
 });
 
-describe("StatusManager status lifecycle", () => {
-	describe("isCompletedStatus characterization (must stay unchanged)", () => {
-		it("keeps the default statuses' completion behavior", () => {
+describe("status categories", () => {
+	describe("completion of the default statuses", () => {
+		it("still counts only Done as completed", () => {
 			const manager = new StatusManager(DEFAULT_STATUSES);
 			expect(manager.isCompletedStatus("done")).toBe(true);
 			expect(manager.isCompletedStatus("open")).toBe(false);
@@ -33,20 +30,22 @@ describe("StatusManager status lifecycle", () => {
 		});
 	});
 
-	describe("normalizeStatusCategories migration", () => {
-		it("derives category 'completed' only for statuses already flagged isCompleted", () => {
+	describe("categories assigned when settings load", () => {
+		it("makes a status that counts as completed Completed", () => {
 			const [done] = normalizeStatusCategories([createStatus("done", { isCompleted: true })]);
 			expect(done.category).toBe("completed");
 			expect(done.isCompleted).toBe(true);
 		});
 
-		it("defaults a non-completed status with no category to planned (Not started), isCompleted unchanged", () => {
-			const [open] = normalizeStatusCategories([createStatus("open", { isCompleted: false })]);
+		it("makes any other status without a category Not started", () => {
+			const [open] = normalizeStatusCategories([
+				createStatus("open", { isCompleted: false }),
+			]);
 			expect(open.category).toBe("planned");
 			expect(open.isCompleted).toBe(false);
 		});
 
-		it("leaves a status that already carries a valid category as-is", () => {
+		it("keeps a category the user already chose", () => {
 			const [inProgress] = normalizeStatusCategories([
 				createStatus("doing", { isCompleted: false, category: "in-progress" }),
 			]);
@@ -54,7 +53,7 @@ describe("StatusManager status lifecycle", () => {
 			expect(inProgress.isCompleted).toBe(false);
 		});
 
-		it("enforces isCompleted for the completed case (category 'completed' implies isCompleted)", () => {
+		it("makes a Completed status count as completed", () => {
 			const [finished] = normalizeStatusCategories([
 				createStatus("shipped", { isCompleted: false, category: "completed" }),
 			]);
@@ -62,7 +61,7 @@ describe("StatusManager status lifecycle", () => {
 			expect(finished.isCompleted).toBe(true);
 		});
 
-		it("reconciles a completed status carrying a non-completed category to completed", () => {
+		it("makes a status that counts as completed Completed whatever category it carried", () => {
 			const [status] = normalizeStatusCategories([
 				createStatus("legacy", { isCompleted: true, category: "planned" }),
 			]);
@@ -70,7 +69,7 @@ describe("StatusManager status lifecycle", () => {
 			expect(status.isCompleted).toBe(true);
 		});
 
-		it("returns an already-normalized status as the same object", () => {
+		it("returns a status that needs no change as the same object", () => {
 			const statuses = [
 				createStatus("open", { isCompleted: false, category: "planned" }),
 				createStatus("doing", { isCompleted: false, category: "in-progress" }),
@@ -80,7 +79,7 @@ describe("StatusManager status lifecycle", () => {
 			statuses.forEach((status, index) => expect(normalized[index]).toBe(status));
 		});
 
-		it("is idempotent", () => {
+		it("changes nothing on a second pass", () => {
 			const once = normalizeStatusCategories(DEFAULT_STATUSES);
 			const twice = normalizeStatusCategories(once);
 			expect(twice).toEqual(once);
@@ -95,7 +94,7 @@ describe("StatusManager status lifecycle", () => {
 		});
 	});
 
-	describe("isStarted predicate", () => {
+	describe("whether a status counts as started", () => {
 		const buildManager = () =>
 			new StatusManager([
 				createStatus("planned", { category: "planned", isCompleted: false }),
@@ -104,7 +103,7 @@ describe("StatusManager status lifecycle", () => {
 				createStatus("nocat", { isCompleted: false }),
 			]);
 
-		it("isStarted is true for in-progress and completed, false for planned and a categoryless status", () => {
+		it("counts Started and Completed statuses as started, but not Not started or uncategorised ones", () => {
 			const manager = buildManager();
 			expect(manager.isStarted("doing")).toBe(true);
 			expect(manager.isStarted("done")).toBe(true);
@@ -112,7 +111,7 @@ describe("StatusManager status lifecycle", () => {
 			expect(manager.isStarted("nocat")).toBe(false);
 		});
 
-		it("getCategory returns the configured category", () => {
+		it("reports the category a status was given", () => {
 			const manager = buildManager();
 			expect(manager.getCategory("doing")).toBe<StatusCategory>("in-progress");
 			expect(manager.getCategory("planned")).toBe<StatusCategory>("planned");
@@ -124,8 +123,8 @@ describe("StatusManager status lifecycle", () => {
 		});
 	});
 
-	describe("createDefaultStatus", () => {
-		it("produces a status with a default category (Not started) and isCompleted false", () => {
+	describe("a newly added status", () => {
+		it("starts as Not started and not completed", () => {
 			const status = StatusManager.createDefaultStatus([]);
 			expect(status.category).toBe("planned");
 			expect(status.isCompleted).toBe(false);
