@@ -83,11 +83,11 @@ describe("taskModalFieldRenderer", () => {
 		expect(groupContainers).toHaveLength(2);
 		expect(container.textContent).toBe("contextsuser field");
 		expect(renderContexts).toHaveBeenCalledWith(
-			groupContainers[0],
+			groupContainers[0].querySelector('[data-field-id="contexts"]'),
 			expect.objectContaining({ id: "contexts" })
 		);
 		expect(renderUserField).toHaveBeenCalledWith(
-			groupContainers[1],
+			groupContainers[1].querySelector('[data-field-id="custom-rating"]'),
 			expect.objectContaining({ id: "custom-rating" })
 		);
 		expect(result).toEqual({
@@ -128,7 +128,7 @@ describe("taskModalFieldRenderer", () => {
 		expect(groupContainers).toHaveLength(3);
 		expect(groupContainers[0].textContent).toBe("reviewed");
 		expect(renderUserField).toHaveBeenCalledWith(
-			groupContainers[0],
+			groupContainers[0].querySelector('[data-field-id="reviewed"]'),
 			expect.objectContaining({ group: "basic", id: "reviewed" })
 		);
 		expect(renderUserField).not.toHaveBeenCalledWith(
@@ -144,6 +144,25 @@ describe("taskModalFieldRenderer", () => {
 			fieldsRendered: 3,
 			ignoredFieldIds: ["unknown-core"],
 		});
+	});
+
+	it("gives wide fields a full row and drops wrappers a renderer left empty", () => {
+		const container = document.createElement("div");
+
+		renderTaskModalFieldGroups({
+			container,
+			config: createConfig(),
+			isCreationMode: true,
+			fieldRenderers: {
+				contexts: (fieldContainer) => fieldContainer.createDiv({ text: "contexts" }),
+			},
+			renderUserField: jest.fn(),
+			isWideField: (field) => field.id === "contexts",
+		});
+
+		const fields = Array.from(container.querySelectorAll<HTMLElement>(".tn-task-modal__field"));
+		expect(fields.map((field) => field.dataset.fieldId)).toEqual(["contexts"]);
+		expect(fields[0].classList.contains("tn-task-modal__field--wide")).toBe(true);
 	});
 
 	it("honors modal visibility filtering before rendering groups", () => {

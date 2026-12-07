@@ -51,3 +51,24 @@ export function getOrderedModalGroups(
 		}))
 		.filter((group) => group.fields.length > 0);
 }
+
+const MULTI_VALUE_CORE_FIELD_IDS = new Set([
+	"contexts",
+	"tags",
+	"projects",
+	"subtasks",
+	"attachments",
+	"blocked-by",
+	"blocking",
+]);
+
+/** Whether the field can hold several values, which gives it a full row in the modal. */
+export function isMultiValueModalField(
+	field: ModalFieldConfigLike,
+	userFields: ReadonlyArray<{ id: string; type: string }> = []
+): boolean {
+	if (field.fieldType === "user") {
+		return userFields.find((userField) => userField.id === field.id)?.type === "list";
+	}
+	return MULTI_VALUE_CORE_FIELD_IDS.has(field.id);
+}
