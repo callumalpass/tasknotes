@@ -198,6 +198,8 @@ A blocking task counts as started once it has an in-progress status (by default,
 
 A task is blocked while any dependency still holds back its start or its finish, and it blocks other work while it holds back at least one dependent task. `gap` data is preserved in frontmatter but does not change when a dependency is released.
 
+![Task cards showing which tasks are blocked from starting or from finishing](../assets/feature-dependency-blocked-badges.png)
+
 The generated **Not Blocked** view filters through Bases rather than through this evaluation: it hides a task until every blocking task is completed, whatever the `reltype`.
 
 ## Attachments
