@@ -43,6 +43,7 @@ import {
 import { TaskService } from "../../../src/services/TaskService";
 import type { DependencyReltypeSide } from "../../../src/ui/dependencyReltypeOptions";
 import type { TaskDependency, TaskDependencyRelType, TaskInfo } from "../../../src/types";
+import { openTaskModalTaskSelector } from "../../../src/modals/taskModalTaskSelector";
 import { showTaskUndo } from "../../../src/ui/taskPropertyPickers";
 import { MockObsidian } from "../../helpers/obsidian-runtime";
 import { englishText } from "../../helpers/real-i18n";
@@ -364,6 +365,15 @@ describe("task edit dialog reltype and gap", () => {
 				getTaskInfo: jest.fn(async (path: string) => mockNotes.get(path) ?? null),
 				getCachedTaskInfo: jest.fn(async () => null),
 				getCachedTaskInfoSync: jest.fn((path: string) => mockNotes.get(path) ?? null),
+				getDependentTaskPaths: jest.fn((path: string) =>
+					Array.from(mockNotes.values())
+						.filter((candidate) =>
+							(candidate as TaskInfo).blockedBy?.some(
+								(entry) => entry.uid.replace(/^\[\[|\]\]$/g, "") === path.replace(/^Tasks\/|\.md$/g, "")
+							)
+						)
+						.map((candidate) => (candidate as TaskInfo).path)
+				),
 			},
 		} as Record<string, unknown>;
 		const taskService = new TaskService(plugin as never);
@@ -384,6 +394,7 @@ describe("task edit dialog reltype and gap", () => {
 			renderDependencyLists: () => void;
 			hasUnsavedChanges: () => boolean;
 			openBlockedBySelector: () => Promise<void>;
+			openBlockingSelector: () => Promise<void>;
 			addBlockingTaskFromPath: (path: string) => void;
 		};
 		internals.initializeSubtasks = jest.fn().mockResolvedValue(undefined);
@@ -406,6 +417,10 @@ describe("task edit dialog reltype and gap", () => {
 				setLag(listEl(), gap, row);
 				await flush();
 			},
+			remove: async (row = 0) => {
+				listEl().querySelectorAll<HTMLButtonElement>("button.task-project-remove")[row].click();
+				await flush();
+			},
 		});
 
 		return {
@@ -413,6 +428,13 @@ describe("task edit dialog reltype and gap", () => {
 			blocking: side(() => internals.blockingList),
 			hasUnsavedChanges: () => internals.hasUnsavedChanges(),
 			addBlockedBy: () => internals.openBlockedBySelector(),
+			blockingCandidates: async (allTasks: TaskInfo[]) => {
+				const selector = jest.mocked(openTaskModalTaskSelector);
+				selector.mockImplementationOnce(async () => undefined);
+				await internals.openBlockingSelector();
+				const { getCandidates } = selector.mock.calls[selector.mock.calls.length - 1][0];
+				return getCandidates(allTasks).map((candidate) => candidate.path);
+			},
 			addBlocking: async (path: string) => {
 				internals.addBlockingTaskFromPath(path);
 				await flush();
@@ -593,6 +615,43 @@ describe("task edit dialog reltype and gap", () => {
 		expect(storedBlockedBy(editedPath)).toEqual([
 			{ uid: "Design", reltype: "FINISHTOSTART", gap: "P3D" },
 		]);
+	});
+
+	it("counts a blocking row's type change alone as an unsaved change", async () => {
+		note("Tasks/Publish.md", [{ uid: "[[Write report]]", reltype: "FINISHTOSTART" }]);
+		const task = note(editedPath);
+		task.blocking = ["Tasks/Publish.md"];
+		const dialog = await openDialog(task);
+
+		await dialog.blocking.pickType(BLOCKING_TITLES.STARTTOSTART);
+
+		expect(dialog.hasUnsavedChanges()).toBe(true);
+	});
+
+	it("keeps a blocking row's stored type when it is removed and added back with advanced dependency types off", async () => {
+		const stored: TaskDependency[] = [{ uid: "[[Write report]]", reltype: "STARTTOSTART", gap: "P2D" }];
+		note("Tasks/Publish.md", stored);
+		const task = note(editedPath);
+		task.blocking = ["Tasks/Publish.md"];
+		const dialog = await openDialog(task, false);
+
+		await dialog.blocking.remove();
+		await dialog.addBlocking("Tasks/Publish.md");
+		await dialog.save();
+
+		expect(dialog.writtenNotes()).not.toContain("Tasks/Publish.md");
+		expect(storedBlockedBy("Tasks/Publish.md")).toEqual(stored);
+	});
+
+	it("does not offer, as a task to block, a task that already waits on this one", async () => {
+		const held = note("Tasks/Publish.md", [{ uid: "[[Write report]]", reltype: "FINISHTOSTART" }]);
+		const released = note("Tasks/Announce.md", [{ uid: "[[Write report]]", reltype: "STARTTOSTART" }]);
+		const unrelated = note("Tasks/Archive.md");
+		const task = note(editedPath);
+		task.blocking = [held.path];
+		const dialog = await openDialog(task);
+
+		expect(await dialog.blockingCandidates([held, released, unrelated, task])).toEqual([unrelated.path]);
 	});
 
 	it("removes the stored lag when the lag dialog saves none", async () => {

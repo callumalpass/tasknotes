@@ -60,6 +60,14 @@ export class TaskEditModal extends TaskModal {
 		return this.task.path;
 	}
 
+	/** Dependents that link here but no longer wait, so the Blocking list leaves them out. */
+	protected getReleasedDependentPaths(): string[] {
+		const listed = new Set(this.initialBlockingPaths);
+		return this.plugin.cacheManager
+			.getDependentTaskPaths(this.task.path)
+			.filter((path) => !listed.has(path));
+	}
+
 	getModalTitle(): string {
 		return this.t(msg({ message: "Edit task", context: "modals.taskEdit.title" }));
 	}
@@ -262,7 +270,8 @@ export class TaskEditModal extends TaskModal {
 	}
 
 	protected hasUnsavedChanges(): boolean {
-		return Object.keys(this.getChanges()).length > 0 || this.hasSubtaskChanges();
+		const hasTaskChanges = Object.keys(this.getChanges()).length > 0;
+		return hasTaskChanges || this.pendingBlockingUpdates.modified.length > 0 || this.hasSubtaskChanges();
 	}
 
 	private createMetadataSection(container: HTMLElement): void {
@@ -513,7 +522,9 @@ export class TaskEditModal extends TaskModal {
 			initialBlockedBy: this.initialBlockedBy,
 			blockingItems: this.blockingItems,
 			initialBlockingPaths: this.initialBlockingPaths,
-			initialBlockingEntries: this.initialBlockingEntries,
+			initialBlockingEntries: this.plugin.settings.enableAdvancedDependencyTypes
+				? this.initialBlockingEntries
+				: undefined,
 			details: this.form.values.details,
 			originalDetails: this.originalDetails,
 			completedInstancesChanges: this.completedInstancesChanges,
