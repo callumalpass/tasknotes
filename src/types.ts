@@ -481,7 +481,7 @@ export interface TaskInfo {
 	reminders?: Reminder[]; // Task reminders
 	customProperties?: Record<string, unknown>; // Custom properties from Bases or other sources
 	basesData?: unknown; // Raw Bases data for formula computation (internal use)
-	blockedBy?: TaskDependency[]; // Dependencies that must be satisfied before this task can start
+	blockedBy?: TaskDependency[]; // Dependencies that hold back this task's start or finish, per reltype
 	blocking?: string[]; // Task paths that this task is blocking
 	isBlocked?: boolean; // True if the task is start-blocked or finish-blocked
 	isBlocking?: boolean; // True if this task blocks at least one other task
