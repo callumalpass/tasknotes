@@ -72,6 +72,25 @@ describe("dependency state after a settings save", () => {
 		expect(plugin.dependencyCache.updateConfig).toHaveBeenCalledTimes(1);
 	});
 
+	it("is rebuilt once when a status is renamed, since notes may store its label", async () => {
+		const { plugin, service } = createLoadedService();
+
+		firstStatusWithCategory(plugin.settings, "in-progress").label = "Doing";
+		await service.saveSettings();
+
+		expect(plugin.dependencyCache.updateConfig).toHaveBeenCalledTimes(1);
+	});
+
+	it("is rebuilt along with the task cache when the task folders change", async () => {
+		const { plugin, service } = createLoadedService();
+
+		plugin.settings.excludedFolders = "Archive";
+		await service.saveSettings();
+
+		expect(plugin.cacheManager.updateConfig).toHaveBeenCalledTimes(1);
+		expect(plugin.dependencyCache.updateConfig).toHaveBeenCalledTimes(1);
+	});
+
 	it("leaves the task cache alone when only a status category changed", async () => {
 		const { plugin, service } = createLoadedService();
 
