@@ -338,6 +338,7 @@
 }
 
 .tasknotes-plugin.minimalist-task-modal .modal-split-right {
+    position: relative;
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
@@ -345,12 +346,30 @@
     padding-inline: var(--tn-space-4);
 }
 
-.tasknotes-plugin.minimalist-task-modal .modal-split-right:empty {
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tn-space-1);
+    min-height: var(--tn-control-md);
+}
+
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-header .detail-label {
+    flex: 1 1 auto;
+}
+
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-toggle-icon--pane {
     display: none;
 }
 
-/* Kept for assistive technology: the placeholder and position name the editor on screen */
-.tasknotes-plugin.minimalist-task-modal .modal-split-right .detail-label {
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-resizer {
+    display: none;
+}
+
+.tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-collapsed .modal-split-right .tn-task-modal__markdown-editor--details {
+    display: none;
+}
+
+.tasknotes-plugin.minimalist-task-modal .modal-split-right:empty {
     display: none;
 }
 
@@ -370,6 +389,11 @@
         grid-template-columns: minmax(0, 1.1fr) minmax(var(--tn-modal-details-min-width), 1fr);
         grid-template-rows: auto minmax(0, 1fr);
         overflow: hidden;
+    }
+
+    /* A width saved in a wider window must still leave the fields their minimum. */
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-sized .modal-split-content {
+        grid-template-columns: minmax(0, 1.1fr) clamp(280px, var(--tn-task-modal-details-width), calc(100% - 360px));
     }
 
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .modal-split-primary {
@@ -405,8 +429,73 @@
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .modal-split-right {
         grid-area: 1 / 2 / 3 / 2;
         min-height: 0;
-        padding: var(--tn-modal-header-height) 0 0;
+        padding: 0;
         border-left: 1px solid var(--tn-hairline);
+        background: var(--tn-bg-primary);
+    }
+
+    /* The header shares the modal's title row, leaving the close button its corner */
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-header {
+        height: var(--tn-modal-header-height);
+        padding-inline: var(--tn-space-4) calc(var(--tn-modal-header-height) + var(--tn-space-1));
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-toggle-icon--pane {
+        display: flex;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-toggle-icon--section {
+        display: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--tn-space-1) * -1);
+        z-index: 2;
+        display: block;
+        width: var(--tn-space-2);
+        cursor: col-resize;
+        touch-action: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer::after {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--tn-space-1) - 1px);
+        width: 2px;
+        background: transparent;
+        content: "";
+        transition: background-color var(--tn-transition-fast);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled :is(.tn-task-modal__details-resizer:hover, .tn-task-modal__details-resizer:focus-visible)::after,
+    .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing .tn-task-modal__details-resizer::after {
+        background: var(--interactive-accent);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer:focus-visible {
+        outline: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing {
+        cursor: col-resize;
+        user-select: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-collapsed .modal-split-content {
+        grid-template-columns: minmax(0, 1fr) var(--tn-modal-details-rail-width);
+    }
+
+    /* Collapsed to a rail: the toggle sits under the close button */
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-collapsed .tn-task-modal__details-header {
+        flex-direction: column;
+        height: auto;
+        padding: var(--tn-modal-header-height) 0 0;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-collapsed :is(.tn-task-modal__details-header .detail-label, .tn-task-modal__details-resizer) {
+        display: none;
     }
 
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .modal-split-right .tn-task-modal__markdown-editor--details {
@@ -571,18 +660,31 @@
     padding-top: var(--tn-space-1);
 }
 
+/* Single values share rows; fields that hold several values take a full row, so their growth never unbalances one */
 .tasknotes-plugin .task-modal__field-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--tn-space-half);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--tn-modal-field-min-width), 1fr));
+    align-items: start;
+    gap: var(--tn-space-3) var(--tn-space-4);
+}
+
+.tasknotes-plugin .details-container > .setting-item + .task-modal__field-group {
+    margin-top: var(--tn-space-3);
+}
+
+.tasknotes-plugin .tn-task-modal__field {
+    min-width: 0;
+}
+
+.tasknotes-plugin .tn-task-modal__field--wide {
+    grid-column: 1 / -1;
 }
 
 .tasknotes-plugin.minimalist-task-modal .details-container .setting-item {
-    display: grid;
-    grid-template-columns: var(--tn-modal-field-label-width) minmax(0, 1fr);
-    align-items: start;
-    gap: 0 var(--tn-space-2);
-    min-height: var(--tn-control-md);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--tn-space-1);
     padding: 0;
     border: none;
 }
@@ -591,17 +693,16 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    min-height: var(--tn-control-md);
     margin: 0;
 }
 
-.tasknotes-plugin.minimalist-task-modal .details-container .setting-item-name {
+.tasknotes-plugin.minimalist-task-modal :is(.details-container .setting-item-name, .metadata-key, .modal-split-right .detail-label) {
     color: var(--tn-text-muted);
-    font-size: var(--tn-type-sm);
-    font-weight: var(--tn-font-weight-normal);
+    font-size: var(--tn-type-2xs);
+    font-weight: var(--tn-font-weight-semibold);
     line-height: 1.3;
-    text-transform: none;
-    letter-spacing: normal;
+    text-transform: uppercase;
+    letter-spacing: var(--tn-letter-spacing-label);
 }
 
 .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control {
@@ -618,9 +719,10 @@
     min-width: 0;
     height: var(--tn-control-md);
     padding: 0 var(--tn-space-2);
-    border: 1px solid transparent;
+    border: 1px solid var(--tn-hairline);
     border-radius: var(--tn-radius-md);
-    background: transparent;
+    background: var(--tn-bg-primary);
+    text-overflow: ellipsis;
     box-shadow: none;
     font-size: var(--tn-type-sm);
     transition: none;
@@ -699,14 +801,7 @@ body:not(.is-ios):not(.is-android) .tasknotes-plugin.minimalist-task-modal .deta
 }
 
 .tasknotes-plugin.minimalist-task-modal .details-container :is(.task-projects-list, .task-attachments-list) {
-    margin: 0 0 var(--tn-space-1) calc(var(--tn-modal-field-label-width) + var(--tn-space-2));
-}
-
-/* Phone-width panes give linked items the full width beneath their label */
-@container (max-width: 400px) {
-    .tasknotes-plugin.minimalist-task-modal .details-container :is(.task-projects-list, .task-attachments-list) {
-        margin-left: 0;
-    }
+    margin: var(--tn-space-1) 0 0;
 }
 
 .tasknotes-plugin.minimalist-task-modal .tn-modal__disclosure {
@@ -915,12 +1010,11 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 }
 
 .tasknotes-plugin .metadata-item {
-    display: grid;
-    grid-template-columns: var(--tn-modal-field-label-width) minmax(0, 1fr);
-    gap: 0 var(--tn-space-2);
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: var(--tn-space-half);
     min-width: 0;
-    min-height: var(--tn-control-md);
+    padding-block: var(--tn-space-1);
     font-size: var(--tn-type-sm);
 }
 
@@ -930,8 +1024,6 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin .metadata-value {
     min-width: 0;
-    /* Lines up with the text inside the editable fields above */
-    padding-inline-start: var(--tn-space-2);
     color: var(--tn-text-normal);
     overflow-wrap: anywhere;
 }
@@ -940,13 +1032,7 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin .completions-calendar-content {
     max-width: 200px;
-    margin: var(--tn-space-1) 0 0 calc(var(--tn-modal-field-label-width) + var(--tn-space-2));
-}
-
-@container (max-width: 400px) {
-    .tasknotes-plugin .completions-calendar-content {
-        margin-left: 0;
-    }
+    margin: var(--tn-space-1) 0 0;
 }
 
 /* RECURRING CALENDAR COMPONENT - BEM & MINIMALIST */

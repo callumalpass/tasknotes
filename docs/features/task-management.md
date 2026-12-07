@@ -19,6 +19,8 @@ TaskNotes also supports **Natural Language Creation**, which allows you to creat
 
 In most workflows, users combine both approaches: fast capture with natural language, then occasional structured edits in the modal when more precision is needed.
 
+In the modal, each field's label sits above it. Fields that hold one value share a row, while fields that can hold several, such as contexts, tags, projects, dependencies and list-type user fields, take a full row so they can grow without unbalancing their neighbours. On a wide window the note body opens in a **Details** pane beside the fields. Use the button at the top of the pane to fold it to a narrow rail and back, and drag the divider (or focus it and use the arrow keys) to change its width; double-click the divider to return to the default width. On a narrow window the details sit above the fields and fold with the chevron beside their label. The pane remembers whether it is folded and how wide it is on each device.
+
 ### Natural Language Selector Rules
 
 Tag, context, project and custom-field selectors must start at the beginning of input or after whitespace (including tabs). `Task @work` extracts a context; `task@work` and `Task (@work)` remain literal. Boundaries use the original input: `Task @work+project` extracts `work` but keeps `+project` in the title. These selector rules preserve email addresses such as `jane+work@example.com`, URL fragments, and `C++programming`. Status/priority phrase matching and date parsing are separate; this is not a general URL or code shield.
