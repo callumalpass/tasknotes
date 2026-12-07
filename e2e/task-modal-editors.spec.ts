@@ -106,6 +106,25 @@ test('the title is one line of a real editor, and Enter finishes a completion be
   await closeModal();
 });
 
+test('Tab indents and Shift+Tab outdents a list item in the details editor', async () => {
+  await openEdit();
+  await details().click();
+  await page.evaluate(() => {
+    const editor = (window as any).app.workspace.activeEditor.editor;
+    editor.setValue('alpha beta\n\n- [ ] one\n- [ ] two');
+    editor.setCursor({ line: 3, ch: 9 });
+  });
+  await page.keyboard.press('Tab');
+  await expect(details()).toBeFocused();
+  await expect.poll(activeValue).toMatch(/\n(\t| +)- \[ \] two$/);
+  await page.keyboard.press('Shift+Tab');
+  await expect.poll(activeValue).toBe('alpha beta\n\n- [ ] one\n- [ ] two');
+  await page.evaluate(() => (window as any).app.workspace.activeEditor.editor.setCursor({ line: 0, ch: 0 }));
+  await page.keyboard.press('Tab');
+  await expect(details()).not.toBeFocused();
+  await closeModal();
+});
+
 test('create opens compact, and More fields opens the pane layout edit uses', async () => {
   await page.evaluate(() => (window as any).app.plugins.plugins.tasknotes.openTaskCreationModal());
   await expect(modal().locator('.tn-task-modal__action-bar')).toBeVisible();
