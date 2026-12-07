@@ -777,6 +777,90 @@ body:not(.is-ios):not(.is-android) .tasknotes-plugin.minimalist-task-modal .deta
     color: var(--tn-text-muted);
 }
 
+/* List fields show each value as a pill, like list properties in Obsidian */
+.tasknotes-plugin .tn-list-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tn-space-1);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--tn-control-md);
+    padding: var(--tn-space-half) var(--tn-space-1);
+    border: 1px solid var(--tn-hairline);
+    border-radius: var(--tn-radius-md);
+    background: var(--tn-bg-primary);
+    cursor: text;
+}
+
+.tasknotes-plugin .tn-list-chips:focus-within {
+    outline: 2px solid var(--tn-focus-ring);
+    outline-offset: -1px;
+}
+
+.tasknotes-plugin .tn-list-chips__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tn-space-half);
+    min-width: 0;
+    max-width: 100%;
+    height: var(--tn-control-sm);
+    padding: 0 var(--tn-space-half) 0 var(--tn-space-2);
+    border: var(--pill-border-width, 1px) solid var(--pill-border-color, var(--tn-hairline));
+    border-radius: var(--tn-radius-full);
+    background: var(--pill-background, transparent);
+    color: var(--pill-color, var(--tn-text-normal));
+    font-size: var(--tn-type-xs);
+    cursor: default;
+}
+
+.tasknotes-plugin .tn-list-chips__chip--link {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--link-color) 12%, transparent);
+    color: var(--link-color);
+}
+
+.tasknotes-plugin .tn-list-chips__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tasknotes-plugin .tn-list-chips__remove {
+    flex: none;
+    width: var(--tn-space-4);
+    height: var(--tn-space-4);
+    padding: 0;
+    color: var(--tn-text-muted);
+    --icon-size: var(--icon-xs);
+}
+
+/* Obsidian's mobile buttons are 40px tall with 10px padding, which leaves the icon no room */
+body.is-mobile .tasknotes-plugin .tn-list-chips__remove {
+    width: var(--tn-space-5);
+    height: var(--tn-space-5);
+    min-height: 0;
+    padding: 0;
+    position: relative;
+}
+
+/* Widens the touch target without growing the pill. */
+body.is-mobile .tasknotes-plugin .tn-list-chips__remove::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--tn-space-3) * -1);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control .tn-list-chips > input.tn-list-chips__input {
+    flex: 1 1 6em;
+    width: auto;
+    height: var(--tn-control-sm);
+    padding: 0 var(--tn-space-1);
+    border: none;
+    background: transparent;
+    outline: none;
+}
+
 /* Time estimate: the unit sits after the field on the same line */
 .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control.task-modal__estimate-control {
     flex-wrap: nowrap;

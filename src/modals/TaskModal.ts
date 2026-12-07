@@ -119,6 +119,7 @@ import {
 import { createTaskModalTitleEditor } from "./taskModalTitleEditor";
 import { setTaskModalDetailsCollapsed } from "./taskModalLayout";
 import { attachTaskModalDetailsPane, isTaskModalDetailsPaneCollapsed } from "./taskModalDetailsPane";
+import { syncTaskModalInputValue } from "./taskModalListChips";
 import { resizeTaskModalTitleTextarea } from "./taskModalTitleInput";
 import { TaskFormModel, type TaskFormErrorField } from "./taskFormModel";
 import type { TaskSaveOutcome } from "./taskModalSave";
@@ -1148,7 +1149,7 @@ export abstract class TaskModal extends Modal {
 		return {
 			app: this.app,
 			plugin: this.plugin,
-			translate: (key) => this.t(key),
+			translate: (key, params) => this.t(key, params),
 			attachMobileKeyboardScrollGuard: (input) => {
 				this.attachMobileKeyboardScrollGuard(input);
 			},
@@ -1876,7 +1877,6 @@ export abstract class TaskModal extends Modal {
 }
 
 function syncUnfocusedInput(input: HTMLInputElement | undefined, value: string): void {
-	if (input && input !== input.ownerDocument.activeElement && input.value !== value) {
-		input.value = value;
-	}
+	if (!input || input === input.ownerDocument.activeElement) return;
+	syncTaskModalInputValue(input, value);
 }

@@ -64,9 +64,11 @@ for (const scalar of [false, true]) {
       }, path);
       await expect(page.locator('.modal .title-input')).toBeVisible();
       if (await page.locator('.modal .tn-task-modal__details-toggle').getAttribute('aria-expanded') !== 'true') await page.locator('.modal .tn-task-modal__details-toggle').click();
-      const input = page.locator('.modal input[placeholder="Add tags"]');
-      await expect(input).toHaveValue(/task\/context\/onscreen/);
-      await input.fill(scalar ? 'task' : 'task, health');
+      const tags = page.locator('.modal .tn-task-modal__field[data-field-id="tags"]');
+      const pills = tags.locator('.tn-list-chips__label');
+      await expect(pills.filter({ hasText: 'task/context/onscreen' })).toHaveCount(1);
+      await tags.getByRole('button', { name: /^Remove #?task\/context\/onscreen$/ }).click();
+      if (scalar) await tags.locator('input.tn-list-chips__input').pressSequentially('task');
       await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
       const expected = scalar ? ['task'] : ['health', 'task'];
       await expect.poll(() => page.evaluate(path => {
@@ -79,7 +81,7 @@ for (const scalar of [false, true]) {
         const plugin = (window as any).app.plugins.plugins.tasknotes;
         await plugin.openTaskEditModal(await plugin.cacheManager.getTaskInfo(path));
       }, path);
-      await expect(input).toHaveValue(expected.join(', '));
+      await expect(pills).toHaveText(expected);
       await page.locator('.modal').getByRole('button', { name: 'Cancel', exact: true }).click();
     });
   }

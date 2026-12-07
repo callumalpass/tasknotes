@@ -6,6 +6,8 @@ import { DateTimePickerModal } from "./DateTimePickerModal";
 import type { UserMappedField } from "../types/settings";
 import { attachDateInputBehavior } from "../ui/dateInputBehavior";
 import { stringifyUnknown } from "../utils/stringUtils";
+import { attachTaskModalListChips, syncTaskModalInputValue } from "./taskModalListChips";
+import { taskModalListChipRemoveLabel } from "./taskModalMetadataFields";
 import { UserFieldSuggest } from "./taskModalSuggests";
 import {
 	isTruthyUserFieldValue,
@@ -69,12 +71,13 @@ export function createTaskModalConfiguredUserField(
 					? currentValue.map(userFieldValueToString).join(", ")
 					: userFieldValueToString(currentValue);
 
-				text.setValue(displayValue).onChange((value) => {
-					onValueChange(
-						field.key,
-						field.type === "list" ? parseListUserFieldInput(value) : value
+				if (field.type === "list") {
+					attachListChips(context, text.inputEl, displayValue, (value) =>
+						onValueChange(field.key, parseListUserFieldInput(value))
 					);
-				});
+				} else {
+					text.setValue(displayValue).onChange((value) => onValueChange(field.key, value));
+				}
 				registerTextInput(context, inputRefs, field, text.inputEl);
 			});
 			break;
@@ -151,7 +154,7 @@ export function updateTaskModalUserFieldControls(
 		const input = options.inputRefs.get(field.key);
 		// Rewriting the field being typed in would move the caret.
 		if (input && input !== input.ownerDocument.activeElement) {
-			input.value = userFieldValueToInputString(currentValue);
+			syncTaskModalInputValue(input, userFieldValueToInputString(currentValue));
 		}
 
 		const toggle = options.toggleRefs.get(field.key);
@@ -203,11 +206,10 @@ function createTaskModalUserFieldSectionControl(
 						? stringifyUnknown(currentValue)
 						: "";
 
-				text.setPlaceholder(context.translate(msg({ message: "item1, item2, item3", context: "modals.task.userFields.listPlaceholder" })))
-					.setValue(displayValue)
-					.onChange((value) => {
-						options.onValueChange(field.key, parseNullableListUserFieldInput(value));
-					});
+				text.setPlaceholder(context.translate(msg({ message: "item1, item2, item3", context: "modals.task.userFields.listPlaceholder" })));
+				attachListChips(context, text.inputEl, displayValue, (value) =>
+					options.onValueChange(field.key, parseNullableListUserFieldInput(value))
+				);
 				registerTextInput(context, options.inputRefs, field, text.inputEl);
 
 				const oldPreview = options.container.querySelector(".user-field-link-preview");
@@ -284,6 +286,20 @@ function createTaskModalDateUserField(
 				picker.open();
 			});
 		}
+	});
+}
+
+function attachListChips(
+	context: TaskModalUserFieldContext,
+	input: HTMLInputElement,
+	value: string,
+	onChange: (value: string) => void
+): void {
+	attachTaskModalListChips({
+		input,
+		value,
+		removeLabel: (item) => taskModalListChipRemoveLabel(context.translate, item),
+		onChange,
 	});
 }
 
