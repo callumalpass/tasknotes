@@ -100,14 +100,6 @@ export function normalizeStatusCategories(statuses: StatusConfig[]): StatusConfi
 	});
 }
 
-export function countStatusCategories(statuses: StatusConfig[]): Record<StatusCategory, number> {
-	const counts: Record<StatusCategory, number> = { planned: 0, "in-progress": 0, completed: 0 };
-	for (const status of normalizeStatusCategories(statuses)) {
-		counts[status.category ?? "planned"]++;
-	}
-	return counts;
-}
-
 export const STATUS_CATEGORY_LABELS: Record<StatusCategory, MessageDescriptor> = {
 	planned: msg({ message: "Not started", context: "settings.taskProperties.taskStatuses.categories.planned" }),
 	"in-progress": msg({ message: "Started", context: "settings.taskProperties.taskStatuses.categories.inProgress" }),
@@ -117,8 +109,8 @@ export const STATUS_CATEGORY_LABELS: Record<StatusCategory, MessageDescriptor> =
 const START_CATEGORIES: readonly StatusCategory[] = ["planned", "in-progress"];
 
 export function findMissingStartCategories(statuses: StatusConfig[]): StatusCategory[] {
-	const counts = countStatusCategories(statuses);
-	return START_CATEGORIES.filter((category) => counts[category] === 0);
+	const present = new Set(normalizeStatusCategories(statuses).map((status) => status.category));
+	return START_CATEGORIES.filter((category) => !present.has(category));
 }
 
 /** One whole sentence per case, so no translation has to join category names. `missing` must be non-empty. */
