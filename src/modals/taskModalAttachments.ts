@@ -2,7 +2,7 @@ import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { attachmentPathFromReference, canonicalAttachmentReference } from "@tasknotes/model";
 import { Setting, setIcon, setTooltip } from "obsidian";
-import { styleTaskModalListAction } from "./taskModalOrganizationFields";
+import { makeTaskModalListSectionFoldable, styleTaskModalListAction } from "./taskModalOrganizationFields";
 
 /**
  * One row in the task modal attachment list.
@@ -205,7 +205,7 @@ export class TaskModalAttachmentsField {
 		this.options = options;
 		const t = options.translate;
 		this.fieldEl = options.container.createDiv({
-			cls: ["task-attachments-field", "tn-task-modal__list-section"],
+			cls: "task-attachments-field",
 		});
 
 		this.fileInput = this.fieldEl.createEl("input", {
@@ -240,7 +240,7 @@ export class TaskModalAttachmentsField {
 					.onClick(() => {
 						options.pickVaultFile((file) => this.addVaultFile(file));
 					});
-				styleTaskModalListAction(setting, button);
+				styleTaskModalListAction(button);
 				button.buttonEl.addClass("task-attachments-add");
 				this.addButtonEl = button.buttonEl;
 			})
@@ -266,11 +266,12 @@ export class TaskModalAttachmentsField {
 					.onClick(() => {
 						this.fileInput.click();
 					});
-				styleTaskModalListAction(setting, button);
+				styleTaskModalListAction(button);
 				button.buttonEl.addClass("task-attachments-import");
 			});
 
 		this.listEl = this.fieldEl.createEl("ul", { cls: "task-attachments-list" });
+		makeTaskModalListSectionFoldable(this.fieldEl, setting, this.listEl);
 
 		this.fieldEl.addEventListener("dragover", (event) => {
 			if (!event.dataTransfer?.types.includes("Files")) return;

@@ -20,31 +20,92 @@ export interface CreateTaskModalOrganizationFieldOptions {
 	listElement?: HTMLElement;
 }
 
-/** Places a list's add action on the same line as its label, as a small button with a plus icon. */
-export function styleTaskModalListAction(setting: Setting, button: ButtonComponent): void {
-	setting.settingEl.addClass("tn-task-modal__list-header");
+/** Styles the button as the list header's small add action. */
+export function styleTaskModalListAction(button: ButtonComponent): void {
 	const { buttonEl } = button;
 	buttonEl.addClasses(["tn-btn", "tn-btn--sm", "tn-task-modal__list-action"]);
-	const icon = buttonEl.createSpan({ cls: "tn-task-modal__list-action-icon" });
+	const icon = buttonEl.createSpan({ cls: "tn-task-modal__list-action-icon", prepend: true });
 	setIcon(icon, "plus");
-	buttonEl.prepend(icon);
+}
+
+/**
+ * Folds the list when its header is tapped and shows how many items it holds.
+ * An empty list does not fold, and a list unfolds when an item is added.
+ */
+export function makeTaskModalListSectionFoldable(
+	section: HTMLElement,
+	setting: Setting,
+	list: HTMLElement
+): void {
+	const { controlEl, nameEl, settingEl } = setting;
+	section.addClass("tn-task-modal__list-section");
+	settingEl.addClass("tn-task-modal__list-header");
+	const chevron = nameEl.createSpan({ cls: "tn-task-modal__list-chevron", prepend: true });
+	setIcon(chevron, "chevron-down");
+	// The space keeps a screen reader from reading the title and count as one word.
+	nameEl.appendText(" ");
+	const countEl = nameEl.createSpan({ cls: "tn-task-modal__list-count" });
+
+	const setCollapsed = (collapsed: boolean) => {
+		section.toggleClass("is-collapsed", collapsed);
+		if (list.childElementCount > 0) {
+			nameEl.setAttr("aria-expanded", collapsed ? "false" : "true");
+		}
+	};
+	const toggle = () => {
+		if (list.childElementCount > 0) setCollapsed(!section.hasClass("is-collapsed"));
+	};
+
+	settingEl.addEventListener("click", (event) => {
+		if (controlEl.contains(event.target as Node | null)) {
+			setCollapsed(false);
+		} else {
+			toggle();
+		}
+	});
+	nameEl.addEventListener("keydown", (event) => {
+		if (event.key !== "Enter" && event.key !== " ") return;
+		event.preventDefault();
+		if (!event.repeat) toggle();
+	});
+
+	let shownCount = 0;
+	const showCount = () => {
+		const count = list.childElementCount;
+		const hasItems = count > 0;
+		countEl.setText(hasItems ? String(count) : "");
+		section.toggleClass("has-items", hasItems);
+		if (hasItems) {
+			nameEl.setAttrs({ role: "button", tabindex: "0" });
+			setCollapsed(count <= shownCount && section.hasClass("is-collapsed"));
+			shownCount = count;
+		} else {
+			section.removeClass("is-collapsed");
+			for (const attr of ["role", "tabindex", "aria-expanded"]) {
+				nameEl.removeAttribute(attr);
+			}
+		}
+	};
+	showCount();
+	new MutationObserver(showCount).observe(list, { childList: true });
 }
 
 export function createTaskModalListField(
 	container: HTMLElement,
 	options: TaskModalListFieldOptions
 ): HTMLElement {
-	container.addClass("tn-task-modal__list-section");
 	const setting = new Setting(container).setName(options.label);
 	setting.addButton((button) => {
 		button
 			.setButtonText(options.buttonText)
 			.setTooltip(options.buttonTooltip)
 			.onClick(options.onButtonClick);
-		styleTaskModalListAction(setting, button);
+		styleTaskModalListAction(button);
 	});
 
-	return options.listElement ?? container.createDiv({ cls: "task-projects-list" });
+	const list = options.listElement ?? container.createDiv({ cls: "task-projects-list" });
+	makeTaskModalListSectionFoldable(container, setting, list);
+	return list;
 }
 
 export function createTaskModalProjectsField(
