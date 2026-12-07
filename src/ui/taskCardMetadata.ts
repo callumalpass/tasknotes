@@ -12,7 +12,8 @@ import {
 	updateMetadataVisibility,
 	type TaskCardPropertyOptions,
 } from "./taskCardProperties";
-import { resolveBlockedConstraint } from "./taskCardRelationships";
+import { getBlockedEndpointLabel } from "./taskCardHelpers";
+import { BLOCKED_STATE_CLASSES, resolveBlockedConstraint } from "./taskCardRelationships";
 import { prepareInteractiveControl } from "./taskCardIndicators";
 import { openPopover } from "./kit/popover";
 import { BLOCKING_TASKS_SELECTOR } from "./taskCardRelationshipExpansion";
@@ -320,21 +321,9 @@ function createBlockedMetadataPill(config: RenderTaskCardMetadataConfig): HTMLEl
 		return null;
 	}
 	const isFinish = blocked.state === "finish";
-	const blockedLabel = plugin.i18n.translate(
-		isFinish
-			? msg({ message: "{label} · finish", context: "ui.taskCard.blockedFinish" })
-			: msg({ message: "{label} · start", context: "ui.taskCard.blockedStart" }),
-		{
-			label: plugin.i18n.translate(
-				msg({ message: "Blocked", context: "ui.taskCard.blockedBadge" })
-			),
-		}
-	);
-	const pillText = `${blockedLabel} (${blocked.count})`;
+	const pillText = `${getBlockedEndpointLabel(plugin, blocked.state)} (${blocked.count})`;
 	const blockedPill = metadataLine.createSpan({
-		cls: `task-card__metadata-pill task-card__metadata-pill--blocked ${
-			isFinish ? "is-finish-blocked" : "is-start-blocked"
-		}`,
+		cls: `task-card__metadata-pill task-card__metadata-pill--blocked ${BLOCKED_STATE_CLASSES[blocked.state]}`,
 		text: pillText,
 	});
 	setTooltip(

@@ -553,13 +553,11 @@ msgid "{interval, plural, =1 {Yearly} other {Every # years}}"
 msgstr "{interval, plural, =1 {每年} other {每 # 年}}"
 
 #: src/i18n/messages.ts
-#: src/ui/taskCardMetadata.ts
 msgctxt "ui.taskCard.blockedFinish"
 msgid "{label} · finish"
 msgstr "{label} · 完成"
 
 #: src/i18n/messages.ts
-#: src/ui/taskCardMetadata.ts
 msgctxt "ui.taskCard.blockedStart"
 msgid "{label} · start"
 msgstr "{label} · 开始"
@@ -1988,7 +1986,6 @@ msgid "Blocked"
 msgstr "受阻"
 
 #: src/i18n/messages.ts
-#: src/ui/taskCardMetadata.ts
 #: src/ui/taskCardRelationshipExpansion.ts
 msgctxt "ui.taskCard.blockedBadge"
 msgid "Blocked"
