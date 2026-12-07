@@ -5,6 +5,7 @@ let instance: ObsidianApp;
 let page: Page;
 const run = `ModalLayout-${Date.now()}`;
 const taskPath = `${run}/Layout.md`;
+const pillsPath = `${run}/Pills.md`;
 const storageKey = 'tasknotes-task-modal-details-pane';
 const modal = () => page.locator('.modal.mod-tasknotes');
 const layout = () => page.locator('.modal-container.minimalist-task-modal');
@@ -14,33 +15,46 @@ const resizer = () => modal().locator('.tn-task-modal__details-resizer');
 const details = () => modal().locator('.tn-task-modal__markdown-editor--details');
 const field = (id: string) => modal().locator(`.tn-task-modal__field[data-field-id="${id}"]`);
 
-async function openEdit(): Promise<void> {
-  await page.evaluate(async taskPath => {
+async function openEdit(path = taskPath): Promise<void> {
+  await page.evaluate(async path => {
     const plugin = (window as any).app.plugins.plugins.tasknotes;
-    await plugin.openTaskEditModal(await plugin.cacheManager.getTaskInfo(taskPath));
-  }, taskPath);
+    await plugin.openTaskEditModal(await plugin.cacheManager.getTaskInfo(path));
+  }, path);
   await expect(modal()).toBeVisible();
 }
 
 async function closeModal(): Promise<void> {
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Discard changes', exact: true }).click({ timeout: 1000 }).catch(() => {});
   await expect(modal()).toHaveCount(0);
+}
+
+function storedContexts(path: string): Promise<unknown> {
+  return page.evaluate(path => {
+    const app = (window as any).app;
+    return app.metadataCache.getFileCache(app.vault.getAbstractFileByPath(path))?.frontmatter?.contexts;
+  }, path);
 }
 
 test.beforeAll(async () => {
   instance = await launchObsidian();
   page = instance.page;
   await setObsidianViewport(page, { width: 1280, height: 860 });
-  await page.evaluate(async ({ run, taskPath, storageKey }) => {
+  await page.evaluate(async ({ run, paths }) => {
     const app = (window as any).app;
     const plugin = app.plugins.plugins.tasknotes;
     plugin.settings.enableModalSplitLayout = true;
-    app.saveLocalStorage(storageKey, null);
     await app.vault.createFolder(run);
-    await app.vault.create(taskPath, `---\ntags: [task]\ntitle: Layout\nstatus: ${plugin.settings.defaultTaskStatus}\npriority: ${plugin.settings.defaultTaskPriority}\ncontexts: [home, office, errands, phone, computer, waiting]\n---\n\nnotes\n`);
-  }, { run, taskPath, storageKey });
-  await expect.poll(() => page.evaluate(async taskPath => Boolean(await (window as any).app.plugins.plugins.tasknotes.cacheManager.getTaskInfo(taskPath)), taskPath)).toBe(true);
+    for (const [title, path] of paths) {
+      await app.vault.create(path, `---\ntags: [task]\ntitle: ${title}\nstatus: ${plugin.settings.defaultTaskStatus}\npriority: ${plugin.settings.defaultTaskPriority}\ncontexts: [home, office, errands, phone, computer, waiting]\n---\n\nnotes\n`);
+    }
+  }, { run, paths: [['Layout', taskPath], ['Pills', pillsPath]] });
+  for (const path of [taskPath, pillsPath]) {
+    await expect.poll(() => page.evaluate(async path => Boolean(await (window as any).app.plugins.plugins.tasknotes.cacheManager.getTaskInfo(path)), path)).toBe(true);
+  }
+});
+
+test.beforeEach(async () => {
+  await page.evaluate(key => (window as any).app.saveLocalStorage(key, null), storageKey);
 });
 
 test.afterAll(async () => {
@@ -67,6 +81,27 @@ test('labels sit above their fields, and multi-value fields take a full row', as
   const estimate = await field('time-estimate').boundingBox();
   expect(estimate!.width).toBeLessThan(group!.width);
   await closeModal();
+});
+
+test('contexts added and removed as pills are saved to the task', async () => {
+  await openEdit(pillsPath);
+  const chips = field('contexts').locator('.tn-list-chips__label');
+  await expect(chips).toHaveText(['home', 'office', 'errands', 'phone', 'computer', 'waiting']);
+
+  const input = field('contexts').locator('input.tn-list-chips__input');
+  await input.click();
+  await page.keyboard.type('calls,');
+  await expect(chips).toHaveText(['home', 'office', 'errands', 'phone', 'computer', 'waiting', 'calls']);
+  await expect(input).toHaveValue('');
+
+  await field('contexts').getByRole('button', { name: 'Remove phone' }).click();
+  await expect(chips).toHaveText(['home', 'office', 'errands', 'computer', 'waiting', 'calls']);
+
+  await modal().getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(modal()).toHaveCount(0);
+  // Saving reorders contexts, so only the set is checked.
+  await expect.poll(() => storedContexts(pillsPath)).toEqual(expect.arrayContaining(['home', 'office', 'errands', 'computer', 'waiting', 'calls']));
+  expect(await storedContexts(pillsPath)).toHaveLength(6);
 });
 
 test('the details drawer collapses to a rail and stays collapsed on the next open', async () => {

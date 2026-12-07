@@ -115,17 +115,15 @@ test('adding a context to YAML null never carries a fake null string into the fi
 test('clearing the last item in every list does not persist null strings', async () => {
   await open('Last');
   const modal = page.locator('.modal');
-  await modal.getByPlaceholder('Add contexts', { exact: true }).fill('');
-  await modal.getByPlaceholder('Add tags', { exact: true }).fill('');
-  // Clearing tags opens autocomplete; dismiss it before clicking controls behind it.
-  if (await page.locator('.suggestion-container:visible').count()) {
-    await modal.getByPlaceholder('Add tags', { exact: true }).press('Escape');
-    await expect(page.locator('.suggestion-container:visible')).toHaveCount(0);
-    await expect(modal).toBeVisible();
+  for (const item of ['work', 'last-tag', 'project', 'task', 'last-item']) {
+    await modal.getByRole('button', { name: `Remove ${item}`, exact: true }).click();
+    // Removing a pill focuses its field, which can open autocomplete over the controls behind it.
+    if (await page.locator('.suggestion-container:visible').count()) {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.suggestion-container:visible')).toHaveCount(0);
+      await expect(modal).toBeVisible();
+    }
   }
-  await modal.getByRole('button', { name: 'Remove project', exact: true }).click();
-  await modal.getByRole('button', { name: 'Remove task', exact: true }).click();
-  await modal.locator('.setting-item').filter({ hasText: 'Custom list' }).locator('input').fill('');
   await modal.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(modal).toHaveCount(0);
   const keys = await page.evaluate(() => {

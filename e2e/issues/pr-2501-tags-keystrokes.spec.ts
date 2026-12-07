@@ -38,30 +38,25 @@ async function openCreate(mobile: boolean, nlp: boolean): Promise<void> {
 }
 
 for (const mobile of [false, true]) {
-  test(`typing comma-separated tags preserves the separator in the create modal${mobile ? ' (phone layout)' : ''}`, async () => {
+  test(`typing comma-separated tags keeps each finished value in the create modal${mobile ? ' (phone layout)' : ''}`, async () => {
     const page = instance.page;
     await openCreate(mobile, false);
-    const tags = page.locator('.modal.mod-tasknotes input[placeholder="Add tags"]');
+    const field = (id: string) => page.locator(`.modal.mod-tasknotes .tn-task-modal__field[data-field-id="${id}"]`);
+    const tags = field('tags').locator('input.tn-list-chips__input');
+    const contexts = field('contexts').locator('input.tn-list-chips__input');
     await expect(tags).toBeVisible();
 
-    // Control: a single input event supplies an already-complete list.
-    await tags.fill('work, home');
-    await expect(tags).toHaveValue('work, home');
-    await tags.fill('');
-
-    // Real typing must retain the comma before the second tag is entered.
     await tags.pressSequentially('work, home', { delay: 50 });
-    await expect(tags).toHaveValue('work, home');
+    await expect(field('tags').locator('.tn-list-chips__label')).toHaveText(['work']);
+    await expect(tags).toHaveValue('home');
 
-    // Sanitising still applies once the field is left.
-    await tags.pressSequentially(', ', { delay: 50 });
-    await expect(tags).toHaveValue('work, home, ');
-    const contexts = page.locator('.modal.mod-tasknotes input[placeholder="Add contexts"]');
     await contexts.click();
-    await expect(tags).toHaveValue('work, home');
+    await expect(field('tags').locator('.tn-list-chips__label')).toHaveText(['work', 'home']);
+    await expect(tags).toHaveValue('');
 
     await contexts.pressSequentially('office, phone', { delay: 50 });
-    await expect(contexts).toHaveValue('office, phone');
+    await expect(field('contexts').locator('.tn-list-chips__label')).toHaveText(['office']);
+    await expect(contexts).toHaveValue('phone');
     await page.locator('.modal.mod-tasknotes').getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.locator('.modal').filter({ hasText: 'Unsaved changes' }).getByRole('button', { name: 'Discard changes', exact: true }).click();
     await expect(page.locator('.modal.mod-tasknotes')).toHaveCount(0);

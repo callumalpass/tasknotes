@@ -9603,6 +9603,11 @@ msgctxt "settings.integrations.subscriptionsList.typeOptions.remote"
 msgid "Remote URL"
 msgstr "远程URL"
 
+#: src/modals/taskModalMetadataFields.ts
+msgctxt "modals.task.listChips.remove"
+msgid "Remove {item}"
+msgstr "移除 {item}"
+
 #: src/modals/taskModalAttachments.ts
 msgctxt "modals.task.attachments.removeAriaLabel"
 msgid "Remove {name} from this task"
