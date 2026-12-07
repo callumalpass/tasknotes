@@ -899,15 +899,99 @@ body.is-mobile .tasknotes-plugin .tn-list-chips__remove::after {
     overflow-y: var(--tn-task-modal-title-overflow-y, hidden);
 }
 
-/* Value-column actions read as an empty value, like the rows around them */
-.tasknotes-plugin.tn-modal .details-container button.tn-task-modal__field-action {
-    justify-content: flex-start;
-    color: var(--tn-text-muted);
-    font-weight: var(--tn-font-weight-normal);
+.tasknotes-plugin.minimalist-task-modal .details-container .setting-item.tn-task-modal__list-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tn-space-1) var(--tn-space-3);
+    padding: var(--tn-space-1) var(--tn-space-1) var(--tn-space-1) var(--tn-space-3);
 }
 
-.tasknotes-plugin.minimalist-task-modal .details-container :is(.task-projects-list, .task-attachments-list) {
-    margin: var(--tn-space-1) 0 0;
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-header .setting-item-info {
+    align-self: center;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-header .setting-item-control {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    width: auto;
+    min-height: 0;
+    margin-inline-start: auto;
+}
+
+.tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action {
+    padding-inline: var(--tn-space-1) var(--tn-space-2);
+    color: var(--tn-text-muted);
+}
+
+@media (hover: hover) {
+    .tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action:hover {
+        background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+        border-color: color-mix(in srgb, var(--interactive-accent) 35%, var(--tn-border-color));
+        color: var(--tn-text-accent);
+    }
+}
+
+.tasknotes-plugin .tn-task-modal__list-action-icon {
+    display: flex;
+    --icon-size: var(--icon-xs);
+}
+
+body.is-mobile .tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding-block: 0;
+}
+
+/* Widens the touch target to the header's full height without growing the button. */
+body.is-mobile .tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--tn-touch-target) - var(--tn-control-sm)) / -2) 0;
+}
+
+body.is-mobile .tasknotes-plugin.minimalist-task-modal .details-container .setting-item.tn-task-modal__list-header {
+    padding-block: calc((var(--tn-touch-target) - var(--tn-control-sm)) / 2);
+}
+
+/* The section takes the header's shade and the list paints over it, so an empty list leaves a rounded header */
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section {
+    border: 1px solid var(--tn-border-color);
+    border-radius: var(--tn-radius-lg);
+    background: color-mix(in srgb, var(--text-normal) 6%, var(--background-primary));
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-projects-list, .task-attachments-list) {
+    margin: 0;
+    border-radius: var(--tn-radius-none) var(--tn-radius-none) var(--tn-radius-lg) var(--tn-radius-lg);
+    background: var(--background-primary);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section .tn-task-modal__project-list {
+    padding: var(--tn-space-2) var(--tn-space-3);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item) {
+    padding: var(--tn-space-1) var(--tn-space-2);
+    border: none;
+    border-radius: var(--tn-radius-none);
+    background: transparent;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item) + :is(.task-project-item, .task-attachment-item) {
+    border-top: 1px solid var(--tn-hairline);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item):last-child {
+    border-radius: var(--tn-radius-none) var(--tn-radius-none) var(--tn-radius-lg) var(--tn-radius-lg);
+}
+
+@media (hover: hover) {
+    .tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item):hover {
+        background: var(--background-modifier-hover);
+    }
 }
 
 .tasknotes-plugin.minimalist-task-modal .tn-modal__disclosure {
@@ -1416,22 +1500,9 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
     border-radius: var(--tn-radius-sm);
 }
 
-.tasknotes-plugin.minimalist-task-modal .details-container .task-project-item--task-card:not(.tn-chip) {
-    border: 1px solid var(--tn-hairline);
-    border-radius: var(--tn-radius-md);
-    background: var(--background-primary);
-}
-
-@media (hover: hover) {
-    .tasknotes-plugin.minimalist-task-modal .details-container .task-project-item--task-card:not(.tn-chip):hover {
-        border-color: var(--background-modifier-border-hover);
-    }
-}
-
 .tasknotes-plugin .task-projects-list:not(.tn-task-modal__project-list, :empty) {
     display: flex;
     flex-direction: column;
-    gap: var(--tn-space-1);
 }
 
 /* Scoped above the card's own narrow-container grid, which stacks the title over the metadata */
@@ -1782,6 +1853,10 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
     list-style: none;
     margin: 0;
     padding: 0;
+}
+
+.tasknotes-plugin .task-attachments-list.is-empty {
+    display: none;
 }
 
 .tasknotes-plugin .task-attachment-item {

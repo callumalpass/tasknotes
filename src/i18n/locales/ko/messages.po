@@ -1215,6 +1215,11 @@ msgctxt "settings.integrations.webhooks.labels.active"
 msgid "Active:"
 msgstr "활성:"
 
+#: src/modals/taskModalOrganizationFields.ts
+msgctxt "modals.task.organization.addButton"
+msgid "Add"
+msgstr "추가"
+
 #: src/components/task-context-menu/relationships.ts
 msgctxt "contextMenus.task.dependencies.addBlockedBy"
 msgid "Add “blocked by”…"
@@ -1277,11 +1282,6 @@ msgctxt "modals.task.timeEstimatePlaceholder"
 msgid "Add estimate"
 msgstr "예상 시간 추가"
 
-#: src/modals/taskModalAttachments.ts
-msgctxt "modals.task.attachments.addFromVaultButton"
-msgid "Add from vault"
-msgstr "보관함에서 추가"
-
 #: src/settings/components/ListEditorComponent.ts
 msgctxt "settings/components/ListEditorComponent: ListEditorComponent.renderAddButton text"
 msgid "Add Item"
@@ -1339,11 +1339,6 @@ msgctxt "settings.taskProperties.taskStatuses.addNew.buttonText"
 msgid "Add status"
 msgstr "상태 추가"
 
-#: src/modals/taskModalOrganizationFields.ts
-msgctxt "modals.task.organization.addSubtasksButton"
-msgid "Add subtask"
-msgstr "하위 작업 추가"
-
 #: src/commands/taskNotesCommands.ts
 msgctxt "commands.addSubtaskToCurrentNote"
 msgid "Add subtask to current note"
@@ -1360,7 +1355,6 @@ msgid "Add tags"
 msgstr "태그 추가"
 
 #: src/bases/CalendarView.ts
-#: src/modals/taskModalOrganizationFields.ts
 #: src/modals/TimeblockCreationModal.ts
 #: src/modals/TimeblockInfoModal.ts
 msgctxt "modals.task.dependencies.addTaskButton"
@@ -1391,11 +1385,6 @@ msgstr "시간 기록 추가"
 msgctxt "contextMenus.task.addToCalendar"
 msgid "Add to calendar"
 msgstr "캘린더에 추가"
-
-#: src/modals/taskModalOrganizationFields.ts
-msgctxt "modals.task.organization.addToProjectButton"
-msgid "Add to project"
-msgstr "프로젝트에 추가"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/modals/TaskModal.ts
@@ -6163,6 +6152,11 @@ msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekdays.friday"
 msgid "Friday"
 msgstr "금요일"
 
+#: src/modals/taskModalAttachments.ts
+msgctxt "modals.task.attachments.fromVaultButton"
+msgid "From vault"
+msgstr "보관함에서"
+
 #: src/settings/native/general.ts
 msgctxt "settings.general.frontmatter.header"
 msgid "Frontmatter"
@@ -6511,9 +6505,9 @@ msgid "Identify tasks by"
 msgstr "작업 식별 기준"
 
 #: src/modals/taskModalAttachments.ts
-msgctxt "modals.task.attachments.importButton"
-msgid "Import file"
-msgstr "파일 가져오기"
+msgctxt "modals.task.attachments.importShortButton"
+msgid "Import"
+msgstr "가져오기"
 
 #: src/i18n/recurrence.ts
 msgctxt "recurrence detail months"

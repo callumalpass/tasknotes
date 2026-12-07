@@ -1217,6 +1217,11 @@ msgctxt "settings.integrations.webhooks.labels.active"
 msgid "Active:"
 msgstr "Ativo:"
 
+#: src/modals/taskModalOrganizationFields.ts
+msgctxt "modals.task.organization.addButton"
+msgid "Add"
+msgstr "Adicionar"
+
 #: src/components/task-context-menu/relationships.ts
 msgctxt "contextMenus.task.dependencies.addBlockedBy"
 msgid "Add “blocked by”…"
@@ -1279,11 +1284,6 @@ msgctxt "modals.task.timeEstimatePlaceholder"
 msgid "Add estimate"
 msgstr "Adicionar estimativa"
 
-#: src/modals/taskModalAttachments.ts
-msgctxt "modals.task.attachments.addFromVaultButton"
-msgid "Add from vault"
-msgstr "Adicionar do cofre"
-
 #: src/settings/components/ListEditorComponent.ts
 msgctxt "settings/components/ListEditorComponent: ListEditorComponent.renderAddButton text"
 msgid "Add Item"
@@ -1341,11 +1341,6 @@ msgctxt "settings.taskProperties.taskStatuses.addNew.buttonText"
 msgid "Add status"
 msgstr "Adicionar status"
 
-#: src/modals/taskModalOrganizationFields.ts
-msgctxt "modals.task.organization.addSubtasksButton"
-msgid "Add subtask"
-msgstr "Adicionar subtarefa"
-
 #: src/commands/taskNotesCommands.ts
 msgctxt "commands.addSubtaskToCurrentNote"
 msgid "Add subtask to current note"
@@ -1362,7 +1357,6 @@ msgid "Add tags"
 msgstr "Adicionar etiquetas"
 
 #: src/bases/CalendarView.ts
-#: src/modals/taskModalOrganizationFields.ts
 #: src/modals/TimeblockCreationModal.ts
 #: src/modals/TimeblockInfoModal.ts
 msgctxt "modals.task.dependencies.addTaskButton"
@@ -1393,11 +1387,6 @@ msgstr "Adicionar registro de tempo"
 msgctxt "contextMenus.task.addToCalendar"
 msgid "Add to calendar"
 msgstr "Adicionar ao calendário"
-
-#: src/modals/taskModalOrganizationFields.ts
-msgctxt "modals.task.organization.addToProjectButton"
-msgid "Add to project"
-msgstr "Adicionar ao projeto"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/modals/TaskModal.ts
@@ -6165,6 +6154,11 @@ msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekdays.friday"
 msgid "Friday"
 msgstr "Sexta-feira"
 
+#: src/modals/taskModalAttachments.ts
+msgctxt "modals.task.attachments.fromVaultButton"
+msgid "From vault"
+msgstr "Do cofre"
+
 #: src/settings/native/general.ts
 msgctxt "settings.general.frontmatter.header"
 msgid "Frontmatter"
@@ -6513,9 +6507,9 @@ msgid "Identify tasks by"
 msgstr "Identificar tarefas por"
 
 #: src/modals/taskModalAttachments.ts
-msgctxt "modals.task.attachments.importButton"
-msgid "Import file"
-msgstr "Importar arquivo"
+msgctxt "modals.task.attachments.importShortButton"
+msgid "Import"
+msgstr "Importar"
 
 #: src/i18n/recurrence.ts
 msgctxt "recurrence detail months"

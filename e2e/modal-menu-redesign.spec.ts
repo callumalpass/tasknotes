@@ -384,7 +384,7 @@ test('project selector retains native cancellation and delete offers Undo', asyn
   const modal = page.locator('.modal.mod-tasknotes');
   await expect(modal.locator('.title-input')).toBeVisible();
   if (await modal.locator('.tn-task-modal__details-toggle').getAttribute('aria-expanded') !== 'true') await modal.locator('.tn-task-modal__details-toggle').click();
-  await modal.getByText('Add to project', { exact: true }).click();
+  await modal.getByRole('button', { name: 'Select a project note using fuzzy search', exact: true }).click();
   const selector = page.locator('.prompt.tn-modal');
   await expect(selector.locator('input')).toBeFocused();
   await page.screenshot({ path: 'test-results/modal-menu/project-selector.png', clip: (await selector.boundingBox())! });
@@ -434,8 +434,7 @@ for (const mode of ['create', 'edit']) {
       const observer = new MutationObserver(() => {
         const modal = document.querySelector('.modal.mod-tasknotes');
         const toggle = modal?.querySelector<HTMLButtonElement>('.tn-task-modal__details-toggle');
-        const add = [...(modal?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
-          .find(button => button.textContent?.trim() === 'Add to project');
+        const add = modal?.querySelector<HTMLButtonElement>('button[aria-label="Select a project note using fuzzy search"]');
         if (!toggle || !add) return;
         observer.disconnect();
         if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
