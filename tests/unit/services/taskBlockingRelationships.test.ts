@@ -193,6 +193,31 @@ describe("taskBlockingRelationships", () => {
 		expect(context.formatDependencyLink).not.toHaveBeenCalled();
 	});
 
+	it("rewrites only the first of two entries for the same blocking task, the one the dialog shows", () => {
+		const context = createContext();
+		context.resolvedPaths.set("TaskNotes/Blocked task.md:TaskNotes/Blocker.md", "TaskNotes/Blocker.md");
+		context.resolvedPaths.set("TaskNotes/Blocked task.md:Blocker", "TaskNotes/Blocker.md");
+
+		const updated = computeBlockedByUpdate({
+			blockedTask: createTask({
+				blockedBy: [
+					{ uid: "TaskNotes/Blocker.md", reltype: "FINISHTOSTART" },
+					{ uid: "Blocker", reltype: "FINISHTOFINISH", gap: "P2D" },
+				],
+			}),
+			blockingTaskPath: "TaskNotes/Blocker.md",
+			action: "modify",
+			rawEntry: { uid: "x", reltype: "STARTTOSTART" },
+			resolveDependencyPath: context.resolveDependencyPath,
+			formatDependencyLink: context.formatDependencyLink,
+		});
+
+		expect(updated).toEqual([
+			{ uid: "TaskNotes/Blocker.md", reltype: "STARTTOSTART" },
+			{ uid: "Blocker", reltype: "FINISHTOFINISH", gap: "P2D" },
+		]);
+	});
+
 	it("removes the stored gap when the modified entry has none", () => {
 		const context = createContext();
 		context.resolvedPaths.set(
