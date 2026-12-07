@@ -203,6 +203,12 @@ export interface DependencyConstraintSource {
 
 export type BlockedConstraintState = "start" | "finish" | "released" | "none";
 
+export const BLOCKED_STATE_CLASSES: Record<Exclude<BlockedConstraintState, "none">, string> = {
+	start: "is-start-blocked",
+	finish: "is-finish-blocked",
+	released: "is-released",
+};
+
 export interface BlockedConstraintInfo {
 	state: BlockedConstraintState;
 	count: number;

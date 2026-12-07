@@ -32,6 +32,7 @@ import {
 	type TaskCardPresentationOptions,
 } from "./taskCardPresentation";
 import {
+	getBlockedEndpointLabel,
 	getRecurrenceTooltip,
 	getTaskCardPropertyLabel,
 	getTaskCardPropertyValue,
@@ -45,7 +46,7 @@ import {
 } from "./renderers/linkRenderer";
 import { renderContextsValue, renderTagsValue, type TagServices } from "./renderers/tagRenderer";
 import { normalizeDependencyEntry, resolveDependencyEntry } from "../utils/dependencyUtils";
-import { resolveBlockedConstraint } from "./taskCardRelationships";
+import { BLOCKED_STATE_CLASSES, resolveBlockedConstraint } from "./taskCardRelationships";
 import { relativeDay, relativeDayLabels } from "./kit/dateLabel";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 
@@ -455,15 +456,11 @@ const PROPERTY_RENDERERS: Record<string, PropertyRenderer> = {
 			if (blocked.state !== "start" && blocked.state !== "finish") {
 				return;
 			}
-			const isFinish = blocked.state === "finish";
 			const label = getTaskCardPropertyLabel("blocked", plugin, options?.propertyLabels);
-			const endpointLabel = tTaskCard(plugin, isFinish ? "blockedFinish" : "blockedStart", {
-				label,
-			});
-			element.textContent = `${endpointLabel} (${blocked.count})`;
+			element.textContent = `${getBlockedEndpointLabel(plugin, blocked.state, label)} (${blocked.count})`;
 			element.classList.add(
 				"task-card__metadata-pill--blocked",
-				isFinish ? "is-finish-blocked" : "is-start-blocked"
+				BLOCKED_STATE_CLASSES[blocked.state]
 			);
 		}
 	},
