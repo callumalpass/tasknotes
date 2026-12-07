@@ -82,9 +82,8 @@ export const DEFAULT_STATUSES: StatusConfig[] = [
 ];
 
 /**
- * Keeps `isCompleted` and `category === "completed"` in step: completed by either signal becomes
- * `completed`; any other status keeps a valid `planned`/`in-progress` category or defaults to
- * `planned`. Idempotent; an already-normalized status is returned as the same object.
+ * Reconciles `isCompleted` with `category`; a status with neither signal defaults to `planned`.
+ * Idempotent: an already-normalized status is returned as the same object.
  */
 export function normalizeStatusCategories(statuses: StatusConfig[]): StatusConfig[] {
 	return statuses.map((status) => {
@@ -99,14 +98,6 @@ export function normalizeStatusCategories(statuses: StatusConfig[]): StatusConfi
 		}
 		return { ...status, category: "planned" };
 	});
-}
-
-export function countStatusCategories(statuses: StatusConfig[]): Record<StatusCategory, number> {
-	const counts: Record<StatusCategory, number> = { planned: 0, "in-progress": 0, completed: 0 };
-	for (const status of normalizeStatusCategories(statuses)) {
-		counts[status.category ?? "planned"]++;
-	}
-	return counts;
 }
 
 export const STATUS_CATEGORY_LABELS: Record<StatusCategory, MessageDescriptor> = {
