@@ -33,7 +33,7 @@ export class DependencyLagModal extends Modal {
 		const field = new Setting(this.contentEl).setDesc(
 				this.translate(
 					msg({
-						message: "Time to wait after the linked task starts or finishes. Leave empty for none.",
+						message: "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none.",
 						context: "modals.task.dependencies.gap.description",
 					})
 				)
@@ -60,8 +60,24 @@ export class DependencyLagModal extends Modal {
 			unitSelect.createEl("option", { value: unit, text: this.translate(label) });
 		}
 		unitSelect.value = this.current?.unit ?? "days";
+		valueInput.addEventListener("input", () => valueInput.setCustomValidity(""));
 		const save = () => {
-			this.onSave(composeDependencyGap(Number(valueInput.value), unitSelect.value as DependencyGapUnit));
+			const value = Number(valueInput.value);
+			const max = MAX_DEPENDENCY_GAP_VALUE;
+			const gap = composeDependencyGap(value, unitSelect.value as DependencyGapUnit);
+			if (!gap && value !== 0) {
+				valueInput.setCustomValidity(
+					this.translate(
+						msg({
+							message: `Enter a whole number from 0 to ${max}.`,
+							context: "modals.task.dependencies.gap.invalid",
+						})
+					)
+				);
+				valueInput.reportValidity();
+				return;
+			}
+			this.onSave(gap);
 			this.close();
 		};
 
