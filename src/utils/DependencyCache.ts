@@ -2,6 +2,7 @@
 import { TFile, App, Events, EventRef } from "obsidian";
 import { FieldMapper } from "../core/FieldMapper";
 import {
+	type LifecycleStatusSource,
 	normalizeDependencyList,
 	resolveDependencyEntry,
 	reltypeConstrainsStart,
@@ -15,11 +16,6 @@ import { createTaskNotesLogger } from "./tasknotesLogger";
 const tasknotesLogger = createTaskNotesLogger({ tag: "Utils/DependencyCache" });
 
 export const EVENT_DEPENDENCY_CACHE_CHANGED = "dependency-cache-changed";
-
-interface DependencyStatusClassifier {
-	isCompletedStatus(statusValue: string): boolean;
-	isStarted(statusValue: string): boolean;
-}
 
 /**
  * Minimal cache for task dependencies and project references.
@@ -35,7 +31,7 @@ export class DependencyCache extends Events {
 	private settings: TaskNotesSettings;
 	private excludedFolders: string[];
 	private fieldMapper?: FieldMapper;
-	private statusManager: DependencyStatusClassifier;
+	private statusManager: LifecycleStatusSource;
 
 	// Dependency indexes
 	private dependencySources: Map<string, Set<string>> = new Map(); // task path -> blocking task paths
@@ -63,7 +59,7 @@ export class DependencyCache extends Events {
 		app: App,
 		settings: TaskNotesSettings,
 		fieldMapper: FieldMapper | undefined,
-		statusManager: DependencyStatusClassifier,
+		statusManager: LifecycleStatusSource,
 		isTaskFileCallback: (frontmatter: unknown) => boolean
 	) {
 		super();
@@ -195,11 +191,9 @@ export class DependencyCache extends Events {
 	private getFileRelationshipSignature(path: string): string {
 		const blockingTasks = this.sortedSetValues(this.dependencySources.get(path));
 		const blockingReltypes = this.sortedSetValues(
-			new Set(
-				Array.from(
-					this.edgeReltypes.get(path) ?? [],
-					([predecessorPath, reltype]) => `${predecessorPath}|${reltype}`
-				)
+			Array.from(
+				this.edgeReltypes.get(path) ?? [],
+				([predecessorPath, reltype]) => `${predecessorPath}|${reltype}`
 			)
 		);
 		const blocked = this.computeBlockedDependents(path);
@@ -216,7 +210,7 @@ export class DependencyCache extends Events {
 		});
 	}
 
-	private sortedSetValues(values: Set<string> | undefined): string[] {
+	private sortedSetValues(values: Iterable<string> | undefined): string[] {
 		return values ? Array.from(values).sort() : [];
 	}
 
@@ -475,24 +469,15 @@ export class DependencyCache extends Events {
 	}
 
 	private updateLifecycleState(path: string, frontmatter: Record<string, unknown> | null): void {
+		this.setLifecycleState(path, frontmatter ? this.readStatusText(frontmatter) : null);
+	}
+
+	private setLifecycleState(path: string, status: string | null): void {
 		this.completedStatusByPath.set(
 			path,
-			frontmatter ? this.isCompletedFrontmatter(frontmatter) : false
+			Boolean(status && this.statusManager.isCompletedStatus(status))
 		);
-		this.startedStatusByPath.set(
-			path,
-			frontmatter ? this.isStartedFrontmatter(frontmatter) : false
-		);
-	}
-
-	private isCompletedFrontmatter(frontmatter: Record<string, unknown>): boolean {
-		const statusText = this.readStatusText(frontmatter);
-		return Boolean(statusText && this.statusManager.isCompletedStatus(statusText));
-	}
-
-	private isStartedFrontmatter(frontmatter: Record<string, unknown>): boolean {
-		const statusText = this.readStatusText(frontmatter);
-		return Boolean(statusText && this.statusManager.isStarted(statusText));
+		this.startedStatusByPath.set(path, Boolean(status && this.statusManager.isStarted(status)));
 	}
 
 	private readStatusText(frontmatter: Record<string, unknown>): string | null {
@@ -586,7 +571,11 @@ export class DependencyCache extends Events {
 						this.dependencySources.delete(blockedTask);
 					}
 				}
-				this.edgeReltypes.get(blockedTask)?.delete(path);
+				const edges = this.edgeReltypes.get(blockedTask);
+				edges?.delete(path);
+				if (edges?.size === 0) {
+					this.edgeReltypes.delete(blockedTask);
+				}
 			}
 			this.dependencyTargets.delete(path);
 		}
@@ -653,7 +642,7 @@ export class DependencyCache extends Events {
 			this.buildIndexesSync();
 		}
 		const { start, finish } = this.computeConstrainingPredecessors(taskPath);
-		return Array.from(new Set([...start, ...finish]));
+		return [...start, ...finish];
 	}
 
 	/**
@@ -675,12 +664,17 @@ export class DependencyCache extends Events {
 		if (!this.indexesBuilt || !this.isValidFile(path)) {
 			return;
 		}
+		const completed = Boolean(status && this.statusManager.isCompletedStatus(status));
+		const started = Boolean(status && this.statusManager.isStarted(status));
+		if (
+			this.completedStatusByPath.get(path) === completed &&
+			this.startedStatusByPath.get(path) === started
+		) {
+			return;
+		}
 		const before = this.getFileRelationshipSignature(path);
-		this.completedStatusByPath.set(
-			path,
-			Boolean(status && this.statusManager.isCompletedStatus(status))
-		);
-		this.startedStatusByPath.set(path, Boolean(status && this.statusManager.isStarted(status)));
+		this.completedStatusByPath.set(path, completed);
+		this.startedStatusByPath.set(path, started);
 		this.triggerIfFileRelationshipsChanged(path, before);
 	}
 
@@ -701,7 +695,7 @@ export class DependencyCache extends Events {
 		}
 
 		const { start, finish } = this.computeBlockedDependents(taskPath);
-		return Array.from(new Set([...start, ...finish]));
+		return [...start, ...finish];
 	}
 
 	/**
