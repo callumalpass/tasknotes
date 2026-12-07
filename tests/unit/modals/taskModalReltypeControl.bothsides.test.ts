@@ -344,8 +344,8 @@ describe("task edit dialog reltype and gap", () => {
 		return task;
 	}
 
-	function storedNote(path: string): TaskInfo {
-		return mockNotes.get(path) as TaskInfo;
+	function storedBlockedBy(path: string): TaskDependency[] | undefined {
+		return (mockNotes.get(path) as TaskInfo).blockedBy;
 	}
 
 	async function openDialog(task: TaskInfo, enableAdvancedDependencyTypes = true) {
@@ -379,8 +379,6 @@ describe("task edit dialog reltype and gap", () => {
 		const modal = new TaskEditModal(app, plugin as never, { task });
 		const internals = modal as unknown as {
 			initializeSubtasks: jest.Mock;
-			blockedByItems: DependencyItem[];
-			blockingItems: DependencyItem[];
 			blockedByList: HTMLElement;
 			blockingList: HTMLElement;
 			renderDependencyLists: () => void;
@@ -394,7 +392,34 @@ describe("task edit dialog reltype and gap", () => {
 		internals.blockingList = document.body.createDiv();
 		internals.renderDependencyLists();
 		await flush();
-		return { modal, internals, updateTask };
+
+		const side = (listEl: () => HTMLElement) => ({
+			label: (row = 0) => reltypeLabel(listEl(), row),
+			meaning: (row = 0) => reltypeButtons(listEl())[row]?.getAttribute("aria-label"),
+			button: (row = 0) => reltypeButtons(listEl())[row],
+			hasFormFields: () => listEl().querySelector("select, input") !== null,
+			pickType: (title: string, row = 0) => {
+				openMenu(listEl(), row).pick(title);
+				return flush();
+			},
+			setLag: async (gap: string | undefined, row = 0) => {
+				setLag(listEl(), gap, row);
+				await flush();
+			},
+		});
+
+		return {
+			blockedBy: side(() => internals.blockedByList),
+			blocking: side(() => internals.blockingList),
+			hasUnsavedChanges: () => internals.hasUnsavedChanges(),
+			addBlockedBy: () => internals.openBlockedBySelector(),
+			addBlocking: async (path: string) => {
+				internals.addBlockingTaskFromPath(path);
+				await flush();
+			},
+			save: () => modal.handleSave(),
+			writtenNotes: () => updateTask.mock.calls.map(([original]) => original.path),
+		};
 	}
 
 	beforeEach(() => {
@@ -411,24 +436,22 @@ describe("task edit dialog reltype and gap", () => {
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOFINISH", gap: "P1W" }]);
 		task.blocking = ["Tasks/Publish.md"];
 
-		const { internals } = await openDialog(task, false);
+		const dialog = await openDialog(task, false);
 
 		expect(document.querySelectorAll(".task-project-item")).toHaveLength(2);
 		expect(reltypeButtons(document)).toHaveLength(0);
-		expect(internals.blockedByList.querySelector("select, input")).toBeNull();
-		expect(internals.blockingList.querySelector("select, input")).toBeNull();
+		expect(dialog.blockedBy.hasFormFields()).toBe(false);
+		expect(dialog.blocking.hasFormFields()).toBe(false);
 	});
 
 	it("shows a blocked-by row's stored type and lag", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOFINISH", gap: "P1W" }]);
 
-		const { internals } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		expect(reltypeLabel(internals.blockedByList)).toBe("Finish-to-finish +1w");
-		expect(reltypeButtons(internals.blockedByList)[0].getAttribute("aria-label")).toBe(
-			meaningOf(BLOCKED_BY_TITLES.FINISHTOFINISH)
-		);
+		expect(dialog.blockedBy.label()).toBe("Finish-to-finish +1w");
+		expect(dialog.blockedBy.meaning()).toBe(meaningOf(BLOCKED_BY_TITLES.FINISHTOFINISH));
 	});
 
 	it("shows a blocking row's type and lag as stored on the blocked task", async () => {
@@ -436,26 +459,23 @@ describe("task edit dialog reltype and gap", () => {
 		const task = note(editedPath);
 		task.blocking = ["Tasks/Publish.md"];
 
-		const { internals } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		expect(reltypeLabel(internals.blockingList)).toBe("Start-to-start +2d");
-		expect(reltypeButtons(internals.blockingList)[0].getAttribute("aria-label")).toBe(
-			meaningOf(BLOCKING_TITLES.STARTTOSTART)
-		);
+		expect(dialog.blocking.label()).toBe("Start-to-start +2d");
+		expect(dialog.blocking.meaning()).toBe(meaningOf(BLOCKING_TITLES.STARTTOSTART));
 	});
 
 	it("writes a changed blocked-by type to the edited task", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART", gap: "P2D" }]);
-		const { modal, internals, updateTask } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		openMenu(internals.blockedByList).pick(BLOCKED_BY_TITLES.STARTTOSTART);
-		await flush();
-		await modal.handleSave();
+		await dialog.blockedBy.pickType(BLOCKED_BY_TITLES.STARTTOSTART);
+		await dialog.save();
 
-		expect(reltypeLabel(internals.blockedByList)).toBe("Start-to-start +2d");
-		expect(updateTask).toHaveBeenCalledTimes(1);
-		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
+		expect(dialog.blockedBy.label()).toBe("Start-to-start +2d");
+		expect(dialog.writtenNotes()).toEqual([editedPath]);
+		expect(storedBlockedBy(editedPath)).toEqual([
 			{ uid: "Design", reltype: "STARTTOSTART", gap: "P2D" },
 		]);
 	});
@@ -467,15 +487,13 @@ describe("task edit dialog reltype and gap", () => {
 		]);
 		const task = note(editedPath);
 		task.blocking = ["Tasks/Publish.md"];
-		const { modal, internals, updateTask } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		openMenu(internals.blockingList).pick(BLOCKING_TITLES.FINISHTOFINISH);
-		await flush();
-		await modal.handleSave();
+		await dialog.blocking.pickType(BLOCKING_TITLES.FINISHTOFINISH);
+		await dialog.save();
 
-		expect(updateTask).toHaveBeenCalledTimes(1);
-		expect(updateTask.mock.calls[0][0].path).toBe("Tasks/Publish.md");
-		expect(storedNote("Tasks/Publish.md").blockedBy).toEqual([
+		expect(dialog.writtenNotes()).toEqual(["Tasks/Publish.md"]);
+		expect(storedBlockedBy("Tasks/Publish.md")).toEqual([
 			{ uid: "Write report", reltype: "FINISHTOFINISH", gap: "P2D" },
 			{ uid: "Other", reltype: "STARTTOSTART" },
 		]);
@@ -488,13 +506,12 @@ describe("task edit dialog reltype and gap", () => {
 		note("Tasks/Publish.md", stored);
 		const task = note(editedPath);
 		task.blocking = ["Tasks/Publish.md"];
-		const { modal, internals } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		openMenu(internals.blockingList).pick(BLOCKING_TITLES.STARTTOFINISH);
-		await flush();
-		setLag(internals.blockingList, undefined);
-		await modal.handleSave();
-		expect(storedNote("Tasks/Publish.md").blockedBy).toEqual([
+		await dialog.blocking.pickType(BLOCKING_TITLES.STARTTOFINISH);
+		await dialog.blocking.setLag(undefined);
+		await dialog.save();
+		expect(storedBlockedBy("Tasks/Publish.md")).toEqual([
 			{ uid: "Write report", reltype: "STARTTOFINISH" },
 		]);
 
@@ -502,7 +519,7 @@ describe("task edit dialog reltype and gap", () => {
 		expect(undo).toHaveLength(1);
 		await undo[0]();
 
-		expect(storedNote("Tasks/Publish.md").blockedBy).toEqual(stored);
+		expect(storedBlockedBy("Tasks/Publish.md")).toEqual(stored);
 	});
 
 	async function openWithOneRowPerList() {
@@ -510,36 +527,37 @@ describe("task edit dialog reltype and gap", () => {
 		note("Tasks/Publish.md", [{ uid: "[[Write report]]", reltype: "FINISHTOSTART" }]);
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART" }]);
 		task.blocking = ["Tasks/Publish.md"];
-		return (await openDialog(task)).internals;
+		return openDialog(task);
 	}
 
 	it.each([
 		["blockedBy", BLOCKED_BY_TITLES],
 		["blocking", BLOCKING_TITLES],
 	] as const)("keeps the %s relationship button in place and focused when its type is changed", async (side, titles) => {
-		const internals = await openWithOneRowPerList();
-		const button = reltypeButtons(internals[`${side}List`])[0];
+		const dialog = await openWithOneRowPerList();
+		const button = dialog[side].button();
 		button.focus();
 
-		openMenu(internals[`${side}List`]).pick(titles.STARTTOSTART);
-		await flush();
+		await dialog[side].pickType(titles.STARTTOSTART);
 
-		expect(reltypeButtons(internals[`${side}List`])[0]).toBe(button);
+		expect(dialog[side].button()).toBe(button);
 		expect(document.activeElement).toBe(button);
 	});
 
 	it.each([
-		["blockedBy", BLOCKED_BY_TITLES],
-		["blocking", BLOCKING_TITLES],
-	] as const)("shows and stores the new type as soon as a %s row's type is changed", async (side, titles) => {
-		const internals = await openWithOneRowPerList();
-		const listEl = internals[`${side}List`];
+		["blockedBy", BLOCKED_BY_TITLES, editedPath],
+		["blocking", BLOCKING_TITLES, "Tasks/Publish.md"],
+	] as const)("shows a %s row's new type at once and saves it", async (side, titles, storedOn) => {
+		const dialog = await openWithOneRowPerList();
 
-		openMenu(listEl).pick(titles.STARTTOFINISH);
+		const picked = dialog[side].pickType(titles.STARTTOFINISH);
 
-		expect(reltypeLabel(listEl)).toBe("Start-to-finish");
-		expect(reltypeButtons(listEl)[0].getAttribute("aria-label")).toBe(meaningOf(titles.STARTTOFINISH));
-		expect(internals[`${side}Items`][0].dependency.reltype).toBe("STARTTOFINISH");
+		expect(dialog[side].label()).toBe("Start-to-finish");
+		expect(dialog[side].meaning()).toBe(meaningOf(titles.STARTTOFINISH));
+
+		await picked;
+		await dialog.save();
+		expect(storedBlockedBy(storedOn)?.[0].reltype).toBe("STARTTOFINISH");
 	});
 
 	it("keeps another row's lag when a row's type is changed", async () => {
@@ -549,14 +567,14 @@ describe("task edit dialog reltype and gap", () => {
 			{ uid: "[[Design]]", reltype: "FINISHTOSTART" },
 			{ uid: "[[Review]]", reltype: "FINISHTOSTART" },
 		]);
-		const { internals } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		setLag(internals.blockedByList, "P4D", 1);
-		openMenu(internals.blockedByList, 0).pick(BLOCKED_BY_TITLES.STARTTOSTART);
-		await flush();
+		await dialog.blockedBy.setLag("P4D", 1);
+		await dialog.blockedBy.pickType(BLOCKED_BY_TITLES.STARTTOSTART, 0);
+		await dialog.save();
 
-		expect(reltypeLabel(internals.blockedByList, 1)).toBe("Finish-to-start +4d");
-		expect(internals.blockedByItems.map((item) => item.dependency)).toEqual([
+		expect(dialog.blockedBy.label(1)).toBe("Finish-to-start +4d");
+		expect(storedBlockedBy(editedPath)).toEqual([
 			{ uid: "Design", reltype: "STARTTOSTART" },
 			{ uid: "Review", reltype: "FINISHTOSTART", gap: "P4D" },
 		]);
@@ -565,15 +583,14 @@ describe("task edit dialog reltype and gap", () => {
 	it("counts a lag change alone as an unsaved change", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART" }]);
-		const { modal, internals, updateTask } = await openDialog(task);
-		expect(internals.hasUnsavedChanges()).toBe(false);
+		const dialog = await openDialog(task);
+		expect(dialog.hasUnsavedChanges()).toBe(false);
 
-		setLag(internals.blockedByList, "P3D");
-		await flush();
+		await dialog.blockedBy.setLag("P3D");
 
-		expect(internals.hasUnsavedChanges()).toBe(true);
-		await modal.handleSave();
-		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
+		expect(dialog.hasUnsavedChanges()).toBe(true);
+		await dialog.save();
+		expect(storedBlockedBy(editedPath)).toEqual([
 			{ uid: "Design", reltype: "FINISHTOSTART", gap: "P3D" },
 		]);
 	});
@@ -581,29 +598,26 @@ describe("task edit dialog reltype and gap", () => {
 	it("removes the stored lag when the lag dialog saves none", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "STARTTOSTART", gap: "P2D" }]);
-		const { modal, internals, updateTask } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		setLag(internals.blockedByList, undefined);
-		await modal.handleSave();
+		await dialog.blockedBy.setLag(undefined);
+		await dialog.save();
 
-		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
-			{ uid: "Design", reltype: "STARTTOSTART" },
-		]);
+		expect(storedBlockedBy(editedPath)).toEqual([{ uid: "Design", reltype: "STARTTOSTART" }]);
 	});
 
 	it("keeps a lag it cannot compose when the row's type is changed and saved", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART", gap: "P1DT2H" }]);
-		const { modal, internals, updateTask } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		await modal.handleSave();
-		expect(updateTask).not.toHaveBeenCalled();
+		await dialog.save();
+		expect(dialog.writtenNotes()).toEqual([]);
 
-		openMenu(internals.blockedByList).pick(BLOCKED_BY_TITLES.STARTTOSTART);
-		await flush();
-		await modal.handleSave();
+		await dialog.blockedBy.pickType(BLOCKED_BY_TITLES.STARTTOSTART);
+		await dialog.save();
 
-		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
+		expect(storedBlockedBy(editedPath)).toEqual([
 			{ uid: "Design", reltype: "STARTTOSTART", gap: "P1DT2H" },
 		]);
 	});
@@ -612,22 +626,21 @@ describe("task edit dialog reltype and gap", () => {
 		note("Tasks/Added.md");
 		note("Tasks/Publish.md");
 		const task = note(editedPath);
-		const { modal, internals, updateTask } = await openDialog(task);
+		const dialog = await openDialog(task);
 
-		await internals.openBlockedBySelector();
-		internals.addBlockingTaskFromPath("Tasks/Publish.md");
-		await flush();
+		await dialog.addBlockedBy();
+		await dialog.addBlocking("Tasks/Publish.md");
 
-		expect(reltypeLabel(internals.blockedByList)).toBe("Finish-to-start");
-		expect(reltypeLabel(internals.blockingList)).toBe("Finish-to-start");
+		expect(dialog.blockedBy.label()).toBe("Finish-to-start");
+		expect(dialog.blocking.label()).toBe("Finish-to-start");
 
-		await modal.handleSave();
+		await dialog.save();
 
-		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
+		expect(storedBlockedBy(editedPath)).toEqual([
 			expect.objectContaining({ reltype: "FINISHTOSTART" }),
 		]);
-		expect(updateTask.mock.calls[0][1].blockedBy?.[0].gap).toBeUndefined();
-		expect(storedNote("Tasks/Publish.md").blockedBy).toEqual([
+		expect(storedBlockedBy(editedPath)?.[0].gap).toBeUndefined();
+		expect(storedBlockedBy("Tasks/Publish.md")).toEqual([
 			expect.objectContaining({ reltype: "FINISHTOSTART" }),
 		]);
 	});
