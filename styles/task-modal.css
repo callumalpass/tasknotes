@@ -963,6 +963,51 @@ body.is-mobile .tasknotes-plugin.minimalist-task-modal .details-container .setti
     background: color-mix(in srgb, var(--text-normal) 6%, var(--background-primary));
 }
 
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section .setting-item-name {
+    display: flex;
+    align-items: center;
+    gap: var(--tn-space-1);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section.has-items > .tn-task-modal__list-header {
+    cursor: var(--cursor-link, pointer);
+}
+
+/* Hidden rather than removed, so every list's title starts at the same place */
+.tasknotes-plugin .tn-task-modal__list-chevron {
+    display: flex;
+    visibility: hidden;
+    color: var(--tn-text-muted);
+    transition: transform var(--tn-transition-normal);
+    --icon-size: var(--icon-xs);
+}
+
+.tasknotes-plugin .tn-task-modal__list-section.has-items .tn-task-modal__list-chevron {
+    visibility: visible;
+}
+
+.tasknotes-plugin .tn-task-modal__list-section.is-collapsed .tn-task-modal__list-chevron {
+    transform: rotate(-90deg);
+}
+
+.tasknotes-plugin .tn-task-modal__list-count:not(:empty) {
+    padding: 0 var(--tn-space-1);
+    border-radius: var(--tn-radius-full);
+    background: var(--background-primary);
+    color: var(--tn-text-muted);
+    letter-spacing: 0;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section .setting-item-name[role="button"]:focus-visible {
+    outline: 2px solid var(--tn-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--tn-radius-sm);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section.is-collapsed :is(.task-projects-list, .task-attachments-list) {
+    display: none;
+}
+
 .tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-projects-list, .task-attachments-list) {
     margin: 0;
     border-radius: var(--tn-radius-none) var(--tn-radius-none) var(--tn-radius-lg) var(--tn-radius-lg);
