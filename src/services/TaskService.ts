@@ -2009,8 +2009,7 @@ export class TaskService {
 				continue;
 			}
 
-			// Don't use the raw entry from the UI since it was created relative to the current task's path
-			// Instead, always generate a new link from the blocked task's perspective
+			// Only the UI entry's type and lag are used: its link was written relative to the current task
 			const updates = buildBlockedByTaskUpdate(
 				this.computeBlockedByUpdate(
 					blockedTask,
