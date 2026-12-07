@@ -21,6 +21,7 @@ import {
 	DEPENDENCY_RELTYPE_ORDER,
 	dependencyReltypeMeaning,
 	dependencyReltypeMenuTitle,
+	type DependencyReltypeSide,
 } from "../ui/dependencyReltypeOptions";
 import { DependencyLagModal } from "./DependencyLagModal";
 
@@ -47,10 +48,8 @@ export interface RenderDependencyListOptions {
 	reltypeControls?: DependencyReltypeControls;
 }
 
-export type DependencyListSide = "blocked-by" | "blocking";
-
 export interface DependencyReltypeControls {
-	side: DependencyListSide;
+	side: DependencyReltypeSide;
 	/** Like `onGapChange`, must not re-render the list: the row relabels its own control. */
 	onReltypeChange: (index: number, reltype: TaskDependencyRelType) => void;
 	/** `gap` is undefined when the entry composes no duration, which removes a stored gap. */
@@ -297,7 +296,7 @@ interface ReltypeControlOptions {
 
 function renderReltypeControl(itemEl: HTMLElement, options: ReltypeControlOptions): void {
 	const { plugin, item, index, controls, translate, isCurrent } = options;
-	const side = controls.side === "blocked-by" ? "blockedBy" : "blocking";
+	const { side } = controls;
 	let { reltype, gap } = item.dependency;
 
 	itemEl.addClass("task-project-item--with-reltype");
@@ -359,7 +358,7 @@ function renderReltypeControl(itemEl: HTMLElement, options: ReltypeControlOption
 					.setIcon("timer")
 					.onClick(() => {
 						new DependencyLagModal(plugin.app, translate, parsedGap, (nextGap) => {
-							if (!isCurrent()) return;
+							if (!isCurrent() || nextGap === gap) return;
 							gap = nextGap;
 							refresh();
 							controls.onGapChange(index, nextGap);

@@ -1,4 +1,5 @@
 import { applyModalShell } from "../ui/kit/modal";
+import type { DependencyReltypeSide } from "../ui/dependencyReltypeOptions";
 import { uiData } from "../i18n/dataText";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
@@ -49,7 +50,6 @@ import {
 	createDependencyItemFromFile as createDependencyItemFromFileHelper,
 	createDependencyItemFromPath as createDependencyItemFromPathHelper,
 	DependencyItem,
-	type DependencyListSide,
 	getBlockedByDependencyCandidates,
 	getBlockingDependencyCandidates,
 	removeDependencyItemAtIndex,
@@ -257,7 +257,7 @@ export abstract class TaskModal extends Modal {
 				this.blockedByItems = removeDependencyItemAtIndex(this.blockedByItems, index);
 				this.renderBlockedByList();
 			},
-			"blocked-by",
+			"blockedBy",
 			(index, patch) => {
 				this.blockedByItems = updateDependencyItemAtIndex(this.blockedByItems, index, patch);
 			}
@@ -283,7 +283,7 @@ export abstract class TaskModal extends Modal {
 		listEl: HTMLElement | undefined,
 		items: DependencyItem[],
 		onRemove: (index: number) => void,
-		side: DependencyListSide,
+		side: DependencyReltypeSide,
 		onUpdate: (index: number, patch: Partial<TaskDependency>) => void
 	): Promise<void> {
 		if (!listEl) {

@@ -37,11 +37,11 @@ import { createI18nService } from "../../../src/i18n";
 import { TaskEditModal } from "../../../src/modals/TaskEditModal";
 import {
 	type DependencyItem,
-	type DependencyListSide,
 	type DependencyReltypeControls,
 	renderDependencyList,
 } from "../../../src/modals/taskModalDependencies";
 import { TaskService } from "../../../src/services/TaskService";
+import type { DependencyReltypeSide } from "../../../src/ui/dependencyReltypeOptions";
 import type { TaskDependency, TaskDependencyRelType, TaskInfo } from "../../../src/types";
 import { showTaskUndo } from "../../../src/ui/taskPropertyPickers";
 import { MockObsidian } from "../../helpers/obsidian-runtime";
@@ -68,7 +68,7 @@ function unresolvedRow(name: string, reltype: TaskDependencyRelType, gap?: strin
 
 async function renderRows(
 	items: DependencyItem[],
-	side?: DependencyListSide,
+	side?: DependencyReltypeSide,
 	handlers: Partial<DependencyReltypeControls> = {}
 ): Promise<HTMLElement> {
 	const listEl = document.createElement("div");
@@ -162,13 +162,13 @@ describe("dependency row relationship control", () => {
 	});
 
 	it("renders no form fields in the row itself", async () => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P2D")], "blocked-by");
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P2D")], "blockedBy");
 
 		expect(listEl.querySelector("select, input")).toBeNull();
 	});
 
 	it("puts the relationship button between the task and its remove button", async () => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART")], "blocked-by");
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART")], "blockedBy");
 		const item = listEl.querySelector(".task-project-item") as HTMLElement;
 
 		expect(item.classList.contains("task-project-item--with-reltype")).toBe(true);
@@ -187,13 +187,13 @@ describe("dependency row relationship control", () => {
 		["STARTTOFINISH", "PT4H", "Start-to-finish +4h"],
 		["FINISHTOSTART", "P1DT2H", "Finish-to-start P1DT2H"],
 	] as const)("labels a %s row with lag %s as '%s'", async (reltype, gap, label) => {
-		const listEl = await renderRows([unresolvedRow("Design", reltype, gap)], "blocked-by");
+		const listEl = await renderRows([unresolvedRow("Design", reltype, gap)], "blockedBy");
 
 		expect(reltypeLabel(listEl)).toBe(label);
 	});
 
 	it.each([
-		["blocked-by", BLOCKED_BY_TITLES],
+		["blockedBy", BLOCKED_BY_TITLES],
 		["blocking", BLOCKING_TITLES],
 	] as const)("names the stored type's meaning for a %s row", async (side, titles) => {
 		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOFINISH")], side);
@@ -202,7 +202,7 @@ describe("dependency row relationship control", () => {
 	});
 
 	it.each([
-		["blocked-by", BLOCKED_BY_TITLES],
+		["blockedBy", BLOCKED_BY_TITLES],
 		["blocking", BLOCKING_TITLES],
 	] as const)("offers the four types for a %s row in a fixed order, checking the stored one", async (side, titles) => {
 		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOFINISH")], side);
@@ -217,7 +217,7 @@ describe("dependency row relationship control", () => {
 		const onReltypeChange = jest.fn();
 		const listEl = await renderRows(
 			[unresolvedRow("Design", "FINISHTOSTART"), unresolvedRow("Review", "FINISHTOSTART")],
-			"blocked-by",
+			"blockedBy",
 			{ onReltypeChange }
 		);
 		const button = reltypeButtons(listEl)[1];
@@ -232,7 +232,7 @@ describe("dependency row relationship control", () => {
 
 	it("reports nothing when the stored type is picked again", async () => {
 		const onReltypeChange = jest.fn();
-		const listEl = await renderRows([unresolvedRow("Design", "STARTTOSTART")], "blocked-by", {
+		const listEl = await renderRows([unresolvedRow("Design", "STARTTOSTART")], "blockedBy", {
 			onReltypeChange,
 		});
 
@@ -247,7 +247,7 @@ describe("dependency row relationship control", () => {
 		["P1W", { value: 1, unit: "weeks" }],
 		["PT4H", { value: 4, unit: "hours" }],
 	] as const)("opens the lag dialog on a lag of %s", async (gap, current) => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", gap)], "blocked-by");
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", gap)], "blockedBy");
 
 		const { lagItem } = openMenu(listEl);
 		(lagItem.onClick.mock.calls[0][0] as () => void)();
@@ -258,7 +258,7 @@ describe("dependency row relationship control", () => {
 
 	it("reports the lag saved in the dialog and shows it on the row", async () => {
 		const onGapChange = jest.fn();
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P2D")], "blocked-by", {
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P2D")], "blockedBy", {
 			onGapChange,
 		});
 
@@ -274,7 +274,7 @@ describe("dependency row relationship control", () => {
 	});
 
 	it("shows a lag it cannot compose as a disabled menu entry instead of the lag dialog", async () => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P1DT2H")], "blocked-by");
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P1DT2H")], "blockedBy");
 
 		const { lagItem } = openMenu(listEl);
 
@@ -298,7 +298,7 @@ describe("dependency row relationship control", () => {
 			translate: englishText,
 			onRemove: jest.fn(),
 			reltypeControls: {
-				side: "blocked-by" as const,
+				side: "blockedBy" as const,
 				onReltypeChange,
 				onGapChange: jest.fn(),
 			},

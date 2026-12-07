@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { App, Modal, Setting } from "obsidian";
 import {
 	composeDependencyGap,
+	MAX_DEPENDENCY_GAP_VALUE,
 	type DependencyGapUnit,
 	type StructuredGap,
 } from "../utils/dependencyUtils";
@@ -14,9 +15,6 @@ const DEPENDENCY_GAP_UNIT_LABELS: Record<DependencyGapUnit, MessageDescriptor> =
 };
 
 export class DependencyLagModal extends Modal {
-	private valueInput: HTMLInputElement | undefined;
-	private unitSelect: HTMLSelectElement | undefined;
-
 	/** `onSave` receives undefined when the entry composes no duration, which removes the lag. */
 	constructor(
 		app: App,
@@ -31,7 +29,6 @@ export class DependencyLagModal extends Modal {
 		const lagLabel = this.translate(msg({ message: "Lag", context: "modals.task.dependencies.gap.label" }));
 		this.setTitle(lagLabel);
 		this.containerEl.addClass("tasknotes-plugin");
-		this.modalEl.addClass("tn-dependency-lag-modal");
 
 		const field = new Setting(this.contentEl).setDesc(
 				this.translate(
@@ -47,12 +44,12 @@ export class DependencyLagModal extends Modal {
 			cls: "task-dependency-gap-value",
 			type: "number",
 			value: this.current ? String(this.current.value) : "",
-			attr: { "aria-label": lagLabel, min: "0", max: "100000", step: "1", placeholder: "0" },
+			attr: { "aria-label": lagLabel, min: "0", max: String(MAX_DEPENDENCY_GAP_VALUE), step: "1", placeholder: "0" },
 		});
 		valueInput.addEventListener("keydown", (event) => {
 			if (event.key === "Enter") {
 				event.preventDefault();
-				this.save();
+				save();
 			}
 		});
 		const unitSelect = field.controlEl.createEl("select", {
@@ -63,8 +60,10 @@ export class DependencyLagModal extends Modal {
 			unitSelect.createEl("option", { value: unit, text: this.translate(label) });
 		}
 		unitSelect.value = this.current?.unit ?? "days";
-		this.valueInput = valueInput;
-		this.unitSelect = unitSelect;
+		const save = () => {
+			this.onSave(composeDependencyGap(Number(valueInput.value), unitSelect.value as DependencyGapUnit));
+			this.close();
+		};
 
 		new Setting(this.contentEl)
 			.addButton((button) =>
@@ -76,7 +75,7 @@ export class DependencyLagModal extends Modal {
 				button
 					.setButtonText(this.translate(msg({ message: "Save", context: "common.save" })))
 					.setCta()
-					.onClick(() => this.save())
+					.onClick(save)
 			);
 
 		window.setTimeout(() => valueInput.focus(), 0);
@@ -84,13 +83,5 @@ export class DependencyLagModal extends Modal {
 
 	onClose(): void {
 		this.contentEl.empty();
-	}
-
-	private save(): void {
-		if (!this.valueInput || !this.unitSelect) return;
-		this.onSave(
-			composeDependencyGap(Number(this.valueInput.value), this.unitSelect.value as DependencyGapUnit)
-		);
-		this.close();
 	}
 }

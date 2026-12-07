@@ -96,10 +96,12 @@ export interface StructuredGap {
 	unit: DependencyGapUnit;
 }
 
-/** ISO 8601 duration of whole units; undefined unless the floored value is within 1 to 100000. */
+export const MAX_DEPENDENCY_GAP_VALUE = 100000;
+
+/** ISO 8601 duration of whole units; undefined unless the floored value is within 1 to MAX_DEPENDENCY_GAP_VALUE. */
 export function composeDependencyGap(value: number, unit: DependencyGapUnit): string | undefined {
 	const whole = Math.floor(value);
-	if (!Number.isFinite(value) || whole <= 0 || whole > 100000) {
+	if (!Number.isFinite(value) || whole <= 0 || whole > MAX_DEPENDENCY_GAP_VALUE) {
 		return undefined;
 	}
 	if (unit === "hours") {
