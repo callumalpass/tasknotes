@@ -300,9 +300,6 @@ export abstract class TaskModal extends Modal {
 			reltypeControls: this.plugin.settings.enableAdvancedDependencyTypes
 				? {
 						side,
-						selfName:
-							this.form.values.title.trim() ||
-							this.t(msg({ message: "This task", context: "modals.task.dependencies.thisTask" })),
 						onReltypeChange: (index, reltype) => onUpdate(index, { reltype }),
 						onGapChange: (index, gap) => onUpdate(index, { gap }),
 					}

@@ -1370,64 +1370,161 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
     height: var(--tn-icon-sm);
 }
 
-/* Dependency type and lag: a second line under the row, so the row itself stays one line */
-.tasknotes-plugin .task-project-item--with-reltype {
-    flex-wrap: wrap;
+/* Each dependency is a card holding the task, its relationship control and remove */
+.tasknotes-plugin .task-dependency-list--with-reltype {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tn-space-1);
+    container-type: inline-size;
 }
 
-.tasknotes-plugin .task-dependency-controls {
-    display: flex;
-    flex: 1 0 100%;
-    flex-wrap: wrap;
+.tasknotes-plugin .task-project-item.task-project-item--with-reltype:not(.tn-chip) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "task reltype remove";
     align-items: center;
-    gap: var(--tn-space-1) var(--tn-space-3);
-    padding: 0 var(--tn-space-1) var(--tn-space-2);
+    gap: 0 var(--tn-space-1);
+    min-height: var(--tn-control-md);
+    padding: var(--tn-space-1) var(--tn-space-1) var(--tn-space-1) 0;
+    border: 1px solid var(--tn-hairline);
+    border-radius: var(--tn-radius-md);
+    background: var(--background-primary);
 }
 
-.tasknotes-plugin .task-dependency-field {
-    display: flex;
+@media (hover: hover) {
+    .tasknotes-plugin .task-project-item.task-project-item--with-reltype:not(.tn-chip):hover {
+        border-color: var(--background-modifier-border-hover);
+        background: var(--background-primary);
+    }
+}
+
+.tasknotes-plugin .task-project-item--with-reltype > :is(.task-project-card-host, .task-project-info) {
+    grid-area: task;
+}
+
+.tasknotes-plugin .task-project-item--with-reltype > .task-dependency-reltype {
+    grid-area: reltype;
+}
+
+.tasknotes-plugin .task-project-item--with-reltype > .task-project-remove {
+    grid-area: remove;
+    align-self: center;
+}
+
+.tasknotes-plugin.tn-modal .task-dependency-reltype {
+    min-height: var(--tn-control-sm);
+}
+
+/* Touch screens keep the task-row target size, not Obsidian's tall rounded buttons */
+body.is-mobile .tasknotes-plugin.tn-modal button.task-dependency-reltype {
+    height: var(--tn-task-control);
+    min-height: var(--tn-task-control);
+    border-radius: var(--tn-radius-sm);
+}
+
+.tasknotes-plugin .task-dependency-reltype {
+    display: inline-flex;
     align-items: center;
     gap: var(--tn-space-1);
-}
-
-.tasknotes-plugin :is(.task-dependency-field-label, .task-dependency-gap-exotic, .task-dependency-summary) {
+    max-width: 100%;
+    height: var(--tn-control-sm);
+    padding: 0 var(--tn-space-1) 0 var(--tn-space-2);
+    border: none;
+    border-radius: var(--tn-radius-sm);
+    background: var(--background-modifier-hover);
+    box-shadow: none;
     color: var(--tn-text-muted);
     font-size: var(--tn-type-xs);
+    font-weight: var(--tn-font-weight-normal);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: var(--cursor);
 }
 
-.tasknotes-plugin .task-dependency-gap-value {
-    width: 6ch;
+.tasknotes-plugin .task-dependency-reltype__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.tasknotes-plugin .task-dependency-summary {
-    flex: 1 0 100%;
-    overflow-wrap: anywhere;
+.tasknotes-plugin .task-dependency-reltype__lag {
+    color: var(--tn-text-normal);
+    font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 480px) {
-    .tasknotes-plugin .task-dependency-controls {
-        flex-direction: column;
-        align-items: stretch;
+.tasknotes-plugin .task-dependency-reltype__lag.is-hidden {
+    display: none;
+}
+
+.tasknotes-plugin .task-dependency-reltype__chevron {
+    display: inline-flex;
+    color: var(--tn-text-faint);
+}
+
+.tasknotes-plugin .task-dependency-reltype__chevron svg {
+    width: var(--tn-icon-sm);
+    height: var(--tn-icon-sm);
+}
+
+@media (hover: hover) {
+    .tasknotes-plugin .task-dependency-reltype:hover {
+        background: var(--background-modifier-active-hover);
+        color: var(--tn-text-normal);
+    }
+}
+
+/* Narrow panes and phones put the control under the task title, at the card's right edge */
+@container (max-width: 320px) {
+    .tasknotes-plugin .task-project-item.task-project-item--with-reltype:not(.tn-chip) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "task remove"
+            "reltype reltype";
+        row-gap: var(--tn-space-1);
+        padding-bottom: var(--tn-space-2);
     }
 
-    .tasknotes-plugin .task-dependency-field {
-        justify-content: space-between;
-    }
-
-    .tasknotes-plugin .task-dependency-gap-value {
-        flex: 1;
-        width: auto;
+    .tasknotes-plugin .task-project-item--with-reltype > .task-dependency-reltype {
+        justify-self: end;
+        margin-inline-end: var(--tn-space-2);
     }
 }
 
-body.is-mobile .tasknotes-plugin .task-dependency-controls {
-    flex-direction: column;
-    align-items: stretch;
+body.is-phone .tasknotes-plugin .task-project-item.task-project-item--with-reltype:not(.tn-chip) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "task remove"
+        "reltype reltype";
+    row-gap: var(--tn-space-1);
+    padding-bottom: var(--tn-space-2);
 }
 
-body.is-mobile .tasknotes-plugin .task-dependency-gap-value {
-    flex: 1;
-    width: auto;
+body.is-phone .tasknotes-plugin .task-project-item--with-reltype > .task-dependency-reltype {
+    justify-self: end;
+    margin-inline-end: var(--tn-space-2);
+}
+
+/* Relationship menus: the type as a small heading over what it means, so a narrow menu wraps instead of truncating */
+.tn-reltype-option__type {
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    font-weight: var(--font-semibold);
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+    text-transform: uppercase;
+}
+
+.tn-reltype-option__meaning {
+    color: var(--text-normal);
+    line-height: 1.35;
+    white-space: normal;
+}
+
+.tasknotes-plugin .tn-dependency-lag-modal__field .setting-item-control {
+    flex-wrap: nowrap;
+}
+
+.tasknotes-plugin .tn-dependency-lag-modal__field .task-dependency-gap-value {
+    width: 8ch;
 }
 
 .tasknotes-plugin .task-project-item {
