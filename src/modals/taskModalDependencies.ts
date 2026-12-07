@@ -159,6 +159,8 @@ export interface DependencyCandidateOptions {
 	allTasks: readonly TaskInfo[];
 	existingItems: readonly DependencyItem[];
 	currentPath?: string;
+	/** Tasks left out even though they are not listed, such as dependents that already link here. */
+	excludedPaths?: readonly string[];
 }
 
 export function dependencyItemExists(
@@ -453,12 +455,14 @@ export function getBlockingDependencyCandidates({
 	allTasks,
 	existingItems,
 	currentPath,
+	excludedPaths = [],
 }: DependencyCandidateOptions): TaskInfo[] {
-	const existingPaths = new Set(
-		existingItems
+	const existingPaths = new Set([
+		...existingItems
 			.map((item) => item.path)
-			.filter((path): path is string => typeof path === "string")
-	);
+			.filter((path): path is string => typeof path === "string"),
+		...excludedPaths,
+	]);
 	const existingUids = new Set(existingItems.map((item) => item.dependency.uid));
 
 	return allTasks.filter((candidate) => {
