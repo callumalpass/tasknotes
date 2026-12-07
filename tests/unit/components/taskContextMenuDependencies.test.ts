@@ -328,6 +328,16 @@ describe("adding a dependency from the task menu", () => {
 				]);
 			});
 
+			it("offers the linked task in the task selector, so it can be picked to change its type", async () => {
+				openMenu(createPlugin({ advancedDependencyTypes: true, notes: NOTES }), {
+					blockedBy: [{ uid: "Tasks/other", reltype: "FINISHTOSTART" }],
+				});
+
+				await click(reltypeItem(ADD_BLOCKED_BY, BLOCKED_BY_START_TO_START));
+
+				expect(openTaskSelectorMock.mock.calls[0][1]).toEqual([otherTask]);
+			});
+
 			it("writes nothing when the stored type is picked again", async () => {
 				openMenu(createPlugin({ advancedDependencyTypes: true, notes: NOTES }), {
 					blockedBy: [{ uid: "Tasks/other", reltype: "FINISHTOSTART", gap: "P2D" }],
