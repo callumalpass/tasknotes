@@ -6,13 +6,48 @@ export interface MenuAnchorContext {
 	document?: Document;
 }
 
+type NestedMenu = {
+	parentMenu?: unknown;
+	currentSubmenu?: unknown;
+	closeSubmenu?(): void;
+	openSubmenu?(item: MenuItem): void;
+};
 type SubmenuMenuItem = {
 	setSubmenu(): Menu;
+	menu?: NestedMenu;
 	dom?: HTMLElement;
 	domEl?: HTMLElement;
 };
+
+/** Matches Obsidian's own delay before a hovered item opens its submenu. */
+const SUBMENU_HOVER_DELAY_MS = 250;
+
 export function getSubmenu(item: MenuItem): Menu {
-	return (item as unknown as SubmenuMenuItem).setSubmenu();
+	const submenu = (item as unknown as SubmenuMenuItem).setSubmenu();
+	switchToSubmenuOnHover(item, submenu);
+	return submenu;
+}
+
+/**
+ * Inside a nested menu Obsidian keeps the first submenu it opened: hovering a sibling
+ * neither closes it nor opens the sibling's own. Do both once the pointer rests on the item.
+ */
+function switchToSubmenuOnHover(item: MenuItem, submenu: Menu): void {
+	const element = getMenuItemElement(item);
+	const menuItem = item as unknown as SubmenuMenuItem;
+	const menu = "menu" in menuItem ? menuItem.menu : undefined;
+	if (!element || !menu) return;
+
+	let pending: number | undefined;
+	element.addEventListener("pointerenter", () => {
+		pending = window.setTimeout(() => {
+			if (!menu.parentMenu || !menu.currentSubmenu || menu.currentSubmenu === submenu) return;
+			if (!menu.closeSubmenu || !menu.openSubmenu) return;
+			menu.closeSubmenu();
+			menu.openSubmenu(item);
+		}, SUBMENU_HOVER_DELAY_MS);
+	});
+	element.addEventListener("pointerleave", () => window.clearTimeout(pending));
 }
 export function getMenuItemElement(item: MenuItem): HTMLElement | null {
 	const menuItem = item as unknown as SubmenuMenuItem;
