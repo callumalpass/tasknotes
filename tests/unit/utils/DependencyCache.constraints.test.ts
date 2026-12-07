@@ -2,7 +2,7 @@ import { FieldMapper } from "../../../src/services/FieldMapper";
 import { StatusManager } from "../../../src/services/StatusManager";
 import { DEFAULT_FIELD_MAPPING } from "../../../src/settings/defaults";
 import type { StatusCategory, StatusConfig } from "../../../src/types";
-import { DependencyCache } from "../../../src/utils/DependencyCache";
+import { DependencyCache, EVENT_DEPENDENCY_CACHE_CHANGED } from "../../../src/utils/DependencyCache";
 import { MockObsidian } from "../../helpers/obsidian-runtime";
 
 type Edge = { uid: string; reltype: string; gap?: string };
@@ -280,5 +280,18 @@ describe("DependencyCache per-endpoint blocking", () => {
 		]);
 		expect(cache.getStartBlockingPredecessorPaths(p("dep"))).toEqual([p("pred")]);
 		expect(cache.isTaskStartBlocked(p("dep"))).toBe(true);
+	});
+
+	it("releases a start-to-start successor as soon as a saved status starts the predecessor, announcing it once", async () => {
+		const cache = await successorOf(NOT_STARTED, ss("pred"));
+		const changes = jest.fn();
+		cache.on(EVENT_DEPENDENCY_CACHE_CHANGED, changes);
+		expect(cache.isTaskStartBlocked(p("dep"))).toBe(true);
+
+		cache.updateTaskCompletionStatus(p("pred"), STARTED);
+		cache.updateTaskCompletionStatus(p("pred"), STARTED);
+
+		expect(cache.isTaskStartBlocked(p("dep"))).toBe(false);
+		expect(changes).toHaveBeenCalledTimes(1);
 	});
 });
