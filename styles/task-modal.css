@@ -1416,6 +1416,24 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
     border-radius: var(--tn-radius-sm);
 }
 
+.tasknotes-plugin.minimalist-task-modal .details-container .task-project-item--task-card:not(.tn-chip) {
+    border: 1px solid var(--tn-hairline);
+    border-radius: var(--tn-radius-md);
+    background: var(--background-primary);
+}
+
+@media (hover: hover) {
+    .tasknotes-plugin.minimalist-task-modal .details-container .task-project-item--task-card:not(.tn-chip):hover {
+        border-color: var(--background-modifier-border-hover);
+    }
+}
+
+.tasknotes-plugin .task-projects-list:not(.tn-task-modal__project-list, :empty) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tn-space-1);
+}
+
 /* Scoped above the card's own narrow-container grid, which stacks the title over the metadata */
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) {
     min-height: var(--tn-control-md);
