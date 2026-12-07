@@ -451,10 +451,10 @@
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer {
         position: absolute;
         inset-block: 0;
-        inset-inline-start: calc(var(--tn-space-1) * -1);
+        inset-inline-start: calc(var(--tn-space-3) / -2);
         z-index: 2;
         display: block;
-        width: var(--tn-space-2);
+        width: var(--tn-space-3);
         cursor: col-resize;
         touch-action: none;
     }
@@ -462,16 +462,38 @@
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer::after {
         position: absolute;
         inset-block: 0;
-        inset-inline-start: calc(var(--tn-space-1) - 1px);
+        inset-inline-start: calc(var(--tn-space-3) / 2 - 1px);
         width: 2px;
         background: transparent;
         content: "";
         transition: background-color var(--tn-transition-fast);
     }
 
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer::before {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 0;
+        z-index: 1;
+        box-sizing: border-box;
+        width: var(--tn-space-3);
+        height: var(--tn-space-8);
+        border: 1px solid var(--background-modifier-border-hover);
+        border-radius: var(--tn-radius-full);
+        background: radial-gradient(circle, var(--text-faint) 1.2px, transparent 1.6px) center / 100% 6px repeat-y, var(--background-primary);
+        background-clip: padding-box;
+        content: "";
+        transform: translateY(-50%);
+        transition: background-color var(--tn-transition-fast);
+    }
+
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled :is(.tn-task-modal__details-resizer:hover, .tn-task-modal__details-resizer:focus-visible)::after,
     .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing .tn-task-modal__details-resizer::after {
         background: var(--interactive-accent);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled :is(.tn-task-modal__details-resizer:hover, .tn-task-modal__details-resizer:focus-visible)::before,
+    .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing .tn-task-modal__details-resizer::before {
+        border-color: var(--interactive-accent);
     }
 
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer:focus-visible {
