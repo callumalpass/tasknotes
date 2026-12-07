@@ -1,6 +1,6 @@
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { Setting } from "obsidian";
+import { type ButtonComponent, Setting, setIcon } from "obsidian";
 
 interface TaskModalListFieldOptions {
 	label: string;
@@ -20,16 +20,28 @@ export interface CreateTaskModalOrganizationFieldOptions {
 	listElement?: HTMLElement;
 }
 
+/** Places a list's add action on the same line as its label, as a small button with a plus icon. */
+export function styleTaskModalListAction(setting: Setting, button: ButtonComponent): void {
+	setting.settingEl.addClass("tn-task-modal__list-header");
+	const { buttonEl } = button;
+	buttonEl.addClasses(["tn-btn", "tn-btn--sm", "tn-task-modal__list-action"]);
+	const icon = buttonEl.createSpan({ cls: "tn-task-modal__list-action-icon" });
+	setIcon(icon, "plus");
+	buttonEl.prepend(icon);
+}
+
 export function createTaskModalListField(
 	container: HTMLElement,
 	options: TaskModalListFieldOptions
 ): HTMLElement {
-	new Setting(container).setName(options.label).addButton((button) => {
+	container.addClass("tn-task-modal__list-section");
+	const setting = new Setting(container).setName(options.label);
+	setting.addButton((button) => {
 		button
 			.setButtonText(options.buttonText)
 			.setTooltip(options.buttonTooltip)
 			.onClick(options.onButtonClick);
-		button.buttonEl.addClasses(["tn-btn", "tn-btn--ghost", "tn-task-modal__field-action"]);
+		styleTaskModalListAction(setting, button);
 	});
 
 	return options.listElement ?? container.createDiv({ cls: "task-projects-list" });
@@ -44,10 +56,7 @@ export function createTaskModalProjectsField(
 			msg({ message: "Projects", context: "modals.task.organization.projects" })
 		),
 		buttonText: context.translate(
-			msg({
-				message: "Add to project",
-				context: "modals.task.organization.addToProjectButton",
-			})
+			msg({ message: "Add", context: "modals.task.organization.addButton" })
 		),
 		buttonTooltip: context.translate(
 			msg({
@@ -69,7 +78,7 @@ export function createTaskModalSubtasksField(
 			msg({ message: "Subtasks", context: "modals.task.organization.subtasks" })
 		),
 		buttonText: context.translate(
-			msg({ message: "Add subtask", context: "modals.task.organization.addSubtasksButton" })
+			msg({ message: "Add", context: "modals.task.organization.addButton" })
 		),
 		buttonTooltip: context.translate(
 			msg({
@@ -91,7 +100,7 @@ export function createTaskModalBlockedByField(
 			msg({ message: "Blocked by", context: "modals.task.dependencies.blockedBy" })
 		),
 		buttonText: context.translate(
-			msg({ message: "Add task", context: "modals.task.dependencies.addTaskButton" })
+			msg({ message: "Add", context: "modals.task.organization.addButton" })
 		),
 		buttonTooltip: context.translate(
 			msg({
@@ -113,7 +122,7 @@ export function createTaskModalBlockingField(
 			msg({ message: "Blocking", context: "modals.task.dependencies.blocking" })
 		),
 		buttonText: context.translate(
-			msg({ message: "Add task", context: "modals.task.dependencies.addTaskButton" })
+			msg({ message: "Add", context: "modals.task.organization.addButton" })
 		),
 		buttonTooltip: context.translate(
 			msg({
