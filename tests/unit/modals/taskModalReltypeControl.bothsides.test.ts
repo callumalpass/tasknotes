@@ -1,4 +1,5 @@
 import type { App } from "obsidian";
+import { Menu } from "obsidian";
 
 const mockNotes = new Map<string, unknown>();
 jest.mock("../../../src/ui/taskMutationUndo", () => ({
@@ -23,6 +24,14 @@ jest.mock("../../../src/modals/taskModalTaskSelector", () => ({
 			options.onSelect({ path: "Tasks/Added.md" })
 	),
 }));
+const mockLagDialogs: Array<{ current: unknown; onSave: (gap: string | undefined) => void }> = [];
+jest.mock("../../../src/modals/DependencyLagModal", () => ({
+	DependencyLagModal: jest.fn(
+		(_app: unknown, _translate: unknown, current: unknown, onSave: (gap: string | undefined) => void) => ({
+			open: () => mockLagDialogs.push({ current, onSave }),
+		})
+	),
+}));
 
 import { createI18nService } from "../../../src/i18n";
 import { TaskEditModal } from "../../../src/modals/TaskEditModal";
@@ -37,6 +46,20 @@ import type { TaskDependency, TaskDependencyRelType, TaskInfo } from "../../../s
 import { showTaskUndo } from "../../../src/ui/taskPropertyPickers";
 import { MockObsidian } from "../../helpers/obsidian-runtime";
 import { englishText } from "../../helpers/real-i18n";
+
+interface MockMenuItem {
+	setTitle: jest.Mock;
+	setChecked: jest.Mock;
+	setDisabled: jest.Mock;
+	onClick: jest.Mock;
+}
+
+interface OpenedMenu {
+	titles: string[];
+	checked: string[];
+	pick: (title: string) => void;
+	lagItem: MockMenuItem;
+}
 
 function unresolvedRow(name: string, reltype: TaskDependencyRelType, gap?: string): DependencyItem {
 	const uid = `[[${name}]]`;
@@ -57,191 +80,211 @@ async function renderRows(
 		translate: englishText,
 		onRemove: jest.fn(),
 		reltypeControls: side
-			? {
-					side,
-					selfName: "Write report",
-					onReltypeChange: jest.fn(),
-					onGapChange: jest.fn(),
-					...handlers,
-				}
+			? { side, onReltypeChange: jest.fn(), onGapChange: jest.fn(), ...handlers }
 			: undefined,
 	});
 	return listEl;
 }
 
-function reltypeSelect(root: ParentNode): HTMLSelectElement {
-	return root.querySelector("select.task-dependency-reltype") as HTMLSelectElement;
+function reltypeButtons(root: ParentNode): HTMLButtonElement[] {
+	return Array.from(root.querySelectorAll<HTMLButtonElement>("button.task-dependency-reltype"));
 }
 
-function gapInput(root: ParentNode): HTMLInputElement {
-	return root.querySelector("input.task-dependency-gap-value") as HTMLInputElement;
+function reltypeLabel(root: ParentNode, row = 0): string | null {
+	const button = reltypeButtons(root)[row];
+	if (!button) return null;
+	const label = button.querySelector(".task-dependency-reltype__label")?.textContent ?? "";
+	const lag = button.querySelector(".task-dependency-reltype__lag")?.textContent ?? "";
+	return lag ? `${label} ${lag}` : label;
 }
 
-function gapUnit(root: ParentNode): HTMLSelectElement {
-	return root.querySelector("select.task-dependency-gap-unit") as HTMLSelectElement;
+function openMenu(root: ParentNode, row = 0): OpenedMenu {
+	reltypeButtons(root)[row].click();
+	const menuMock = jest.mocked(Menu);
+	const menu = menuMock.mock.results[menuMock.mock.results.length - 1].value as {
+		items: Array<MockMenuItem | { type: "separator" }>;
+	};
+	const entries = menu.items.filter((item): item is MockMenuItem => !("type" in item));
+	const reltypeItems = entries.slice(0, 4);
+	const title = (item: MockMenuItem) => {
+		const fragment = item.setTitle.mock.calls[0][0] as DocumentFragment;
+		return Array.from(fragment.children, (line) => line.textContent).join(" · ");
+	};
+	return {
+		titles: reltypeItems.map(title),
+		checked: reltypeItems.filter((item) => item.setChecked.mock.calls[0][0]).map(title),
+		pick: (wanted) => {
+			const item = reltypeItems.find((candidate) => title(candidate) === wanted);
+			if (!item) throw new Error(`No menu item titled ${wanted}`);
+			(item.onClick.mock.calls[0][0] as () => void)();
+		},
+		lagItem: entries[4],
+	};
 }
 
-function typeGap(input: HTMLInputElement, value: string): void {
-	input.value = value;
-	input.dispatchEvent(new Event("input"));
+function setLag(root: ParentNode, gap: string | undefined, row = 0): void {
+	const { lagItem } = openMenu(root, row);
+	(lagItem.onClick.mock.calls[0][0] as () => void)();
+	mockLagDialogs[mockLagDialogs.length - 1].onSave(gap);
 }
 
-function choose(select: HTMLSelectElement, value: string): void {
-	select.value = value;
-	select.dispatchEvent(new Event("change"));
+const BLOCKED_BY_TITLES = {
+	FINISHTOSTART: "Finish-to-start · This can't start until that finishes",
+	STARTTOSTART: "Start-to-start · This can't start until that starts",
+	FINISHTOFINISH: "Finish-to-finish · This can't finish until that finishes",
+	STARTTOFINISH: "Start-to-finish · This can't finish until that starts",
+} as const;
+
+const BLOCKING_TITLES = {
+	FINISHTOSTART: "Finish-to-start · They can't start until this finishes",
+	STARTTOSTART: "Start-to-start · They can't start until this starts",
+	FINISHTOFINISH: "Finish-to-finish · They can't finish until this finishes",
+	STARTTOFINISH: "Start-to-finish · They can't finish until this starts",
+} as const;
+
+function meaningOf(title: string): string {
+	return title.split(" · ")[1];
 }
 
-describe("dependency row reltype and gap controls", () => {
-	it("renders no reltype or gap control when advanced dependency types are off", async () => {
+beforeEach(() => {
+	jest.mocked(Menu).mockClear();
+	mockLagDialogs.length = 0;
+});
+
+describe("dependency row relationship control", () => {
+	it("renders no relationship control when advanced dependency types are off", async () => {
 		const listEl = await renderRows([unresolvedRow("Design", "STARTTOSTART", "P2D")]);
 
 		expect(listEl.querySelectorAll(".task-project-item")).toHaveLength(1);
 		expect(listEl.querySelector(".task-project-item--with-reltype")).toBeNull();
-		expect(listEl.querySelector(".task-dependency-controls")).toBeNull();
+		expect(reltypeButtons(listEl)).toHaveLength(0);
 		expect(listEl.querySelector("select, input")).toBeNull();
 	});
 
-	it("shows the stored reltype among the four types, in a fixed order", async () => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOFINISH")], "blocked-by");
-		const select = reltypeSelect(listEl);
+	it("renders no form fields in the row itself", async () => {
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P2D")], "blocked-by");
 
-		expect(select.value).toBe("FINISHTOFINISH");
-		expect(Array.from(select.options).map((option) => [option.value, option.text])).toEqual([
-			["FINISHTOSTART", "Finish-to-start"],
-			["STARTTOSTART", "Start-to-start"],
-			["FINISHTOFINISH", "Finish-to-finish"],
-			["STARTTOFINISH", "Start-to-finish"],
-		]);
+		expect(listEl.querySelector("select, input")).toBeNull();
 	});
 
-	it.each([
-		["P2D", "2", "days"],
-		["P1W", "1", "weeks"],
-		["PT4H", "4", "hours"],
-	])("shows a stored gap of %s as %s %s", async (gap, value, unit) => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", gap)], "blocked-by");
-
-		expect(gapInput(listEl).value).toBe(value);
-		expect(gapUnit(listEl).value).toBe(unit);
-	});
-
-	it("shows an empty gap in days when none is stored", async () => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART")], "blocked-by");
-
-		expect(gapInput(listEl).value).toBe("");
-		expect(gapUnit(listEl).value).toBe("days");
-		expect(Array.from(gapUnit(listEl).options).map((option) => option.text)).toEqual([
-			"days",
-			"weeks",
-			"hours",
-		]);
-	});
-
-	it.each([
-		["FINISHTOSTART", "Design must finish before Write report can start"],
-		["STARTTOSTART", "Design must start before Write report can start"],
-		["FINISHTOFINISH", "Design must finish before Write report can finish"],
-		["STARTTOFINISH", "Design must start before Write report can finish"],
-	] as const)("summarises a blocked-by %s row with the other task first", async (reltype, summary) => {
-		const listEl = await renderRows([unresolvedRow("Design", reltype)], "blocked-by");
-
-		expect(listEl.querySelector(".task-dependency-summary")?.textContent).toBe(summary);
-	});
-
-	it.each([
-		["FINISHTOSTART", "Write report must finish before Publish can start"],
-		["STARTTOSTART", "Write report must start before Publish can start"],
-		["FINISHTOFINISH", "Write report must finish before Publish can finish"],
-		["STARTTOFINISH", "Write report must start before Publish can finish"],
-	] as const)("summarises a blocking %s row with this task first", async (reltype, summary) => {
-		const listEl = await renderRows([unresolvedRow("Publish", reltype)], "blocking");
-
-		expect(listEl.querySelector(".task-dependency-summary")?.textContent).toBe(summary);
-	});
-
-	it("puts the controls on their own line after the row and its remove button", async () => {
+	it("puts the relationship button between the task and its remove button", async () => {
 		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART")], "blocked-by");
 		const item = listEl.querySelector(".task-project-item") as HTMLElement;
 
 		expect(item.classList.contains("task-project-item--with-reltype")).toBe(true);
 		expect(Array.from(item.children).map((child) => child.classList[0])).toEqual([
 			"task-project-info",
+			"task-dependency-reltype",
 			"task-project-remove",
-			"task-dependency-controls",
 		]);
 		expect(item.querySelector(".tn-task-modal__task-row-placeholder")).not.toBeNull();
 	});
 
-	it("reports the reltype picked on a row", async () => {
+	it.each([
+		["FINISHTOSTART", undefined, "Finish-to-start"],
+		["STARTTOSTART", "P2D", "Start-to-start +2d"],
+		["FINISHTOFINISH", "P1W", "Finish-to-finish +1w"],
+		["STARTTOFINISH", "PT4H", "Start-to-finish +4h"],
+		["FINISHTOSTART", "P1DT2H", "Finish-to-start P1DT2H"],
+	] as const)("labels a %s row with lag %s as '%s'", async (reltype, gap, label) => {
+		const listEl = await renderRows([unresolvedRow("Design", reltype, gap)], "blocked-by");
+
+		expect(reltypeLabel(listEl)).toBe(label);
+	});
+
+	it.each([
+		["blocked-by", BLOCKED_BY_TITLES],
+		["blocking", BLOCKING_TITLES],
+	] as const)("names the stored type's meaning for a %s row", async (side, titles) => {
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOFINISH")], side);
+
+		expect(reltypeButtons(listEl)[0].getAttribute("aria-label")).toBe(meaningOf(titles.FINISHTOFINISH));
+	});
+
+	it.each([
+		["blocked-by", BLOCKED_BY_TITLES],
+		["blocking", BLOCKING_TITLES],
+	] as const)("offers the four types for a %s row in a fixed order, checking the stored one", async (side, titles) => {
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOFINISH")], side);
+
+		const menu = openMenu(listEl);
+
+		expect(menu.titles).toEqual(Object.values(titles));
+		expect(menu.checked).toEqual([titles.FINISHTOFINISH]);
+	});
+
+	it("reports the type picked on a row and relabels that row in place", async () => {
 		const onReltypeChange = jest.fn();
 		const listEl = await renderRows(
 			[unresolvedRow("Design", "FINISHTOSTART"), unresolvedRow("Review", "FINISHTOSTART")],
 			"blocked-by",
 			{ onReltypeChange }
 		);
+		const button = reltypeButtons(listEl)[1];
 
-		choose(listEl.querySelectorAll<HTMLSelectElement>("select.task-dependency-reltype")[1], "STARTTOFINISH");
+		openMenu(listEl, 1).pick(BLOCKED_BY_TITLES.STARTTOFINISH);
 
 		expect(onReltypeChange).toHaveBeenCalledWith(1, "STARTTOFINISH");
+		expect(reltypeButtons(listEl)[1]).toBe(button);
+		expect(reltypeLabel(listEl, 1)).toBe("Start-to-finish");
+		expect(reltypeLabel(listEl, 0)).toBe("Finish-to-start");
+	});
+
+	it("reports nothing when the stored type is picked again", async () => {
+		const onReltypeChange = jest.fn();
+		const listEl = await renderRows([unresolvedRow("Design", "STARTTOSTART")], "blocked-by", {
+			onReltypeChange,
+		});
+
+		openMenu(listEl).pick(BLOCKED_BY_TITLES.STARTTOSTART);
+
+		expect(onReltypeChange).not.toHaveBeenCalled();
 	});
 
 	it.each([
-		["blocked-by", "Design must start before Write report can finish"],
-		["blocking", "Write report must start before Design can finish"],
-	] as const)("rewords a %s row's summary in place for the reltype picked", async (side, summary) => {
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART")], side);
-		const summaryEl = listEl.querySelector(".task-dependency-summary");
+		[undefined, null],
+		["P2D", { value: 2, unit: "days" }],
+		["P1W", { value: 1, unit: "weeks" }],
+		["PT4H", { value: 4, unit: "hours" }],
+	] as const)("opens the lag dialog on a lag of %s", async (gap, current) => {
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", gap)], "blocked-by");
 
-		choose(reltypeSelect(listEl), "STARTTOFINISH");
+		const { lagItem } = openMenu(listEl);
+		(lagItem.onClick.mock.calls[0][0] as () => void)();
 
-		expect(listEl.querySelector(".task-dependency-summary")).toBe(summaryEl);
-		expect(summaryEl?.textContent).toBe(summary);
+		expect(lagItem.setTitle).toHaveBeenCalledWith("Set lag…");
+		expect(mockLagDialogs.map((dialog) => dialog.current)).toEqual([current]);
 	});
 
-	it("reports a typed gap as a duration in the chosen unit", async () => {
-		const onGapChange = jest.fn();
-		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART")], "blocked-by", {
-			onGapChange,
-		});
-
-		typeGap(gapInput(listEl), "2");
-		choose(gapUnit(listEl), "weeks");
-		choose(gapUnit(listEl), "hours");
-
-		expect(onGapChange.mock.calls).toEqual([
-			[0, "P2D"],
-			[0, "P2W"],
-			[0, "PT2H"],
-		]);
-	});
-
-	it.each(["", "0", "-3", "100001"])("reports no gap for an entry of '%s'", async (entry) => {
+	it("reports the lag saved in the dialog and shows it on the row", async () => {
 		const onGapChange = jest.fn();
 		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P2D")], "blocked-by", {
 			onGapChange,
 		});
 
-		typeGap(gapInput(listEl), entry);
+		setLag(listEl, "P3W");
+		expect(reltypeLabel(listEl)).toBe("Finish-to-start +3w");
+		setLag(listEl, undefined);
 
-		expect(onGapChange).toHaveBeenCalledWith(0, undefined);
+		expect(onGapChange.mock.calls).toEqual([
+			[0, "P3W"],
+			[0, undefined],
+		]);
+		expect(reltypeLabel(listEl)).toBe("Finish-to-start");
 	});
 
-	it("shows a gap it cannot compose as read-only text", async () => {
-		const listEl = await renderRows(
-			[unresolvedRow("Design", "FINISHTOSTART", "P1DT2H")],
-			"blocked-by"
-		);
+	it("shows a lag it cannot compose as a disabled menu entry instead of the lag dialog", async () => {
+		const listEl = await renderRows([unresolvedRow("Design", "FINISHTOSTART", "P1DT2H")], "blocked-by");
 
-		expect(listEl.querySelector(".task-dependency-gap-exotic")?.textContent).toBe(
-			"Custom offset: P1DT2H"
-		);
-		expect(gapInput(listEl)).toBeNull();
-		expect(gapUnit(listEl)).toBeNull();
-		expect(reltypeSelect(listEl).value).toBe("FINISHTOSTART");
+		const { lagItem } = openMenu(listEl);
+
+		expect(lagItem.setTitle).toHaveBeenCalledWith("Custom offset: P1DT2H");
+		expect(lagItem.setDisabled).toHaveBeenCalledWith(true);
+		expect(lagItem.onClick).not.toHaveBeenCalled();
 	});
 
-	it("ignores controls on rows that a newer render is replacing", async () => {
-		const onGapChange = jest.fn();
+	it("ignores a control on a row that a newer render is replacing", async () => {
+		const onReltypeChange = jest.fn();
 		let releaseLookup: (task: null) => void = () => undefined;
 		const lookup = new Promise<null>((resolve) => {
 			releaseLookup = resolve;
@@ -256,23 +299,22 @@ describe("dependency row reltype and gap controls", () => {
 			onRemove: jest.fn(),
 			reltypeControls: {
 				side: "blocked-by" as const,
-				selfName: "Write report",
-				onReltypeChange: jest.fn(),
-				onGapChange,
+				onReltypeChange,
+				onGapChange: jest.fn(),
 			},
 		};
 		await renderDependencyList(options);
-		const staleInput = gapInput(listEl);
+		const staleMenu = openMenu(listEl);
 
 		const replacement = renderDependencyList({
 			...options,
 			items: [{ ...unresolvedRow("Review", "FINISHTOSTART"), path: "Review.md", unresolved: false }],
 		});
-		typeGap(staleInput, "5");
+		staleMenu.pick(BLOCKED_BY_TITLES.STARTTOSTART);
 		releaseLookup(null);
 		await replacement;
 
-		expect(onGapChange).not.toHaveBeenCalled();
+		expect(onReltypeChange).not.toHaveBeenCalled();
 	});
 });
 
@@ -363,7 +405,7 @@ describe("task edit dialog reltype and gap", () => {
 		jest.mocked(showTaskUndo).mockClear();
 	});
 
-	it("shows no reltype or gap control on either list when advanced dependency types are off", async () => {
+	it("shows no relationship control on either list when advanced dependency types are off", async () => {
 		note("Tasks/Design.md");
 		note("Tasks/Publish.md", [{ uid: "[[Write report]]", reltype: "STARTTOSTART", gap: "P2D" }]);
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOFINISH", gap: "P1W" }]);
@@ -372,57 +414,53 @@ describe("task edit dialog reltype and gap", () => {
 		const { internals } = await openDialog(task, false);
 
 		expect(document.querySelectorAll(".task-project-item")).toHaveLength(2);
-		expect(document.querySelector(".task-dependency-controls")).toBeNull();
+		expect(reltypeButtons(document)).toHaveLength(0);
 		expect(internals.blockedByList.querySelector("select, input")).toBeNull();
 		expect(internals.blockingList.querySelector("select, input")).toBeNull();
 	});
 
-	it("shows a blocked-by row's stored reltype and gap", async () => {
+	it("shows a blocked-by row's stored type and lag", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOFINISH", gap: "P1W" }]);
 
 		const { internals } = await openDialog(task);
 
-		expect(reltypeSelect(internals.blockedByList).value).toBe("FINISHTOFINISH");
-		expect(gapInput(internals.blockedByList).value).toBe("1");
-		expect(gapUnit(internals.blockedByList).value).toBe("weeks");
-		expect(
-			internals.blockedByList.querySelector(".task-dependency-summary")?.textContent
-		).toBe("Design must finish before Write report can finish");
+		expect(reltypeLabel(internals.blockedByList)).toBe("Finish-to-finish +1w");
+		expect(reltypeButtons(internals.blockedByList)[0].getAttribute("aria-label")).toBe(
+			meaningOf(BLOCKED_BY_TITLES.FINISHTOFINISH)
+		);
 	});
 
-	it("shows a blocking row's reltype and gap as stored on the blocked task", async () => {
+	it("shows a blocking row's type and lag as stored on the blocked task", async () => {
 		note("Tasks/Publish.md", [{ uid: "[[Write report]]", reltype: "STARTTOSTART", gap: "P2D" }]);
 		const task = note(editedPath);
 		task.blocking = ["Tasks/Publish.md"];
 
 		const { internals } = await openDialog(task);
 
-		expect(reltypeSelect(internals.blockingList).value).toBe("STARTTOSTART");
-		expect(gapInput(internals.blockingList).value).toBe("2");
-		expect(gapUnit(internals.blockingList).value).toBe("days");
-		expect(internals.blockingList.querySelector(".task-dependency-summary")?.textContent).toBe(
-			"Write report must start before Publish can start"
+		expect(reltypeLabel(internals.blockingList)).toBe("Start-to-start +2d");
+		expect(reltypeButtons(internals.blockingList)[0].getAttribute("aria-label")).toBe(
+			meaningOf(BLOCKING_TITLES.STARTTOSTART)
 		);
 	});
 
-	it("writes a changed blocked-by reltype to the edited task", async () => {
+	it("writes a changed blocked-by type to the edited task", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART", gap: "P2D" }]);
 		const { modal, internals, updateTask } = await openDialog(task);
 
-		choose(reltypeSelect(internals.blockedByList), "STARTTOSTART");
+		openMenu(internals.blockedByList).pick(BLOCKED_BY_TITLES.STARTTOSTART);
 		await flush();
 		await modal.handleSave();
 
-		expect(reltypeSelect(internals.blockedByList).value).toBe("STARTTOSTART");
+		expect(reltypeLabel(internals.blockedByList)).toBe("Start-to-start +2d");
 		expect(updateTask).toHaveBeenCalledTimes(1);
 		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
 			{ uid: "Design", reltype: "STARTTOSTART", gap: "P2D" },
 		]);
 	});
 
-	it("writes a changed blocking reltype to the blocked task, leaving the edited task alone", async () => {
+	it("writes a changed blocking type to the blocked task, leaving the edited task alone", async () => {
 		note("Tasks/Publish.md", [
 			{ uid: "[[Write report]]", reltype: "FINISHTOSTART", gap: "P2D" },
 			{ uid: "[[Other]]", reltype: "STARTTOSTART" },
@@ -431,7 +469,7 @@ describe("task edit dialog reltype and gap", () => {
 		task.blocking = ["Tasks/Publish.md"];
 		const { modal, internals, updateTask } = await openDialog(task);
 
-		choose(reltypeSelect(internals.blockingList), "FINISHTOFINISH");
+		openMenu(internals.blockingList).pick(BLOCKING_TITLES.FINISHTOFINISH);
 		await flush();
 		await modal.handleSave();
 
@@ -452,9 +490,9 @@ describe("task edit dialog reltype and gap", () => {
 		task.blocking = ["Tasks/Publish.md"];
 		const { modal, internals } = await openDialog(task);
 
-		choose(reltypeSelect(internals.blockingList), "STARTTOFINISH");
+		openMenu(internals.blockingList).pick(BLOCKING_TITLES.STARTTOFINISH);
 		await flush();
-		typeGap(gapInput(internals.blockingList), "");
+		setLag(internals.blockingList, undefined);
 		await modal.handleSave();
 		expect(storedNote("Tasks/Publish.md").blockedBy).toEqual([
 			{ uid: "Write report", reltype: "STARTTOFINISH" },
@@ -475,38 +513,36 @@ describe("task edit dialog reltype and gap", () => {
 		return (await openDialog(task)).internals;
 	}
 
-	it.each(["blockedBy", "blocking"] as const)(
-		"keeps the %s reltype select in place and focused when its type is changed",
-		async (side) => {
-			const internals = await openWithOneRowPerList();
-			const select = reltypeSelect(internals[`${side}List`]);
-			select.focus();
+	it.each([
+		["blockedBy", BLOCKED_BY_TITLES],
+		["blocking", BLOCKING_TITLES],
+	] as const)("keeps the %s relationship button in place and focused when its type is changed", async (side, titles) => {
+		const internals = await openWithOneRowPerList();
+		const button = reltypeButtons(internals[`${side}List`])[0];
+		button.focus();
 
-			choose(select, "STARTTOSTART");
-			await flush();
+		openMenu(internals[`${side}List`]).pick(titles.STARTTOSTART);
+		await flush();
 
-			expect(reltypeSelect(internals[`${side}List`])).toBe(select);
-			expect(document.activeElement).toBe(select);
-		}
-	);
+		expect(reltypeButtons(internals[`${side}List`])[0]).toBe(button);
+		expect(document.activeElement).toBe(button);
+	});
 
 	it.each([
-		["blockedBy", "Design must start before Write report can finish"],
-		["blocking", "Write report must start before Publish can finish"],
-	] as const)(
-		"shows the new type's summary and stores the type as soon as a %s row's type is changed",
-		async (side, summary) => {
-			const internals = await openWithOneRowPerList();
-			const listEl = internals[`${side}List`];
+		["blockedBy", BLOCKED_BY_TITLES],
+		["blocking", BLOCKING_TITLES],
+	] as const)("shows and stores the new type as soon as a %s row's type is changed", async (side, titles) => {
+		const internals = await openWithOneRowPerList();
+		const listEl = internals[`${side}List`];
 
-			choose(reltypeSelect(listEl), "STARTTOFINISH");
+		openMenu(listEl).pick(titles.STARTTOFINISH);
 
-			expect(listEl.querySelector(".task-dependency-summary")?.textContent).toBe(summary);
-			expect(internals[`${side}Items`][0].dependency.reltype).toBe("STARTTOFINISH");
-		}
-	);
+		expect(reltypeLabel(listEl)).toBe("Start-to-finish");
+		expect(reltypeButtons(listEl)[0].getAttribute("aria-label")).toBe(meaningOf(titles.STARTTOFINISH));
+		expect(internals[`${side}Items`][0].dependency.reltype).toBe("STARTTOFINISH");
+	});
 
-	it("keeps a lag being typed on another row when a row's type is changed", async () => {
+	it("keeps another row's lag when a row's type is changed", async () => {
 		note("Tasks/Design.md");
 		note("Tasks/Review.md");
 		const task = note(editedPath, [
@@ -514,49 +550,40 @@ describe("task edit dialog reltype and gap", () => {
 			{ uid: "[[Review]]", reltype: "FINISHTOSTART" },
 		]);
 		const { internals } = await openDialog(task);
-		const otherRowLag = internals.blockedByList.querySelectorAll<HTMLInputElement>(
-			"input.task-dependency-gap-value"
-		)[1];
 
-		choose(reltypeSelect(internals.blockedByList), "STARTTOSTART");
-		typeGap(otherRowLag, "4");
+		setLag(internals.blockedByList, "P4D", 1);
+		openMenu(internals.blockedByList, 0).pick(BLOCKED_BY_TITLES.STARTTOSTART);
 		await flush();
 
-		expect(internals.blockedByList.contains(otherRowLag)).toBe(true);
-		expect(otherRowLag.value).toBe("4");
+		expect(reltypeLabel(internals.blockedByList, 1)).toBe("Finish-to-start +4d");
 		expect(internals.blockedByItems.map((item) => item.dependency)).toEqual([
 			{ uid: "Design", reltype: "STARTTOSTART" },
 			{ uid: "Review", reltype: "FINISHTOSTART", gap: "P4D" },
 		]);
 	});
 
-	it("counts a gap change alone as an unsaved change, without moving focus off the field", async () => {
+	it("counts a lag change alone as an unsaved change", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART" }]);
 		const { modal, internals, updateTask } = await openDialog(task);
-		const input = gapInput(internals.blockedByList);
-		input.focus();
 		expect(internals.hasUnsavedChanges()).toBe(false);
 
-		typeGap(input, "3");
+		setLag(internals.blockedByList, "P3D");
 		await flush();
 
 		expect(internals.hasUnsavedChanges()).toBe(true);
-		expect(gapInput(internals.blockedByList)).toBe(input);
-		expect(document.activeElement).toBe(input);
-
 		await modal.handleSave();
 		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
 			{ uid: "Design", reltype: "FINISHTOSTART", gap: "P3D" },
 		]);
 	});
 
-	it.each(["", "0"])("removes the stored gap when the field is set to '%s'", async (entry) => {
+	it("removes the stored lag when the lag dialog saves none", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "STARTTOSTART", gap: "P2D" }]);
 		const { modal, internals, updateTask } = await openDialog(task);
 
-		typeGap(gapInput(internals.blockedByList), entry);
+		setLag(internals.blockedByList, undefined);
 		await modal.handleSave();
 
 		expect(updateTask.mock.calls[0][1].blockedBy).toEqual([
@@ -564,27 +591,15 @@ describe("task edit dialog reltype and gap", () => {
 		]);
 	});
 
-	it.each(["-3", "100001"])("stores no gap for an entry of '%s'", async (entry) => {
-		note("Tasks/Design.md");
-		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "STARTTOSTART" }]);
-		const { modal, internals, updateTask } = await openDialog(task);
-
-		typeGap(gapInput(internals.blockedByList), entry);
-		await modal.handleSave();
-
-		expect(updateTask).not.toHaveBeenCalled();
-	});
-
-	it("keeps a gap it cannot compose when the row's reltype is changed and saved", async () => {
+	it("keeps a lag it cannot compose when the row's type is changed and saved", async () => {
 		note("Tasks/Design.md");
 		const task = note(editedPath, [{ uid: "[[Design]]", reltype: "FINISHTOSTART", gap: "P1DT2H" }]);
 		const { modal, internals, updateTask } = await openDialog(task);
-		expect(internals.blockedByList.querySelector(".task-dependency-gap-exotic")).not.toBeNull();
 
 		await modal.handleSave();
 		expect(updateTask).not.toHaveBeenCalled();
 
-		choose(reltypeSelect(internals.blockedByList), "STARTTOSTART");
+		openMenu(internals.blockedByList).pick(BLOCKED_BY_TITLES.STARTTOSTART);
 		await flush();
 		await modal.handleSave();
 
@@ -593,7 +608,7 @@ describe("task edit dialog reltype and gap", () => {
 		]);
 	});
 
-	it("gives a dependency added from the dialog the default reltype on both lists", async () => {
+	it("gives a dependency added from the dialog the default type on both lists", async () => {
 		note("Tasks/Added.md");
 		note("Tasks/Publish.md");
 		const task = note(editedPath);
@@ -603,8 +618,8 @@ describe("task edit dialog reltype and gap", () => {
 		internals.addBlockingTaskFromPath("Tasks/Publish.md");
 		await flush();
 
-		expect(reltypeSelect(internals.blockedByList).value).toBe("FINISHTOSTART");
-		expect(reltypeSelect(internals.blockingList).value).toBe("FINISHTOSTART");
+		expect(reltypeLabel(internals.blockedByList)).toBe("Finish-to-start");
+		expect(reltypeLabel(internals.blockingList)).toBe("Finish-to-start");
 
 		await modal.handleSave();
 

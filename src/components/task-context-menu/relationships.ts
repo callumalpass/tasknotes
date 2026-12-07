@@ -17,55 +17,16 @@ import {
 	resolveDependencyEntry,
 } from "../../utils/dependencyUtils";
 import { generateLink } from "../../utils/linkUtils";
+import {
+	DEPENDENCY_RELTYPE_ORDER,
+	dependencyReltypeMenuTitle,
+	type DependencyReltypeSide,
+} from "../../ui/dependencyReltypeOptions";
 import { createTaskNotesLogger } from "../../utils/tasknotesLogger";
 import type { TaskContextMenuOptions } from "./types";
 import { getSubmenu, menuItemAnchor, toMenuTitle, type MenuAnchorContext } from "./helpers";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Components/TaskContextMenu" });
-
-type DependencyMenuSide = "blockedBy" | "blocking";
-
-const RELTYPE_MENU_TITLES: Record<
-	DependencyMenuSide,
-	Record<TaskDependencyRelType, MessageDescriptor>
-> = {
-	blockedBy: {
-		FINISHTOSTART: msg({
-			message: "Finish → start · this can't start until that finishes",
-			context: "contextMenus.task.dependencies.reltype.blockedBy.finishToStart",
-		}),
-		STARTTOSTART: msg({
-			message: "Start → start · this can't start until that starts",
-			context: "contextMenus.task.dependencies.reltype.blockedBy.startToStart",
-		}),
-		FINISHTOFINISH: msg({
-			message: "Finish → finish · this can't finish until that finishes",
-			context: "contextMenus.task.dependencies.reltype.blockedBy.finishToFinish",
-		}),
-		STARTTOFINISH: msg({
-			message: "Start → finish · this can't finish until that starts",
-			context: "contextMenus.task.dependencies.reltype.blockedBy.startToFinish",
-		}),
-	},
-	blocking: {
-		FINISHTOSTART: msg({
-			message: "Finish → start · they can't start until this finishes",
-			context: "contextMenus.task.dependencies.reltype.blocking.finishToStart",
-		}),
-		STARTTOSTART: msg({
-			message: "Start → start · they can't start until this starts",
-			context: "contextMenus.task.dependencies.reltype.blocking.startToStart",
-		}),
-		FINISHTOFINISH: msg({
-			message: "Finish → finish · they can't finish until this finishes",
-			context: "contextMenus.task.dependencies.reltype.blocking.finishToFinish",
-		}),
-		STARTTOFINISH: msg({
-			message: "Start → finish · they can't finish until this starts",
-			context: "contextMenus.task.dependencies.reltype.blocking.startToFinish",
-		}),
-	},
-};
 
 export class TaskRelationshipMenu {
 	constructor(
@@ -79,7 +40,7 @@ export class TaskRelationshipMenu {
 	private onPickDependencyReltype(
 		item: MenuItem,
 		plugin: TaskNotesPlugin,
-		side: DependencyMenuSide,
+		side: DependencyReltypeSide,
 		onPick: (reltype: TaskDependencyRelType) => void
 	): void {
 		if (!plugin.settings.enableAdvancedDependencyTypes) {
@@ -88,10 +49,10 @@ export class TaskRelationshipMenu {
 		}
 
 		const submenu = getSubmenu(item);
-		for (const [reltype, title] of Object.entries(RELTYPE_MENU_TITLES[side])) {
+		for (const reltype of DEPENDENCY_RELTYPE_ORDER) {
 			submenu.addItem((reltypeItem) => {
-				reltypeItem.setTitle(this.t(title));
-				reltypeItem.onClick(() => onPick(reltype as TaskDependencyRelType));
+				reltypeItem.setTitle(dependencyReltypeMenuTitle((key) => this.t(key), side, reltype));
+				reltypeItem.onClick(() => onPick(reltype));
 			});
 		}
 	}
