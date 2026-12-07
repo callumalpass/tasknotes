@@ -4992,6 +4992,11 @@ msgctxt "settings.native.enterValue"
 msgid "Enter a value."
 msgstr "값을 입력하세요."
 
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.invalid"
+msgid "Enter a whole number from 0 to {max}."
+msgstr "0부터 {max}까지의 정수를 입력하세요."
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.enterAnHTTPOrHTTPSURL"
 msgid "Enter an HTTP or HTTPS URL."
@@ -12756,8 +12761,8 @@ msgstr "타임라인 뷰를 열 때 스크롤할 시간 (HH:MM 형식)"
 
 #: src/modals/DependencyLagModal.ts
 msgctxt "modals.task.dependencies.gap.description"
-msgid "Time to wait after the linked task starts or finishes. Leave empty for none."
-msgstr "연결된 작업이 시작되거나 완료된 후 기다릴 시간입니다. 지연 시간이 없으면 비워 두세요."
+msgid "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
+msgstr "연결된 작업이 시작되거나 완료된 후 기다릴 시간으로, 일정 관리용으로 저장됩니다. 차단은 이 시간을 기다리지 않습니다. 지연 시간이 없으면 비워 두세요."
 
 #: src/settings/native/features.ts
 msgctxt "settings.features.timeTrackingSection.header"

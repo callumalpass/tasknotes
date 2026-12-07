@@ -4993,6 +4993,11 @@ msgctxt "settings.native.enterValue"
 msgid "Enter a value."
 msgstr "Gib einen Wert ein."
 
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.invalid"
+msgid "Enter a whole number from 0 to {max}."
+msgstr "Gib eine ganze Zahl von 0 bis {max} ein."
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.enterAnHTTPOrHTTPSURL"
 msgid "Enter an HTTP or HTTPS URL."
@@ -12755,8 +12760,8 @@ msgstr "Zeit, zu der beim Öffnen von Timeline-Ansichten gescrollt wird (HH:MM F
 
 #: src/modals/DependencyLagModal.ts
 msgctxt "modals.task.dependencies.gap.description"
-msgid "Time to wait after the linked task starts or finishes. Leave empty for none."
-msgstr "Wartezeit, nachdem die verknüpfte Aufgabe begonnen oder abgeschlossen wurde. Leer lassen für keinen Zeitabstand."
+msgid "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
+msgstr "Wartezeit, nachdem die verknüpfte Aufgabe begonnen oder abgeschlossen wurde, für die Planung gespeichert. Die Blockierung wartet nicht darauf. Leer lassen für keinen Zeitabstand."
 
 #: src/settings/native/features.ts
 msgctxt "settings.features.timeTrackingSection.header"

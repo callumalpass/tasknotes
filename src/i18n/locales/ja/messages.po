@@ -4992,6 +4992,11 @@ msgctxt "settings.native.enterValue"
 msgid "Enter a value."
 msgstr "値を入力してください。"
 
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.invalid"
+msgid "Enter a whole number from 0 to {max}."
+msgstr "0から{max}までの整数を入力してください。"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.enterAnHTTPOrHTTPSURL"
 msgid "Enter an HTTP or HTTPS URL."
@@ -12756,8 +12761,8 @@ msgstr "タイムラインビューを開く際にスクロールする時刻（
 
 #: src/modals/DependencyLagModal.ts
 msgctxt "modals.task.dependencies.gap.description"
-msgid "Time to wait after the linked task starts or finishes. Leave empty for none."
-msgstr "リンクされたタスクの開始または完了後に待つ時間。ラグなしにする場合は空欄のままにします。"
+msgid "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
+msgstr "リンクされたタスクの開始または完了後に待つ時間で、スケジュール用に保存されます。ブロックはこの時間を待ちません。ラグなしにする場合は空欄のままにします。"
 
 #: src/settings/native/features.ts
 msgctxt "settings.features.timeTrackingSection.header"

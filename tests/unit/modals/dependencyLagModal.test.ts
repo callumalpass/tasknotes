@@ -35,8 +35,6 @@ describe("dependency lag dialog", () => {
 		["2", "hours", "PT2H"],
 		["", "days", undefined],
 		["0", "days", undefined],
-		["-3", "days", undefined],
-		["100001", "days", undefined],
 	])("saves an entry of '%s' %s as %s", (entry, unitValue, gap) => {
 		const { onSave, close, value, unit, button } = openLagDialog(null);
 
@@ -46,6 +44,17 @@ describe("dependency lag dialog", () => {
 
 		expect(onSave).toHaveBeenCalledWith(gap);
 		expect(close).toHaveBeenCalled();
+	});
+
+	it.each(["-3", "0.5", "100001"])("keeps the dialog open, saving nothing, for an entry of '%s'", (entry) => {
+		const { onSave, close, value, button } = openLagDialog({ value: 2, unit: "days" });
+
+		value.value = entry;
+		button("Save").click();
+
+		expect(onSave).not.toHaveBeenCalled();
+		expect(close).not.toHaveBeenCalled();
+		expect(value.validationMessage).toBe("Enter a whole number from 0 to 100000.");
 	});
 
 	it("saves on Enter in the value field", () => {

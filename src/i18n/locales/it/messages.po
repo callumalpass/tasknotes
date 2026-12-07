@@ -4993,6 +4993,11 @@ msgctxt "settings.native.enterValue"
 msgid "Enter a value."
 msgstr "Inserisci un valore."
 
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.invalid"
+msgid "Enter a whole number from 0 to {max}."
+msgstr "Inserisci un numero intero da 0 a {max}."
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.enterAnHTTPOrHTTPSURL"
 msgid "Enter an HTTP or HTTPS URL."
@@ -12757,8 +12762,8 @@ msgstr "Ora a cui scorrere quando si aprono le viste con sequenza temporale (for
 
 #: src/modals/DependencyLagModal.ts
 msgctxt "modals.task.dependencies.gap.description"
-msgid "Time to wait after the linked task starts or finishes. Leave empty for none."
-msgstr "Tempo di attesa dopo l’inizio o il completamento dell’attività collegata. Lascia vuoto per nessun ritardo."
+msgid "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
+msgstr "Tempo di attesa dopo l’inizio o il completamento dell’attività collegata, conservato per la pianificazione. Il blocco non lo attende. Lascia vuoto per nessun ritardo."
 
 #: src/settings/native/features.ts
 msgctxt "settings.features.timeTrackingSection.header"

@@ -4992,6 +4992,11 @@ msgctxt "settings.native.enterValue"
 msgid "Enter a value."
 msgstr "请输入值。"
 
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.invalid"
+msgid "Enter a whole number from 0 to {max}."
+msgstr "请输入 0 到 {max} 之间的整数。"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.enterAnHTTPOrHTTPSURL"
 msgid "Enter an HTTP or HTTPS URL."
@@ -12754,8 +12759,8 @@ msgstr "打开时间线视图时滚动到的时间（HH:MM格式）"
 
 #: src/modals/DependencyLagModal.ts
 msgctxt "modals.task.dependencies.gap.description"
-msgid "Time to wait after the linked task starts or finishes. Leave empty for none."
-msgstr "关联任务开始或完成后需要等待的时间。留空表示无延隔时间。"
+msgid "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
+msgstr "关联任务开始或完成后需要等待的时间，保存供排期使用。阻塞不会等待这段时间。留空表示无延隔时间。"
 
 #: src/settings/native/features.ts
 msgctxt "settings.features.timeTrackingSection.header"
