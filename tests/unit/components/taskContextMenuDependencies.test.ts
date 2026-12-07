@@ -258,7 +258,8 @@ describe("adding a dependency from the task menu", () => {
 				["Tasks/other.md"],
 				[],
 				{ "Tasks/other.md": { uid: "[[this]]", reltype: "FINISHTOFINISH" } },
-				expect.any(Function)
+				expect.any(Function),
+				[]
 			);
 		});
 

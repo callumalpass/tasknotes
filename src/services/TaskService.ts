@@ -1998,8 +1998,12 @@ export class TaskService {
 			await updateBlockedTask(blockedTask, updates);
 		}
 
-		// Add current task to the blockedBy field of tasks it's now blocking
-		for (const blockedTaskPath of uniqueAdditions) {
+		// Add current task to the blockedBy field of tasks it's now blocking, or retype it there
+		const additionsAndRetypes = [
+			...uniqueAdditions.map((path) => [path, "add"] as const),
+			...modifiedBlockedTaskPaths.map((path) => [path, "modify"] as const),
+		];
+		for (const [blockedTaskPath, action] of additionsAndRetypes) {
 			const blockedTask = await this.plugin.cacheManager.getTaskInfo(blockedTaskPath);
 			if (!blockedTask) {
 				continue;
@@ -2011,28 +2015,7 @@ export class TaskService {
 				this.computeBlockedByUpdate(
 					blockedTask,
 					currentTask.path,
-					"add",
-					rawEntries[blockedTaskPath]
-				)
-			);
-			if (!updates) {
-				continue;
-			}
-
-			await updateBlockedTask(blockedTask, updates);
-		}
-
-		for (const blockedTaskPath of modifiedBlockedTaskPaths) {
-			const blockedTask = await this.plugin.cacheManager.getTaskInfo(blockedTaskPath);
-			if (!blockedTask) {
-				continue;
-			}
-
-			const updates = buildBlockedByTaskUpdate(
-				this.computeBlockedByUpdate(
-					blockedTask,
-					currentTask.path,
-					"modify",
+					action,
 					rawEntries[blockedTaskPath]
 				)
 			);

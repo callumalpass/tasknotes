@@ -27,7 +27,6 @@ import type { TaskContextMenuOptions } from "./types";
 import { getSubmenu, menuItemAnchor, toMenuTitle, type MenuAnchorContext } from "./helpers";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Components/TaskContextMenu" });
-
 export class TaskRelationshipMenu {
 	constructor(
 		private options: TaskContextMenuOptions,
@@ -392,37 +391,25 @@ export class TaskRelationshipMenu {
 
 			const updateBlockedTask = async (blockedTask: TaskInfo, updates: Partial<TaskInfo>) =>
 				changeTaskProperty(plugin, [blockedTask], "blockedBy", updates.blockedBy);
-			if (linked) {
-				await plugin.taskService.updateBlockingRelationships(
-					task,
-					[],
-					[],
-					{
-						[blockedPath]: { ...linked, reltype },
-					},
-					updateBlockedTask,
-					[blockedPath]
-				);
-			} else {
-				const rawEntry: TaskDependency = {
-					uid: formatDependencyLink(
-						plugin.app,
-						blockedPath,
-						task.path,
-						plugin.settings.useFrontmatterMarkdownLinks
-					),
-					reltype,
-				};
-				await plugin.taskService.updateBlockingRelationships(
-					task,
-					[blockedPath],
-					[],
-					{
-						[blockedPath]: rawEntry,
-					},
-					updateBlockedTask
-				);
-			}
+			const rawEntry: TaskDependency = linked
+				? { ...linked, reltype }
+				: {
+						uid: formatDependencyLink(
+							plugin.app,
+							blockedPath,
+							task.path,
+							plugin.settings.useFrontmatterMarkdownLinks
+						),
+						reltype,
+					};
+			await plugin.taskService.updateBlockingRelationships(
+				task,
+				linked ? [] : [blockedPath],
+				[],
+				{ [blockedPath]: rawEntry },
+				updateBlockedTask,
+				linked ? [blockedPath] : []
+			);
 
 			const refreshed = await plugin.cacheManager.getTaskInfo(task.path);
 			if (refreshed) {
