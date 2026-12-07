@@ -224,6 +224,10 @@ export abstract class TaskModal extends Modal {
 		return undefined;
 	}
 
+	protected getReleasedDependentPaths(): string[] {
+		return [];
+	}
+
 	protected getModalEditorFile(): Nullable<TFile> {
 		const currentTaskPath = this.getCurrentTaskPath();
 		if (!currentTaskPath) {
@@ -394,6 +398,7 @@ export abstract class TaskModal extends Modal {
 					allTasks,
 					existingItems: this.blockingItems,
 					currentPath: this.getCurrentTaskPath(),
+					excludedPaths: this.getReleasedDependentPaths(),
 				}),
 			onSelect: (selected) => {
 				this.addBlockingTaskFromPath(selected.path);
