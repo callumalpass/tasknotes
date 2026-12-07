@@ -190,7 +190,13 @@ Turn on **Advanced dependency types** in [Task Properties settings](../settings/
 - **Relationship**: finish-to-start, start-to-start, finish-to-finish or start-to-finish.
 - **Set lag…**: a whole number of days, weeks or hours, stored as the dependency’s `gap` for scheduling. Blocking does not wait for it. Leave the value empty or enter 0 to remove the lag.
 
+![Relationship type menu on a “Blocked by” row](../assets/feature-dependency-type-menu.png)
+
+![Lag dialog](../assets/feature-dependency-lag.png)
+
 In the task context menu, **Add “blocked by”…** and **Add “blocking”…** under Organization → Dependencies then list the four relationship types, and the task selector opens once you pick one. Picking a task that is already linked changes the relationship type of that dependency; it does not add a second one. The menu does not set a lag.
+
+![Relationship types in the task context menu](../assets/feature-dependency-context-menu-types.png)
 
 A change made on a “Blocking” row is saved to the dependent task’s `blockedBy` entry, because that is where the dependency is stored. The “Blocking” list shows only the tasks this one still holds back; to change the type of a dependency that is already released, pick that task again from **Add “blocking”…** in the task context menu. A `gap` written in frontmatter in a form the lag dialog cannot express, such as `P1DT2H`, is shown in the menu as text and left unchanged.
 

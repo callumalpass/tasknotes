@@ -288,3 +288,9 @@ See [User Fields Feature Documentation](../features/user-fields.md#file-suggesti
 ## Dependencies
 
 - **Advanced dependency types**: Opt-in for choosing a relationship type (finish-to-start, start-to-start, finish-to-finish, start-to-finish) and an optional lag for each dependency. Off by default. Relationship types already saved in task notes apply whether this is on or off; see [How blocking is evaluated](../features/task-management.md#how-blocking-is-evaluated)
+
+![Advanced dependency types setting](../assets/settings-advanced-dependency-types.png)
+
+Start-to-start and start-to-finish dependencies are released when the blocking task starts, so they rely on the status categories. If no status is categorized as Started or as Not started, turning the setting on first asks whether to go back, turn it on anyway, or turn it on and open the status list. Until the missing category is assigned, the status settings show a note saying so.
+
+![Check shown when no status is categorized as Started](../assets/settings-advanced-dependency-types-check.png)
