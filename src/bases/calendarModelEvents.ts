@@ -134,7 +134,7 @@ function calendarDate(value: string | undefined, timezone: string): string | und
 	return undefined;
 }
 
-/** Drop only the unparseable dates, so a malformed field cannot hide the whole task. */
+/** Clear only the unparseable dates, so a malformed field cannot hide the whole task. */
 function withValidDates(
 	task: CalendarTask,
 	timezone: string
@@ -158,12 +158,13 @@ function withValidDates(
 			dateCreated: date("dateCreated", task.dateCreated),
 			complete_instances: dates("complete_instances", task.complete_instances),
 			skipped_instances: dates("skipped_instances", task.skipped_instances),
-			timeEntries: task.timeEntries?.flatMap((entry) => {
+			// Unreadable entries keep their slot because calendar edits address entries by index.
+			timeEntries: task.timeEntries?.map((entry) => {
 				const startTime = date("timeEntries", entry.startTime);
 				const endTime = date("timeEntries", entry.endTime);
 				return startTime && (endTime || !entry.endTime)
-					? [{ ...entry, startTime, endTime }]
-					: [];
+					? { ...entry, startTime, endTime }
+					: { ...entry, endTime: undefined };
 			}),
 		},
 		invalid: [...new Set(invalid)],

@@ -42,6 +42,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- Fixed dragging or resizing a time entry in the Bases Calendar changing a different entry of the same task when an earlier time entry in its note has a date that cannot be read. Thanks to @renatomen for reporting.
 - Fixed Tab in the task modal's Details editor moving focus to the next field when the cursor is on a bulleted, numbered or checklist line. Tab and Shift+Tab now indent and outdent the list item, as in a note; on other lines Tab still follows the **Tab moves focus in details editor** setting. Thanks to @renatomen for reporting.
 - (#2659) Fixed Create Task opening expanded and ignoring natural-language input when another plugin overrides editor autocomplete. Thanks to @wealthychef1 for reporting.
 - (#2782) Fixed tasks without a scheduled or due date keeping two empty date columns at the end of their row in a wide Task List that shows dates. The gap left the task's other properties, such as projects, so little room that they wrapped onto several lines; in the relationships section at the bottom of a task note, task titles were squeezed to a few letters per line. Empty date columns are now kept only on rows that show a date, so the dates still line up. Thanks to @minchinweb for reporting.
