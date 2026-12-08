@@ -54,7 +54,7 @@ export async function handleCalendarEventClick(
 	arg: ItemPointerArg<CalendarEventProps>
 ): Promise<void> {
 	const event = eventApiFromItem(arg.item);
-	const { taskInfo, timeblock, eventType, filePath, icsEvent, subscriptionName } =
+	const { taskInfo, timeblock, eventType, filePath, icsEvent, subscriptionName, timeEntryIndex } =
 		event.extendedProps;
 	const jsEvent = toMouseEvent(arg.jsEvent, arg.el);
 
@@ -72,7 +72,9 @@ export async function handleCalendarEventClick(
 	// Handle time entry click - left click opens time entry modal
 	if (eventType === "timeEntry" && taskInfo && jsEvent.button === 0) {
 		const latest = await context.plugin.cacheManager.getTaskInfo(taskInfo.path);
-		if (latest) context.plugin.openTimeEntryEditor(latest, () => context.expectImmediateUpdate());
+		if (latest) {
+			context.plugin.openTimeEntryEditor(latest, () => context.expectImmediateUpdate(), timeEntryIndex);
+		}
 		return;
 	}
 
