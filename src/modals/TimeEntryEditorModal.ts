@@ -14,6 +14,7 @@ export class TimeEntryEditorModal extends Modal {
 	private plugin: TaskNotesPlugin;
 	private task: TaskInfo;
 	private timeEntries: TimeEntry[];
+	private focusedEntry: TimeEntry | undefined;
 	private onSave: (timeEntries: TimeEntry[]) => void;
 	private translate: (key: MessageDescriptor, variables?: Record<string, unknown>) => string;
 	private entriesContainerEl: HTMLElement;
@@ -25,7 +26,8 @@ export class TimeEntryEditorModal extends Modal {
 		app: App,
 		plugin: TaskNotesPlugin,
 		task: TaskInfo,
-		onSave: (timeEntries: TimeEntry[]) => void
+		onSave: (timeEntries: TimeEntry[]) => void,
+		focusedEntryIndex?: number
 	) {
 		super(app);
 		applyModalShell(this);
@@ -33,6 +35,7 @@ export class TimeEntryEditorModal extends Modal {
 		this.task = task;
 		// Create a working copy of time entries
 		this.timeEntries = JSON.parse(JSON.stringify(task.timeEntries || []));
+		this.focusedEntry = focusedEntryIndex === undefined ? undefined : this.timeEntries[focusedEntryIndex];
 		this.onSave = onSave;
 		this.translate = plugin.i18n.translate.bind(plugin.i18n);
 	}
@@ -65,6 +68,9 @@ export class TimeEntryEditorModal extends Modal {
 		this.entriesContainerEl = contentEl.createDiv({ cls: "time-entry-editor-modal__entries" });
 
 		this.renderEntries();
+		this.entriesContainerEl
+			.querySelector(".time-entry-editor-modal__entry.is-focused")
+			?.scrollIntoView({ block: "center" });
 
 		// Add new entry button
 		const addButtonContainer = contentEl.createDiv({
@@ -126,6 +132,7 @@ export class TimeEntryEditorModal extends Modal {
 		const entryEl = this.entriesContainerEl.createDiv({
 			cls: "time-entry-editor-modal__entry",
 		});
+		entryEl.toggleClass("is-focused", entry === this.focusedEntry);
 
 		// Entry header with delete button
 		const headerEl = entryEl.createDiv({ cls: "time-entry-editor-modal__entry-header" });

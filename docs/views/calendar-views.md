@@ -237,7 +237,7 @@ The Calendar View includes a Time Entry Editor Modal for creating time tracking 
 
 #### Editing Time Entries
 
-Time entries displayed on the calendar can be selected to open the Time Entry Editor Modal for modification. The modal provides fields for adjusting start time, end time, associated task, and other time entry metadata.
+Time entries displayed on the calendar can be selected to open the Time Entry Editor Modal for modification. The modal opens scrolled to the entry you clicked, with that entry highlighted; this also applies to **Edit time entries** in the entry's right-click menu. The modal provides fields for adjusting start time, end time, associated task, and other time entry metadata.
 
 ### Filtering and View Configuration
 

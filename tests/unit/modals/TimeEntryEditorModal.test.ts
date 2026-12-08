@@ -43,6 +43,7 @@ describe("TimeEntryEditorModal", () => {
 	});
 
 	afterEach(() => {
+		delete (Element.prototype as Partial<Element>).scrollIntoView;
 		setVaultTimeZone(undefined);
 		createI18nService();
 		if (originalNavigatorLanguage) {
@@ -103,6 +104,62 @@ describe("TimeEntryEditorModal", () => {
 		expect(onSave).toHaveBeenCalledWith([
 			expect.objectContaining({ description: "Worked on #learning" }),
 		]);
+	});
+
+	it("marks and scrolls to the entry it was opened on", () => {
+		const plugin = PluginFactory.createMockPlugin();
+		const task = TaskFactory.createTask({
+			timeEntries: [
+				TimeEntryFactory.createEntry({ startTime: "2026-12-01T09:00:00.000Z", description: "Older" }),
+				TimeEntryFactory.createEntry({ startTime: "2026-12-05T09:00:00.000Z", description: "Newer" }),
+			],
+		});
+
+		const scrollIntoView = jest.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		const modal = new TimeEntryEditorModal(plugin.app as any, plugin as any, task, jest.fn(), 0);
+		modal.onOpen();
+
+		const focused = modal.contentEl.querySelectorAll(".time-entry-editor-modal__entry.is-focused");
+		expect(focused).toHaveLength(1);
+		expect(focused[0].querySelector("textarea")?.value).toBe("Older");
+		expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		expect(scrollIntoView.mock.contexts[0]).toBe(focused[0]);
+	});
+
+	it("marks nothing when the entry it was opened on no longer exists", () => {
+		const plugin = PluginFactory.createMockPlugin();
+		const task = TaskFactory.createTask({ timeEntries: [TimeEntryFactory.createEntry()] });
+
+		const scrollIntoView = jest.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		const modal = new TimeEntryEditorModal(plugin.app as any, plugin as any, task, jest.fn(), 3);
+		modal.onOpen();
+
+		expect(modal.contentEl.querySelectorAll(".is-focused")).toHaveLength(0);
+		expect(scrollIntoView).not.toHaveBeenCalled();
+	});
+
+	it("keeps the focused entry marked after an older entry is deleted", () => {
+		const plugin = PluginFactory.createMockPlugin();
+		const task = TaskFactory.createTask({
+			timeEntries: [
+				TimeEntryFactory.createEntry({ startTime: "2026-12-01T09:00:00.000Z", description: "Older" }),
+				TimeEntryFactory.createEntry({ startTime: "2026-12-05T09:00:00.000Z", description: "Newer" }),
+			],
+		});
+
+		const scrollIntoView = jest.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		const modal = new TimeEntryEditorModal(plugin.app as any, plugin as any, task, jest.fn(), 1);
+		modal.onOpen();
+		modal.contentEl
+			.querySelectorAll<HTMLButtonElement>(".time-entry-editor-modal__delete-button")[1]
+			.click();
+
+		const focused = modal.contentEl.querySelector(".time-entry-editor-modal__entry.is-focused");
+		expect(focused?.querySelector("textarea")?.value).toBe("Newer");
+		expect(scrollIntoView).toHaveBeenCalledTimes(1);
 	});
 
 	it("closes the modal when Escape is pressed inside the markdown editor", () => {
