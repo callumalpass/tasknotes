@@ -12,7 +12,7 @@ import { configLabel } from "../i18n/configLabels";
 import { uiText } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Legacy Bases view rendering narrows DOM references through lifecycle checks. */
-import { Notice, Platform, setIcon, setTooltip, TFile } from "obsidian";
+import { Menu, Notice, Platform, setIcon, setTooltip, TFile } from "obsidian";
 import { openPopover } from "../ui/kit/popover";
 import type { BasesView, BasesViewFactory } from "obsidian";
 import TaskNotesPlugin from "../main";
@@ -107,6 +107,7 @@ import {
 	shouldRenderKanbanColumn,
 } from "./kanbanGrouping";
 import { attachLongPressTouchDrag } from "./longPressTouchDrag";
+import { attachLongPressMenu, type MenuPoint } from "./longPressMenu";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 import { TASK_PATH_DRAG_TYPE } from "../utils/DragDropManager";
 import { isSupportedColorValue, normalizeThemeColor } from "../utils/themeColors";
@@ -2087,7 +2088,10 @@ export class KanbanView extends BasesViewBase {
 		});
 
 		const collapseProperty = groupByPropertyId ?? "";
-		setTooltip(button, collapseLabel);
+		setTooltip(
+			button,
+			`${collapseLabel}\n${this.plugin.i18n.translate(msg({ message: "Right-click for more options", context: "views.kanban.columnMenuHint" }))}`
+		);
 		column.dataset.collapseProperty = collapseProperty;
 		column.dataset.collapseValue = groupKey;
 		this.applyColumnCollapsedState(column);
@@ -2099,18 +2103,60 @@ export class KanbanView extends BasesViewBase {
 			event.preventDefault();
 			event.stopPropagation();
 		});
+		attachLongPressMenu(button, {
+			open: (point) => this.showColumnCollapseMenu(point, column),
+			delay: this.LONG_PRESS_DELAY,
+			threshold: this.TOUCH_MOVE_THRESHOLD,
+		});
 		button.addEventListener("click", (event) => {
 			event.preventDefault();
 			event.stopPropagation();
 			const collapsed = !column.classList.contains("kanban-view__column--collapsed");
-			const expansionKey = JSON.stringify([collapseProperty, groupKey]);
+			this.setColumnsCollapsed(new Map([[column, collapsed]]));
+		});
+	}
+
+	private showColumnCollapseMenu(point: MenuPoint, column: HTMLElement): void {
+		const columns = Array.from(
+			this.boardEl?.querySelectorAll<HTMLElement>("[data-collapse-value]") ?? [column]
+		);
+		const menu = new Menu();
+		menu.addItem((item) =>
+			item
+				.setTitle(this.plugin.i18n.translate(msg({ message: "Collapse all columns", context: "views.kanban.collapseAllColumns" })))
+				.setIcon("chevrons-left")
+				.onClick(() => this.setColumnsCollapsed(new Map(columns.map((each) => [each, true]))))
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle(this.plugin.i18n.translate(msg({ message: "Expand all columns", context: "views.kanban.expandAllColumns" })))
+				.setIcon("chevrons-right")
+				.onClick(() => this.setColumnsCollapsed(new Map(columns.map((each) => [each, false]))))
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle(this.plugin.i18n.translate(msg({ message: "Collapse other columns", context: "views.kanban.collapseOtherColumns" })))
+				.setIcon("fold-horizontal")
+				.onClick(() => this.setColumnsCollapsed(new Map(columns.map((each) => [each, each !== column]))))
+		);
+		menu.showAtPosition(point, this.containerEl.ownerDocument);
+	}
+
+	private setColumnsCollapsed(targets: Map<HTMLElement, boolean>): void {
+		for (const [column, collapsed] of targets) {
+			const property = column.dataset.collapseProperty ?? "";
+			const value = column.dataset.collapseValue ?? "";
+			const expansionKey = JSON.stringify([property, value]);
 			if (collapsed) this.expandedEmptyColumns.delete(expansionKey);
 			else this.expandedEmptyColumns.add(expansionKey);
-			this.saveColumnCollapsed(collapseProperty, groupKey, collapsed);
+			this.rememberColumnCollapsed(property, value, collapsed);
 			this.applyColumnCollapsedState(column);
-			this.updateBoardLayout();
-			if (!collapsed) this.columnScrollers.get(groupKey)?.recalculate();
-		});
+		}
+		this.saveCollapsedColumns();
+		this.updateBoardLayout();
+		for (const [column, collapsed] of targets) {
+			if (!collapsed) this.columnScrollers.get(column.dataset.collapseValue ?? "")?.recalculate();
+		}
 	}
 
 	private getFocusedCollapseColumn(): { property: string; value: string } | null {
@@ -3161,12 +3207,24 @@ export class KanbanView extends BasesViewBase {
 		this.touchDragSources.add(element);
 	}
 
+	private setTaskDragActive(active: boolean): void {
+		const board = this.boardEl;
+		if (!board) return;
+
+		// Preserve the occupied gutter when drag styles hide the native scrollbar.
+		const containers = board.querySelectorAll<HTMLElement>(".kanban-view__cards, .kanban-view__tasks-container");
+		for (const container of containers) {
+			container.toggleAttribute("data-kanban-drag-scrollbar", active && container.offsetWidth > container.clientWidth);
+		}
+		board.classList.toggle("kanban-view__board--task-dragging", active);
+	}
+
 	private clearTouchDragState(): void {
 		this.cancelNativeDragOver();
 		const restoreScroll = !this.taskDropAccepted ? this.restoreDragScroll : null;
 		this.restoreDragScroll = null;
 		for (const scroller of this.columnScrollers.values()) scroller.setPinnedItemKeys([]);
-		this.boardEl?.classList.remove("kanban-view__board--task-dragging");
+		this.setTaskDragActive(false);
 		for (const element of this.touchDragSources) {
 			element.classList.remove(
 				"kanban-view__touch-drag-source",
@@ -3447,7 +3505,7 @@ export class KanbanView extends BasesViewBase {
 				}
 			}
 			dragImageSource.classList.add("kanban-view__card--dragging");
-			board?.classList.add("kanban-view__board--task-dragging");
+			this.setTaskDragActive(true);
 			for (const scroller of this.columnScrollers.values()) scroller.setPinnedItemKeys(this.draggedTaskPaths);
 
 			// Capture the source column and swimlane for list property handling (single drag fallback)
@@ -3469,7 +3527,7 @@ export class KanbanView extends BasesViewBase {
 			e.stopPropagation();
 			this.cancelNativeDragOver();
 			for (const scroller of this.columnScrollers.values()) scroller.setPinnedItemKeys([]);
-			this.boardEl?.classList.remove("kanban-view__board--task-dragging");
+			this.setTaskDragActive(false);
 			this.debugLog("DRAGEND-FIRED", {
 				draggedTask: task.path.split("/").pop(),
 				draggedTaskPath: this.draggedTaskPath?.split("/").pop() || "(already null)",
@@ -3722,7 +3780,7 @@ export class KanbanView extends BasesViewBase {
 		this.restoreDragScroll = captureTaskViewScroll(this.rootElement ?? this.containerEl);
 		this.touchDragActive = true;
 		this.touchDragType = "task";
-		this.boardEl?.classList.add("kanban-view__board--task-dragging");
+		this.setTaskDragActive(true);
 		// Use containerEl.ownerDocument to support pop-out windows
 		this.containerEl.ownerDocument.addEventListener(
 			"contextmenu",
@@ -4685,7 +4743,7 @@ export class KanbanView extends BasesViewBase {
 		return this.collapsedColumns[propertyId]?.includes(groupKey) ?? false;
 	}
 
-	private saveColumnCollapsed(propertyId: string, groupKey: string, collapsed: boolean): void {
+	private rememberColumnCollapsed(propertyId: string, groupKey: string, collapsed: boolean): void {
 		const values = (this.collapsedColumns[propertyId] ?? []).filter((value) => value !== groupKey);
 		if (collapsed) values.push(groupKey);
 		if (values.length > 0) {
@@ -4693,7 +4751,9 @@ export class KanbanView extends BasesViewBase {
 		} else {
 			delete this.collapsedColumns[propertyId];
 		}
+	}
 
+	private saveCollapsedColumns(): void {
 		try {
 			this.config.set("collapsedColumns", JSON.stringify(this.collapsedColumns));
 		} catch (error) {

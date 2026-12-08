@@ -1769,8 +1769,8 @@ export default class TaskNotesPlugin extends Plugin {
 	/**
 	 * Open time entry editor modal for a specific task
 	 */
-	openTimeEntryEditor(task: TaskInfo, onSave?: () => void): void {
-		this.taskActionCoordinator.openTimeEntryEditor(task, onSave);
+	openTimeEntryEditor(task: TaskInfo, onSave?: () => void, focusedEntryIndex?: number): void {
+		this.taskActionCoordinator.openTimeEntryEditor(task, onSave, focusedEntryIndex);
 	}
 
 	/**

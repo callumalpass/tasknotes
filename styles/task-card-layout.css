@@ -638,6 +638,41 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
         border-radius: var(--tn-radius-sm);
     }
 
+    body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact {
+        --tn-compact-status-size: 14px;
+        --tn-compact-title-size: var(--tn-type-xs);
+        padding: var(--tn-space-half) var(--tn-space-1);
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact:not(.task-card--no-lead) > .task-card__main-row {
+        --tn-task-lead: calc(var(--tn-compact-status-size) + var(--tn-space-1));
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact > .task-card__main-row .task-card__title-text {
+        font-size: var(--tn-compact-title-size);
+        margin-top: max(0px, calc((var(--tn-board-control-size) - var(--tn-compact-title-size) * 1.4) / 2));
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact .task-card__metadata {
+        font-size: var(--tn-kanban-compact-metadata-size);
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact > .task-card__main-row > .task-card__status-dot {
+        width: var(--tn-compact-status-size);
+        height: var(--tn-compact-status-size);
+        min-width: var(--tn-compact-status-size);
+        min-height: var(--tn-compact-status-size);
+        margin-top: calc((var(--tn-board-control-size) - var(--tn-compact-status-size)) / 2);
+    }
+
+    body:not(.is-mobile) .tasknotes-plugin .kanban-view__card-wrapper > .task-card--layout-compact > .task-card__main-row > .task-card__priority-dot {
+        width: 16px;
+        height: 16px;
+        min-width: 16px;
+        min-height: 16px;
+        margin-top: calc((var(--tn-board-control-size) - 16px) / 2);
+    }
+
     /* The reorder handle keeps its own 20 by 28 size in the left gutter, clear of the status. */
     body:not(.is-mobile) .tasknotes-plugin .task-card:not(.task-card--layout-inline) .task-card__drag-handle {
         min-width: 0;

@@ -23,6 +23,7 @@ export interface TaskModalDetailsEditorOptions {
 }
 
 let labelCount = 0;
+const LIST_ITEM_LINE = /^\s*(?:>\s*)*(?:[-*+]|\d+[.)])(?:\s|$)/;
 const attachmentListeners = new WeakMap<EmbeddableMarkdownEditor, Component>();
 
 export function createTaskModalDetailsEditor(
@@ -46,7 +47,7 @@ export function createTaskModalDetailsEditor(
 		onSubmit: options.onSubmit,
 		onEscape: options.onEscape,
 		onTab: (shift) => {
-			if (!options.tabMovesFocus) {
+			if (!options.tabMovesFocus || isCursorOnListItem(editor)) {
 				return false;
 			}
 
@@ -60,6 +61,12 @@ export function createTaskModalDetailsEditor(
 		attachmentListeners.set(editor, watchDraftAttachmentRenames(options.app, editor));
 	}
 	return editor;
+}
+
+function isCursorOnListItem(editor: EmbeddableMarkdownEditor | null): boolean {
+	const state = editor?.editor.cm.state;
+	if (!state) return false;
+	return LIST_ITEM_LINE.test(state.doc.lineAt(state.selection.main.head).text);
 }
 
 function watchDraftAttachmentRenames(app: App, editor: EmbeddableMarkdownEditor): Component {

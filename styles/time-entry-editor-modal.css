@@ -47,6 +47,11 @@
     background: var(--background-primary);
 }
 
+.time-entry-editor-modal__entry.is-focused {
+    border-color: var(--interactive-accent);
+    box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
 .time-entry-editor-modal__entry-header {
     display: flex;
     justify-content: space-between;

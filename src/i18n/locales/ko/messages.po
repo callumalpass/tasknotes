@@ -2742,6 +2742,11 @@ msgctxt "modals.deviceCode.expiresSeconds"
 msgid "Code expires in {seconds}s"
 msgstr "코드 만료: {seconds}초"
 
+#: src/bases/KanbanView.ts
+msgctxt "views.kanban.collapseAllColumns"
+msgid "Collapse all columns"
+msgstr "모든 열 접기"
+
 #: src/bases/TaskListView.ts
 msgctxt "views.taskList.collapseAllGroups"
 msgid "Collapse all groups"
@@ -2751,6 +2756,11 @@ msgstr "모든 그룹 접기"
 msgctxt "ui.audit.collapseAll"
 msgid "Collapse all groups and subgroups"
 msgstr "모든 그룹 및 하위 그룹 접기"
+
+#: src/bases/KanbanView.ts
+msgctxt "views.kanban.collapseOtherColumns"
+msgid "Collapse other columns"
+msgstr "다른 열 접기"
 
 #: src/bases/TaskListView.ts
 msgctxt "bases/TaskListView: TaskListView.showGroupHeaderContextMenu display"
@@ -5164,6 +5174,11 @@ msgstr "기존 플러그인 데이터가 마이그레이션된 후 지워집니�
 msgctxt "settings.native.existingTaskNotesWillNotBeChangedTasksUsing"
 msgid "Existing task notes will not be changed. Tasks using this value keep it in their frontmatter."
 msgstr "기존 작업 노트는 변경되지 않습니다. 이 값을 사용하는 작업은 프런트매터에 해당 값을 유지합니다."
+
+#: src/bases/KanbanView.ts
+msgctxt "views.kanban.expandAllColumns"
+msgid "Expand all columns"
+msgstr "모든 열 펼치기"
 
 #: src/bases/TaskListView.ts
 msgctxt "views.taskList.expandAllGroups"
@@ -9838,6 +9853,11 @@ msgstr "오른쪽"
 msgctxt "settings.features.pomodoro.mobileSidebar.right"
 msgid "Right sidebar"
 msgstr "오른쪽 사이드바"
+
+#: src/bases/KanbanView.ts
+msgctxt "views.kanban.columnMenuHint"
+msgid "Right-click for more options"
+msgstr "마우스 오른쪽 클릭으로 더 많은 옵션"
 
 #: src/components/task-context-menu/recurrence.ts
 msgctxt "ui.audit.rolling"

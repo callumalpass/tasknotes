@@ -7,6 +7,7 @@ import {
 	cleanupTaskCardMetadata,
 	fitTaskCardMetadata,
 } from "../../../src/ui/taskCardMetadata";
+import { renderTaskCardSecondaryBadges } from "../../../src/ui/taskCardSecondaryBadges";
 
 function createTask(overrides: Partial<TaskInfo> = {}): TaskInfo {
 	return {
@@ -77,6 +78,7 @@ function renderMetadataForTask(
 		plugin,
 		visibleProperties,
 		onBlockedByToggle: jest.fn(),
+		onBlockingToggle: jest.fn(),
 	});
 
 	return { metadataLine, elements };
@@ -97,14 +99,24 @@ describe("taskCardMetadata", () => {
 		const { card, metadataLine } = createMetadataHost();
 		const plugin = createPlugin();
 		jest.mocked(plugin.fieldMapper.isPropertyForField).mockImplementation((property, field) => property === field);
-		const config = { card, metadataLine, task: createTask(), plugin, onBlockedByToggle: jest.fn() };
+		const config = {
+			card,
+			metadataLine,
+			task: createTask(),
+			plugin,
+			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
+		};
 		renderTaskCardMetadata({ ...config, visibleProperties: ["scheduled", "due"] });
 		expect(metadataLine.classList.contains("task-card__metadata--with-scheduled")).toBe(true);
 		expect(metadataLine.classList.contains("task-card__metadata--with-due")).toBe(true);
-		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(2);
+		// A task with no date gets no date slots, so no empty date columns are kept (#2782).
+		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(0);
 		expect(metadataLine.hidden).toBe(true);
-		expect(Array.from(metadataLine.querySelectorAll<HTMLElement>(".task-card__date-slot")).every(slot => slot.hidden)).toBe(true);
-		renderTaskCardMetadata({ ...config, visibleProperties: ["due"] });
+		renderTaskCardMetadata({ ...config, task: createTask({ due: "2026-11-08" }), visibleProperties: ["scheduled", "due"] });
+		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(2);
+		expect(metadataLine.querySelector<HTMLElement>(".task-card__date-slot--scheduled")?.hidden).toBe(true);
+		renderTaskCardMetadata({ ...config, task: createTask({ due: "2026-11-08" }), visibleProperties: ["due"] });
 		expect(metadataLine.classList.contains("task-card__metadata--with-scheduled")).toBe(false);
 		expect(metadataLine.classList.contains("task-card__metadata--with-due")).toBe(true);
 		expect(metadataLine.querySelectorAll(".task-card__date-slot")).toHaveLength(1);
@@ -115,7 +127,15 @@ describe("taskCardMetadata", () => {
 		const { card, metadataLine } = createMetadataHost();
 		const plugin = createPlugin();
 		jest.mocked(plugin.fieldMapper.isPropertyForField).mockImplementation((property, field) => property === field);
-		const config = { card, metadataLine, task: createTask(), plugin, onBlockedByToggle: jest.fn(), visibleProperties: ["scheduled", "due"] };
+		const config = {
+			card,
+			metadataLine,
+			task: createTask(),
+			plugin,
+			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
+			visibleProperties: ["scheduled", "due"],
+		};
 		renderTaskCardMetadata(config);
 		expect(metadataLine.hidden).toBe(true);
 		renderTaskCardMetadata({ ...config, task: createTask({ due: "2026-11-08" }) });
@@ -456,7 +476,15 @@ describe("taskCardMetadata", () => {
 		} as unknown as typeof ResizeObserver;
 		try {
 			const { card, metadataLine } = createMetadataHost();
-			const config = { card, metadataLine, task: createTask(), plugin: createPlugin(), visibleProperties: ["tags"], onBlockedByToggle: jest.fn() };
+			const config = {
+				card,
+				metadataLine,
+				task: createTask(),
+				plugin: createPlugin(),
+				visibleProperties: ["tags"],
+				onBlockedByToggle: jest.fn(),
+				onBlockingToggle: jest.fn(),
+			};
 			renderTaskCardMetadata(config);
 			renderTaskCardMetadata(config);
 			expect(disconnect).toHaveBeenCalledTimes(1);
@@ -572,6 +600,7 @@ describe("taskCardMetadata", () => {
 				visibleProperties: ["scheduled"],
 				propertyOptions: { occurrenceScheduled: "2026-08-05" },
 				onBlockedByToggle: jest.fn(),
+				onBlockingToggle: jest.fn(),
 			});
 
 			expect(
@@ -611,6 +640,7 @@ describe("taskCardMetadata", () => {
 			visibleProperties: ["scheduled", "due"],
 			propertyOptions: { occurrenceScheduled: "2026-11-15" },
 			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
 		});
 
 		const scheduled = getDateMetadata(metadataLine, "scheduled");
@@ -637,6 +667,7 @@ describe("taskCardMetadata", () => {
 			plugin,
 			visibleProperties: ["blocked"],
 			onBlockedByToggle,
+			onBlockingToggle: jest.fn(),
 		});
 
 		const blockedPill = metadataLine.querySelector<HTMLElement>(
@@ -668,6 +699,7 @@ describe("taskCardMetadata", () => {
 			plugin,
 			visibleProperties: ["blocking", "googleCalendarSync"],
 			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
 		});
 
 		expect(elements).toHaveLength(2);
@@ -696,6 +728,7 @@ describe("taskCardMetadata", () => {
 			plugin,
 			visibleProperties: [],
 			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
 		});
 
 		const occurrencePill = metadataLine.querySelector<HTMLElement>(
@@ -727,6 +760,7 @@ describe("taskCardMetadata", () => {
 			plugin,
 			visibleProperties: ["googleCalendarSync"],
 			onBlockedByToggle: jest.fn(),
+			onBlockingToggle: jest.fn(),
 		});
 
 		expect(elements).toEqual([]);
@@ -750,11 +784,68 @@ describe("taskCardMetadata", () => {
 			visibleProperties: ["blocked"],
 			handlers: {
 				toggleBlockedByTasks,
+				toggleBlockingTasks: jest.fn(),
 			},
 		});
 
 		metadataLine.querySelector<HTMLElement>(".task-card__metadata-pill--blocked")?.click();
 
 		expect(toggleBlockedByTasks).toHaveBeenCalledWith(card, expect.any(Object), true);
+	});
+
+	it.each([true, false])("toggles the blocking list with secondary badges enabled: %s", (showSecondaryBadges) => {
+		const plugin = createPlugin();
+		plugin.projectSubtasksService = {
+			isTaskUsedAsProjectSync: () => false,
+		} as typeof plugin.projectSubtasksService;
+		const { card, metadataLine } = createMetadataHost();
+		const badgesContainer = card.createDiv({ cls: "task-card__badges" });
+		const task = createTask({ isBlocking: true, blocking: ["Tasks/dependent.md"] });
+		const toggleBlockingTasks = jest.fn(async (_card: HTMLElement, _task: TaskInfo, expanded: boolean) => {
+			if (expanded) card.createDiv({ cls: "task-card__blocking" });
+			else card.querySelector(":scope > .task-card__blocking")?.remove();
+		});
+		const handlers = {
+			toggleBlockingTasks,
+			toggleBlockedByTasks: jest.fn(),
+			toggleSubtasks: jest.fn(),
+		};
+		const propertyOptions = { showSecondaryBadges };
+		const parentClick = jest.fn();
+		card.addEventListener("click", parentClick);
+		renderTaskCardSecondaryBadges({
+			card,
+			badgesContainer,
+			task,
+			plugin,
+			hasDetails: false,
+			propertyOptions,
+			handlers,
+		});
+		const metadata = { card, metadataLine, task, plugin, visibleProperties: ["blocking"], handlers };
+		let [pill] = renderTaskCardMetadataLine(metadata);
+		const badge = badgesContainer.querySelector<HTMLElement>(".task-card__blocking-toggle");
+
+		pill.click();
+		expect(toggleBlockingTasks).toHaveBeenCalledWith(card, task, true);
+		expect(parentClick).not.toHaveBeenCalled();
+		[pill] = renderTaskCardMetadataLine(metadata);
+		expect(pill.getAttribute("role")).toBe("button");
+		expect(pill.getAttribute("aria-expanded")).toBe("true");
+		expect(pill.classList.contains("task-card__blocking-toggle--expanded")).toBe(true);
+		if (showSecondaryBadges) {
+			expect(badge?.getAttribute("aria-expanded")).toBe("true");
+			expect(badge?.classList.contains("task-card__blocking-toggle--expanded")).toBe(true);
+			badge?.click();
+			expect(badge?.getAttribute("aria-expanded")).toBe("false");
+			expect(badge?.classList.contains("task-card__blocking-toggle--expanded")).toBe(false);
+		} else {
+			expect(badge).toBeNull();
+			pill.click();
+		}
+		expect(toggleBlockingTasks).toHaveBeenLastCalledWith(card, task, false);
+		expect(pill.getAttribute("aria-expanded")).toBe("false");
+		expect(pill.classList.contains("task-card__blocking-toggle--expanded")).toBe(false);
+		expect(parentClick).not.toHaveBeenCalled();
 	});
 });

@@ -259,7 +259,7 @@ export class TaskContextMenu {
 				);
 				item.setIcon("clock");
 				item.onClick(() => {
-					plugin.openTimeEntryEditor(task);
+					plugin.openTimeEntryEditor(task, undefined, this.options.timeEntryIndex);
 				});
 			});
 			if (plugin.settings.calendarViewSettings.enableTimeblocking) {

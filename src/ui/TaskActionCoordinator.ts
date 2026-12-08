@@ -350,7 +350,7 @@ export class TaskActionCoordinator {
 		}
 	}
 
-	openTimeEntryEditor(task: TaskInfo, onSave?: () => void): void {
+	openTimeEntryEditor(task: TaskInfo, onSave?: () => void, focusedEntryIndex?: number): void {
 		const modal = new TimeEntryEditorModal(
 			this.plugin.app,
 			this.plugin,
@@ -380,7 +380,8 @@ export class TaskActionCoordinator {
 						showTaskUndo([], true, 0, this.plugin.app.vault, task.title);
 					}
 				})();
-			}
+			},
+			focusedEntryIndex
 		);
 
 		modal.open();

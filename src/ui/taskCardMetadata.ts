@@ -15,8 +15,11 @@ import {
 import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
 import { prepareInteractiveControl } from "./taskCardIndicators";
 import { openPopover } from "./kit/popover";
+import { BLOCKING_TASKS_SELECTOR } from "./taskCardRelationshipExpansion";
 import {
+	setTaskCardBlockingControlExpanded,
 	toggleTaskCardBlockedByExpansion,
+	toggleTaskCardBlockingExpansion,
 	type TaskCardSecondaryBadgeHandlers,
 	type TaskCardSecondaryBadgeOptions,
 } from "./taskCardSecondaryBadges";
@@ -281,6 +284,7 @@ export interface RenderTaskCardMetadataConfig {
 	visibleProperties?: string[];
 	propertyOptions?: TaskCardPropertyOptions & Pick<TaskCardSecondaryBadgeOptions, "showSecondaryBadges">;
 	onBlockedByToggle: () => void;
+	onBlockingToggle: () => void;
 }
 
 export interface RenderTaskCardMetadataLineConfig {
@@ -290,7 +294,7 @@ export interface RenderTaskCardMetadataLineConfig {
 	plugin: TaskNotesPlugin;
 	visibleProperties?: string[];
 	propertyOptions?: TaskCardPropertyOptions & Pick<TaskCardSecondaryBadgeOptions, "showSecondaryBadges">;
-	handlers: Pick<TaskCardSecondaryBadgeHandlers, "toggleBlockedByTasks">;
+	handlers: Pick<TaskCardSecondaryBadgeHandlers, "toggleBlockedByTasks" | "toggleBlockingTasks">;
 }
 
 function getPropertiesToShow(
@@ -357,7 +361,7 @@ function createBlockedMetadataPill(config: RenderTaskCardMetadataConfig): HTMLEl
 }
 
 function createBlockingMetadataPill(config: RenderTaskCardMetadataConfig): HTMLElement | null {
-	const { metadataLine, task, plugin } = config;
+	const { metadataLine, card, task, plugin, onBlockingToggle } = config;
 	if (!task.isBlocking) {
 		return null;
 	}
@@ -371,6 +375,17 @@ function createBlockingMetadataPill(config: RenderTaskCardMetadataConfig): HTMLE
 		cls: "task-card__metadata-pill task-card__metadata-pill--blocking",
 		text: pillText,
 	});
+	if (blockingCount > 0) {
+		prepareInteractiveControl(blockingPill);
+		setTaskCardBlockingControlExpanded(
+			blockingPill,
+			Boolean(card.querySelector(BLOCKING_TASKS_SELECTOR))
+		);
+		blockingPill.addEventListener("click", (event) => {
+			event.stopPropagation();
+			onBlockingToggle();
+		});
+	}
 	setTooltip(
 		blockingPill,
 		plugin.i18n.translate(
@@ -562,8 +577,17 @@ export function renderTaskCardMetadata(config: RenderTaskCardMetadataConfig): HT
 		if (!element.classList.contains("task-card__metadata-date")) values.appendChild(element);
 	}
 	metadataLine.prepend(values);
+	// Date slots keep a dated row's dates in their columns in the wide Task List, with an empty
+	// column for a date the task lacks (#2756). A task with no date shows none, so it gets no
+	// slots and its properties keep the whole line (#2782).
+	const hasDate = metadataElements.some((element) =>
+		element.classList.contains("task-card__metadata-date")
+	);
 	for (const field of ["scheduled", "due"] as const) {
-		if (!propertiesToShow.some((property) => isPropertyForField(property, field, plugin)))
+		if (
+			!hasDate ||
+			!propertiesToShow.some((property) => isPropertyForField(property, field, plugin))
+		)
 			continue;
 		const slot = metadataLine.createSpan({
 			cls: `task-card__date-slot task-card__date-slot--${field}`,
@@ -599,6 +623,7 @@ export function renderTaskCardMetadataLine(
 		plugin,
 		visibleProperties,
 		propertyOptions,
+		onBlockingToggle: () => void toggleTaskCardBlockingExpansion(card, task, handlers),
 		onBlockedByToggle: () =>
 			void toggleTaskCardBlockedByExpansion({
 				card,

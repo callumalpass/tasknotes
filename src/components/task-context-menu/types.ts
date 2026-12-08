@@ -10,4 +10,6 @@ export interface TaskContextMenuOptions {
 	onUpdate?: () => void;
 	onHide?: () => void;
 	promoteOccurrenceControls?: boolean;
+	/** Index into the task's time entries of the entry the menu was opened on; the editor opens at it. */
+	timeEntryIndex?: number;
 }
