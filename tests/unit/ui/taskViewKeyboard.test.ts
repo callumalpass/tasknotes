@@ -27,16 +27,61 @@ function harness() {
 		taskSelectionService: { getSelectedPaths: () => [], getSelectionCount: () => 0 },
 		emitter: { on: jest.fn(), offref: jest.fn() },
 	} as unknown as TaskNotesPlugin;
+	const reveal = jest.fn();
 	const dispose = installTaskViewKeyboard({
 		plugin, root, paths: () => ["first.md", "second.md"],
 		taskForPath: async path => ({ path, title: path, status: "open", priority: "normal" }) as TaskInfo,
-		reveal: jest.fn(), create: jest.fn(), search: jest.fn(), refreshSelection: jest.fn(),
+		reveal, create: jest.fn(), search: jest.fn(), refreshSelection: jest.fn(),
 	});
 	const first = root.querySelector<HTMLElement>('[data-task-path="first.md"]')!;
-	return { root, first, dispose, keymap: plugin.app.keymap };
+	const taskUpdated = jest.mocked(plugin.emitter.on).mock.calls[0][1];
+	return { root, first, dispose, keymap: plugin.app.keymap, reveal, taskUpdated };
 }
 
 afterEach(() => { document.body.replaceChildren(); jest.clearAllMocks(); });
+
+it("keeps pointer edits from revealing a virtual card as it scrolls out of range", async () => {
+	const state = harness();
+	try {
+		state.first.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+		state.taskUpdated({ originalTask: { path: "first.md" }, updatedTask: { path: "first.md" } });
+		const editedCard = state.first.cloneNode(true) as HTMLElement;
+		state.first.replaceWith(editedCard);
+		await Promise.resolve();
+		editedCard.remove();
+		await Promise.resolve();
+		await new Promise(requestAnimationFrame);
+		expect(state.reveal).not.toHaveBeenCalled();
+	} finally {
+		state.dispose();
+	}
+});
+
+it("allows one reveal after a keyboard edit and lets the user scroll away", async () => {
+	const state = harness();
+	try {
+		state.root.focus();
+		state.root.dispatchEvent(new KeyboardEvent("keydown", { key: "j", bubbles: true }));
+		expect(state.reveal).toHaveBeenCalledWith("first.md");
+		state.reveal.mockClear();
+
+		state.taskUpdated({ originalTask: { path: "first.md" }, updatedTask: { path: "first.md" } });
+		state.first.remove();
+		await Promise.resolve();
+		await new Promise(requestAnimationFrame);
+		expect(state.reveal).toHaveBeenCalledTimes(1);
+		expect(state.reveal).toHaveBeenCalledWith("first.md");
+
+		state.root.prepend(state.first);
+		await Promise.resolve();
+		state.first.remove();
+		await Promise.resolve();
+		await new Promise(requestAnimationFrame);
+		expect(state.reveal).toHaveBeenCalledTimes(1);
+	} finally {
+		state.dispose();
+	}
+});
 
 it("reveals the whole target below stacked sticky headers using their live bounds", () => {
 	const root = document.body.createDiv();
