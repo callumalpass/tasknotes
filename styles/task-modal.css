@@ -1584,11 +1584,14 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) .task-card__content {
     flex: 1 1 auto;
+    flex-wrap: wrap;
+    row-gap: 0;
     overflow: hidden;
 }
 
+/* Dates that do not fit beside the title wrap under it rather than being hidden */
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) .task-card__title {
-    flex: 1 1 0;
+    flex: 1 1 9em;
     font-size: var(--tn-type-sm);
     font-weight: var(--tn-font-weight-normal);
 }
@@ -1639,13 +1642,6 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) .task-card__date-icon {
     display: inline-flex;
-}
-
-/* Narrow rows keep the title readable: the due date outranks the scheduled one */
-@container tn-task-card (max-width: 420px) {
-    .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline).tn-task-modal__task-row--has-due .task-card__date-slot--scheduled {
-        display: none;
-    }
 }
 
 /* The row menu stays reachable without crowding the remove button */
