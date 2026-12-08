@@ -1348,7 +1348,7 @@ body:not(.is-mobile) .tasknotes-plugin .task-card__priority-dot--icon:hover svg 
 /* Priority bar: in views that show priority, a task with a ranked priority gets a bar in the
    priority's colour along the card's left edge, so priority reads at a glance and not only from
    the small dot. The bar is drawn over the card's padding and does not move its content. */
-body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--has-priority-bar:not(.task-card--layout-inline)::after {
+body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card, .tasknotes-plugin .task-project-card-host) .task-card.task-card--has-priority-bar:not(.task-card--layout-inline)::after {
     content: "";
     position: absolute;
     top: var(--tn-space-1);
@@ -1360,7 +1360,7 @@ body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-task
     pointer-events: none;
 }
 
-body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card.task-card--has-priority-bar.task-card--completed:not(.task-card--layout-inline)::after {
+body :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card, .tasknotes-plugin .task-project-card-host) .task-card.task-card--has-priority-bar.task-card--completed:not(.task-card--layout-inline)::after {
     opacity: 0.6;
 }
 

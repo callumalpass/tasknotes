@@ -7,6 +7,7 @@ const run = `ModalLayout-${Date.now()}`;
 const taskPath = `${run}/Layout.md`;
 const pillsPath = `${run}/Pills.md`;
 const foldingPath = `${run}/Folding.md`;
+const urgentPath = `${run}/Urgent.md`;
 const storageKey = 'tasknotes-task-modal-details-pane';
 const modal = () => page.locator('.modal.mod-tasknotes');
 const layout = () => page.locator('.modal-container.minimalist-task-modal');
@@ -40,7 +41,7 @@ test.beforeAll(async () => {
   instance = await launchObsidian();
   page = instance.page;
   await setObsidianViewport(page, { width: 1280, height: 860 });
-  await page.evaluate(async ({ run, foldingPath, paths }) => {
+  await page.evaluate(async ({ run, foldingPath, urgentPath, paths }) => {
     const app = (window as any).app;
     const plugin = app.plugins.plugins.tasknotes;
     plugin.settings.enableModalSplitLayout = true;
@@ -49,8 +50,9 @@ test.beforeAll(async () => {
       await app.vault.create(path, `---\ntags: [task]\ntitle: ${title}\nstatus: ${plugin.settings.defaultTaskStatus}\npriority: ${plugin.settings.defaultTaskPriority}\ncontexts: [home, office, errands, phone, computer, waiting]\n---\n\nnotes\n`);
     }
     await app.vault.create(foldingPath, `---\ntags: [task]\ntitle: Folding\nstatus: ${plugin.settings.defaultTaskStatus}\nprojects: ["[[Layout]]"]\n---\n`);
-  }, { run, foldingPath, paths: [['Layout', taskPath], ['Pills', pillsPath]] });
-  for (const path of [taskPath, pillsPath, foldingPath]) {
+    await app.vault.create(urgentPath, `---\ntags: [task]\ntitle: Urgent\nstatus: ${plugin.settings.defaultTaskStatus}\npriority: high\nprojects: ["[[Layout]]"]\n---\n`);
+  }, { run, foldingPath, urgentPath, paths: [['Layout', taskPath], ['Pills', pillsPath]] });
+  for (const path of [taskPath, pillsPath, foldingPath, urgentPath]) {
     await expect.poll(() => page.evaluate(async path => Boolean(await (window as any).app.plugins.plugins.tasknotes.cacheManager.getTaskInfo(path)), path)).toBe(true);
   }
 });
@@ -97,6 +99,21 @@ test('list sections put their add buttons on the same line as their title', asyn
       expect(Math.abs(box.y + box.height / 2 - (label.y + label.height / 2)), title).toBeLessThanOrEqual(2);
     }
   }
+  await closeModal();
+});
+
+test("a subtask's priority shows as a bar along its row", async () => {
+  await openEdit();
+  await modal().getByRole('button', { name: 'More fields', exact: true }).click();
+  const bar = (title: string) => field('subtasks').locator('.task-card', { hasText: title }).evaluate(card => {
+    const after = getComputedStyle(card, '::after');
+    return { content: after.content, background: after.backgroundColor };
+  });
+
+  const urgent = await bar('Urgent');
+  expect(urgent.content).not.toBe('none');
+  expect(urgent.background).not.toBe('rgba(0, 0, 0, 0)');
+  expect((await bar('Folding')).content).toBe('none');
   await closeModal();
 });
 
