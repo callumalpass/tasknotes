@@ -1,8 +1,10 @@
+import { planCalendarEdit } from "@tasknotes/model/calendar";
 import { CalendarView } from "../../../src/bases/CalendarView";
 import {
 	CalendarTaskProjection,
 	calendarMaterializedOccurrences,
 } from "../../../src/bases/calendarModelEvents";
+import { DEFAULT_FIELD_MAPPING } from "../../../src/core/defaultFieldMapping";
 import { TaskFactory } from "../../helpers/mock-factories";
 import type { TaskInfo } from "../../../src/types";
 import type { CalendarEventItem } from "../../../src/bases/calendarEngine";
@@ -124,6 +126,45 @@ describe("incremental calendar updates", () => {
 		).toHaveLength(1);
 		expect(invalid).toHaveBeenCalledTimes(1);
 	});
+
+	it.each([
+		["resize", "2026-05-19T09:00:00Z", "2026-05-19T11:00:00Z"],
+		["drop", "2026-05-19T13:00:00Z", "2026-05-19T14:00:00Z"],
+	] as const)(
+		"applies a %s to the dragged time entry when an earlier entry cannot be parsed",
+		(kind, start, end) => {
+			const task = {
+				...first,
+				scheduled: undefined,
+				timeEntries: [
+					{ startTime: "not-a-date", endTime: "not-a-date" },
+					{ startTime: "2026-05-19T09:00:00Z", endTime: "2026-05-19T10:00:00Z" },
+				],
+			};
+			const projection = new CalendarTaskProjection(
+				{ ...context, settings: { showTimeEntries: true } },
+				jest.fn()
+			);
+			projection.setTasks([task]);
+			const dragged = projection
+				.entriesInRange({ start: range.start.toISOString(), end: range.end.toISOString() })
+				.find((entry) => entry.type === "timeEntry")!;
+
+			const plan = planCalendarEdit({
+				task,
+				entry: dragged,
+				change: { kind, start, end, allDay: false },
+				timezone: "UTC",
+				now: context.now,
+				fieldMapping: DEFAULT_FIELD_MAPPING,
+			});
+
+			expect(plan.updates.timeEntries).toEqual([
+				{ startTime: "not-a-date", endTime: "not-a-date" },
+				{ startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString() },
+			]);
+		}
+	);
 
 	it("keeps tasks whose created date uses a space or cannot be parsed (#2475)", () => {
 		const invalid = jest.fn();
