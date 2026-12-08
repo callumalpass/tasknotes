@@ -112,7 +112,8 @@ export function handleCalendarEventContextMenu(
 ): void {
 	const extendedProps = arg.item.data;
 	if (!extendedProps) return;
-	const { taskInfo, icsEvent, eventType, filePath, subscriptionName, timeblock } = extendedProps;
+	const { taskInfo, icsEvent, eventType, filePath, subscriptionName, timeblock, timeEntryIndex } =
+		extendedProps;
 	const jsEvent = toMouseEvent(arg.jsEvent, arg.el);
 	const event = eventApiFromItem(arg.item);
 
@@ -128,6 +129,7 @@ export function handleCalendarEventContextMenu(
 			promoteOccurrenceControls: Boolean(
 				taskInfo.recurrence || (taskInfo.recurrence_parent && taskInfo.occurrence_date)
 			),
+			timeEntryIndex,
 			onUpdate: () => {
 				void context.refresh();
 			},

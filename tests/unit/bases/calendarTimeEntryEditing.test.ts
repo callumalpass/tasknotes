@@ -1,18 +1,38 @@
-import { App, Modal } from "obsidian";
+import { App, Menu, Modal } from "obsidian";
 import type { ItemPointerArg } from "@tasknotes/calendar";
-import { handleCalendarEventClick, type CalendarMenuContext } from "../../../src/bases/calendarMenus";
+import {
+	handleCalendarEventClick,
+	handleCalendarEventContextMenu,
+	type CalendarMenuContext,
+} from "../../../src/bases/calendarMenus";
 import { CalendarTaskProjection, calendarEntryToEvent } from "../../../src/bases/calendarModelEvents";
 import { eventApiFromItem, toCalendarItems, type CalendarEventProps } from "../../../src/bases/calendarEngine";
+import { TaskContextMenu } from "../../../src/components/TaskContextMenu";
 import { TimeEntryEditorModal } from "../../../src/modals/TimeEntryEditorModal";
 import { createI18nService } from "../../../src/i18n";
 import { TaskActionCoordinator } from "../../../src/ui/TaskActionCoordinator";
 import TaskNotesPlugin from "../../../src/main";
 import type { TaskInfo } from "../../../src/types";
 
+type MockMenuItem = Record<string, jest.Mock> | { type: string };
+type MockMenu = { items: MockMenuItem[] };
+
+const menuMock = Menu as unknown as jest.Mock;
+
 describe("Editing a time entry from the calendar", () => {
+	beforeEach(() => menuMock.mockClear());
 	afterEach(() => {
 		jest.restoreAllMocks();
 		delete (Element.prototype as Partial<Element>).scrollIntoView;
+	});
+
+	it("should show the entry whose calendar block was right-clicked", async () => {
+		const calendar = new CalendarDriver(taskWithTimeEntriesOn("2026-12-03", "2026-12-01", "2026-12-05"));
+
+		await calendar.editTimeEntriesFromBlockMenu("2026-12-01");
+
+		expect(calendar.highlightedEntries()).toEqual(["2026-12-01"]);
+		expect(calendar.entriesScrolledTo()).toEqual(["2026-12-01"]);
 	});
 
 	it("should show the entry whose calendar block was clicked", async () => {
@@ -30,6 +50,15 @@ describe("Editing a time entry from the calendar", () => {
 		await calendar.editTimeEntriesByClickingBlock("2026-12-01");
 
 		expect(calendar.listedEntries()).toEqual(["2026-12-05", "2026-12-03", "2026-12-01"]);
+	});
+
+	it("should open at the top when time entries are edited from a task card", () => {
+		const calendar = new CalendarDriver(taskWithTimeEntriesOn("2026-12-03", "2026-12-01", "2026-12-05"));
+
+		calendar.editTimeEntriesFromTaskCard();
+
+		expect(calendar.highlightedEntries()).toEqual([]);
+		expect(calendar.entriesScrolledTo()).toEqual([]);
 	});
 
 	function taskWithTimeEntriesOn(...days: string[]): TaskInfo {
@@ -75,8 +104,20 @@ describe("Editing a time entry from the calendar", () => {
 			};
 		}
 
+		async editTimeEntriesFromBlockMenu(day: string): Promise<void> {
+			handleCalendarEventContextMenu(this.context, this.pointerOnBlock(day, "contextmenu"));
+			(await waitForMenuItem("Edit time entries")).onClick.mock.calls[0][0]();
+		}
+
 		async editTimeEntriesByClickingBlock(day: string): Promise<void> {
-			await handleCalendarEventClick(this.context, this.pointerOnBlock(day));
+			await handleCalendarEventClick(this.context, this.pointerOnBlock(day, "click"));
+		}
+
+		editTimeEntriesFromTaskCard(): void {
+			new TaskContextMenu({ task: this.task, plugin: this.plugin, targetDate: new Date() });
+			const item = findMenuItem("Edit time entries");
+			expect(item).toBeDefined();
+			item!.onClick.mock.calls[0][0]();
 		}
 
 		highlightedEntries(): string[] {
@@ -101,7 +142,7 @@ describe("Editing a time entry from the calendar", () => {
 			return modal as TimeEntryEditorModal;
 		}
 
-		private pointerOnBlock(day: string): ItemPointerArg<CalendarEventProps> {
+		private pointerOnBlock(day: string, type: "click" | "contextmenu"): ItemPointerArg<CalendarEventProps> {
 			const projection = new CalendarTaskProjection(
 				{ timezone: "UTC", now: atLocalTime(day, 12).toISOString(), settings: { showTimeEntries: true } },
 				() => {}
@@ -122,7 +163,7 @@ describe("Editing a time entry from the calendar", () => {
 			expect(item).toBeDefined();
 			return {
 				item,
-				jsEvent: new MouseEvent("click", { button: 0 }),
+				jsEvent: new MouseEvent(type, { button: type === "contextmenu" ? 2 : 0 }),
 				el: document.createElement("div"),
 			} as unknown as ItemPointerArg<CalendarEventProps>;
 		}
@@ -165,4 +206,35 @@ function createPlugin(task: TaskInfo): TaskNotesPlugin {
 	} as unknown as TaskNotesPlugin;
 	plugin.taskActionCoordinator = new TaskActionCoordinator(plugin);
 	return plugin;
+}
+
+async function waitForMenuItem(title: string, timeoutMs = 1000): Promise<Record<string, jest.Mock>> {
+	const deadline = Date.now() + timeoutMs;
+	for (;;) {
+		const item = findMenuItem(title);
+		if (item) return item;
+		if (Date.now() > deadline) throw new Error(`No "${title}" menu item appeared`);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	}
+}
+
+function findMenuItem(title: string): Record<string, jest.Mock> | undefined {
+	const seen = new Set<MockMenu>();
+	const search = (menu: MockMenu | undefined): Record<string, jest.Mock> | undefined => {
+		if (!menu || seen.has(menu)) return undefined;
+		seen.add(menu);
+		for (const item of menu.items) {
+			if ("type" in item) continue;
+			if (item.setTitle?.mock.calls[0]?.[0] === title) return item;
+			const submenus = item.setSubmenu?.mock.results ?? [];
+			const found = search(submenus[submenus.length - 1]?.value as MockMenu | undefined);
+			if (found) return found;
+		}
+		return undefined;
+	};
+	for (const result of menuMock.mock.results) {
+		const found = search(result.value as MockMenu);
+		if (found) return found;
+	}
+	return undefined;
 }

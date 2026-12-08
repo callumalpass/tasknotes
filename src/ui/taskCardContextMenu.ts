@@ -65,6 +65,7 @@ export function createTaskCardContextMenuButton(
 export interface TaskMenuOptions {
 	promoteOccurrenceControls?: boolean;
 	occurrenceDate?: Date;
+	timeEntryIndex?: number;
 	/** Runs after a menu action changes the task; refreshes the TaskNotes views by default. */
 	onUpdate?: () => void;
 }
@@ -152,6 +153,7 @@ export async function showTaskContextMenu(
 			targetDate,
 			occurrenceDate: options.occurrenceDate,
 			promoteOccurrenceControls: options.promoteOccurrenceControls,
+			timeEntryIndex: options.timeEntryIndex,
 			onUpdate:
 				options.onUpdate ??
 				(() => {
