@@ -675,7 +675,7 @@ export class KanbanView extends BasesViewBase {
 			const filteredTasks = this.applySearchFilter(taskNotes);
 			this.setExpandedRelationshipTaskScope(filteredTasks);
 			const renderTasks = this.getTopLevelRenderTasks(filteredTasks);
-			const candidateTasks = this.getTopLevelRenderTasks(taskNotes);
+			const candidateTasks = filteredTasks === taskNotes ? renderTasks : this.getTopLevelRenderTasks(taskNotes);
 			this.setCurrentVisibleTaskPaths(renderTasks);
 			this.updateRelevantPathsCache();
 
@@ -733,7 +733,9 @@ export class KanbanView extends BasesViewBase {
 
 			// Group tasks
 			const groups = this.groupTasks(renderTasks, groupByPropertyId, pathToProps);
-			const allGroups = this.groupTasks(candidateTasks, groupByPropertyId, pathToProps);
+			const allGroups = candidateTasks === renderTasks
+				? groups
+				: this.groupTasks(candidateTasks, groupByPropertyId, pathToProps);
 
 			// Render swimlanes if configured
 			if (this.swimLanePropertyId) {
@@ -1725,11 +1727,11 @@ export class KanbanView extends BasesViewBase {
 		const swimLanes = buildKanbanSwimlaneColumns(allTasks, groups, (task) =>
 			this.getSwimLaneKeys(task, pathToProps)
 		);
-		const candidateSwimLanes = buildKanbanSwimlaneColumns(
-			allTasksForCandidateScopes,
-			allGroups,
-			(task) => this.getSwimLaneKeys(task, pathToProps)
-		);
+		const candidateSwimLanes = allTasks === allTasksForCandidateScopes
+			? swimLanes
+			: buildKanbanSwimlaneColumns(allTasksForCandidateScopes, allGroups, (task) =>
+				this.getSwimLaneKeys(task, pathToProps)
+			);
 
 		this.setSortScopeCandidatePaths(
 			Array.from(candidateSwimLanes.entries()).flatMap(([swimLaneKey, columns]) =>
@@ -4376,7 +4378,7 @@ export class KanbanView extends BasesViewBase {
 			this.previousColumn.addEventListener("click", () => this.revealNavigatorColumn((this.columnSelect?.selectedIndex ?? 0) - 1));
 			this.nextColumn.addEventListener("click", () => this.revealNavigatorColumn((this.columnSelect?.selectedIndex ?? 0) + 1));
 			this.columnSelect.addEventListener("change", () => this.revealNavigatorColumn(this.columnSelect?.selectedIndex ?? 0));
-			this.registerDomEvent(board, "scroll", () => this.updateColumnNavigator());
+			this.registerNavigatorScroll(board);
 		}
 		this.registerBoardListeners();
 		const observer = new ResizeObserver(() => {
@@ -4385,6 +4387,25 @@ export class KanbanView extends BasesViewBase {
 		});
 		observer.observe(board);
 		this.register(() => observer.disconnect());
+	}
+
+	private registerNavigatorScroll(board: HTMLElement): void {
+		const ownerWindow = board.ownerDocument.defaultView;
+		if (!ownerWindow) return;
+		let scrollLeft = board.scrollLeft;
+		let frame: number | null = null;
+		this.registerDomEvent(board, "scroll", () => {
+			if (scrollLeft === board.scrollLeft) return;
+			scrollLeft = board.scrollLeft;
+			if (frame !== null) return;
+			frame = ownerWindow.requestAnimationFrame(() => {
+				frame = null;
+				this.updateColumnNavigator();
+			});
+		});
+		this.register(() => {
+			if (frame !== null) ownerWindow.cancelAnimationFrame(frame);
+		});
 	}
 
 	private navigatorColumns(): HTMLElement[] {
@@ -4419,7 +4440,14 @@ export class KanbanView extends BasesViewBase {
 			this.boardEl.scrollLeft += column.getBoundingClientRect().left - left;
 		}
 		let closest = 0;
-		for (let index = 1; index < columns.length; index++) if (Math.abs(columns[index].getBoundingClientRect().left - left) < Math.abs(columns[closest].getBoundingClientRect().left - left)) closest = index;
+		let closestDistance = Math.abs(columns[0].getBoundingClientRect().left - left);
+		for (let index = 1; index < columns.length; index++) {
+			const distance = Math.abs(columns[index].getBoundingClientRect().left - left);
+			if (distance < closestDistance) {
+				closest = index;
+				closestDistance = distance;
+			}
+		}
 		select.value = keys[closest];
 		if (this.columnNav?.offsetWidth) this.activeNavigatorColumn = keys[closest];
 		this.previousColumn.disabled = closest === 0;
