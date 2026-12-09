@@ -464,8 +464,15 @@ export class TaskListView extends BasesViewBase {
 			);
 			this.hideTopLevelSubtasks = get("hideTopLevelSubtasks") === true;
 			const propertyLayout = get("propertyLayout");
-			this.rootElement?.classList.toggle("tn-tasknotesTaskList--properties-new-line", propertyLayout === "new-line");
-			this.rootElement?.classList.toggle("tn-tasknotesTaskList--properties-same-line", propertyLayout === "same-line");
+			const sameLine = propertyLayout === "same-line";
+			// Give wrapped properties the full row in embeds, where the note can limit the width.
+			const wrapInEmbed = this.plugin.settings.wrapTaskCardProperties === true &&
+				this.containerEl.closest(".bases-embed") !== null;
+			this.rootElement?.classList.toggle(
+				"tn-tasknotesTaskList--properties-new-line",
+				propertyLayout === "new-line" || (!sameLine && wrapInEmbed)
+			);
+			this.rootElement?.classList.toggle("tn-tasknotesTaskList--properties-same-line", sameLine);
 			// Mark config as successfully loaded
 			this.configLoaded = true;
 		} catch (e) {

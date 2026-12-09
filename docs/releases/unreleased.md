@@ -35,3 +35,8 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Added
 
 - Added a per-view option to hide the task description indicator in [Task List](https://tasknotes.dev/views/task-list/#task-description-indicator) and [Kanban](https://tasknotes.dev/views/kanban-view/#kanban-specific-options) views. Thanks to @Akilaydin for implementing.
+
+## Fixed
+
+- (#2812) In embedded Task Lists, Auto layout puts wrapped properties below the title so dates and other properties leave room for the task name. Thanks to @alentangzy-jpg for reporting.
+- (#2814) Fixed Kanban columns snapping back to a task when scrolling after an inline edit or modal save. Thanks to @Ender367 for reporting.

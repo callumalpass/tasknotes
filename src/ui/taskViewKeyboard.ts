@@ -75,6 +75,7 @@ export function installTaskViewKeyboard(options: TaskViewKeyboardOptions): () =>
 	let paintedCard: HTMLElement | undefined;
 	let highlightTimer: number | undefined;
 	let arrivalPath: string | undefined;
+	let pendingArrivalReveal = false;
 	let revealFrame: number | undefined;
 	let visibilityFrame: number | undefined;
 	let pending = false;
@@ -152,6 +153,10 @@ export function installTaskViewKeyboard(options: TaskViewKeyboardOptions): () =>
 		root.querySelectorAll(".tn-task-focused").forEach((card) =>
 			card.classList.remove("tn-task-focused")
 		);
+		// Consume the edit's reveal on the first paint. Later virtual mounts and unmounts
+		// can come from the user scrolling away from the edited card.
+		const revealArrival = pendingArrivalReveal && keyboardFocus && arrivalPath === focusedPath;
+		pendingArrivalReveal = false;
 		if (!focusedPath) return;
 		const card = cardFor(focusedPath);
 		if (card && focusedControl && !focusedControl.isConnected && root.ownerDocument.activeElement === root.ownerDocument.body) {
@@ -167,17 +172,20 @@ export function installTaskViewKeyboard(options: TaskViewKeyboardOptions): () =>
 			target.focus({ preventScroll: true });
 			if (root.ownerDocument.activeElement !== target) root.focus({ preventScroll: true });
 		}
-		if (arrivalPath === focusedPath && !card && revealFrame === undefined) {
-			revealFrame = root.ownerDocument.defaultView?.requestAnimationFrame(() => {
+		if (revealArrival && !card) {
+			const path = focusedPath;
+			const view = root.ownerDocument.defaultView;
+			if (revealFrame !== undefined) view?.cancelAnimationFrame(revealFrame);
+			revealFrame = view?.requestAnimationFrame(() => {
 				revealFrame = undefined;
-				if (focusedPath) options.reveal(focusedPath);
+				if (keyboardFocus && focusedPath === path && !cardFor(path)) options.reveal(path);
 			});
 		}
 		if (keyboardFocus) {
 			const active = root.ownerDocument.activeElement;
 			if (!active || active === card || !card?.contains(active)) card?.classList.add("tn-task-focused");
 			if (card && paintedCard && card !== paintedCard && paintedCard.dataset.taskPath === focusedPath) {
-				if (arrivalPath === focusedPath) {
+				if (revealArrival) {
 					reveal(focusedPath);
 				}
 				highlightArrival(card);
@@ -216,6 +224,7 @@ export function installTaskViewKeyboard(options: TaskViewKeyboardOptions): () =>
 		highlightTimer = undefined;
 		root.querySelectorAll(".tn-task-arrived").forEach((card) => card.classList.remove("tn-task-arrived"));
 		arrivalPath = focusedPath;
+		pendingArrivalReveal = keyboardFocus;
 	});
 	const pointer = (event: PointerEvent) => {
 		pointerFocus = true;
