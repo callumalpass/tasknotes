@@ -32,6 +32,10 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 -->
 
+## Added
+
+- (#2803) Dependencies now block according to their relationship type: finish-to-start and start-to-start hold back a task's start, finish-to-finish and start-to-finish its finish. Cards show **Blocked · start** or **Blocked · finish**, and each status has a **Category** (Not started, Started or Completed) that tells dependencies when a task has started. If you only use the dependencies TaskNotes creates, which are finish-to-start, there is nothing to change: they block and release as before, and only the card wording is new. See [How blocking is evaluated](https://tasknotes.dev/features/task-management/#how-blocking-is-evaluated). Thanks to @renatomen for implementing.
+
 ## Fixed
 
 - (#2812) In embedded Task Lists, Auto layout puts wrapped properties below the title so dates and other properties leave room for the task name. Thanks to @alentangzy-jpg for reporting.

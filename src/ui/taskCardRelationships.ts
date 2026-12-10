@@ -187,3 +187,61 @@ export function getActiveBlockedByTaskPaths(
 		(path) => !isBlockerTaskCompleted(path, context)
 	);
 }
+
+export interface DependencyConstraintSource {
+	getStartBlockingPredecessorPaths(taskPath: string): string[];
+	getFinishBlockingPredecessorPaths(taskPath: string): string[];
+}
+
+export type BlockedConstraintState = "start" | "finish" | "released" | "none";
+
+export const BLOCKED_STATE_CLASSES: Record<Exclude<BlockedConstraintState, "none">, string> = {
+	start: "is-start-blocked",
+	finish: "is-finish-blocked",
+	released: "is-released",
+};
+
+export interface BlockedConstraintInfo {
+	state: BlockedConstraintState;
+	count: number;
+	paths: string[];
+}
+
+export interface BlockedConstraintContext extends ActiveBlockedByContext {
+	app: App;
+	dependencyCache?: DependencyConstraintSource &
+		NonNullable<ActiveBlockedByContext["dependencyCache"]>;
+}
+
+/**
+ * Start-blocked wins over finish-blocked; `paths` are the open predecessors holding that endpoint,
+ * or every listed dependency once released. A given cache decides them over the task's own flags,
+ * which may predate a status change.
+ */
+export function resolveBlockedConstraint(
+	task: TaskInfo,
+	context: BlockedConstraintContext
+): BlockedConstraintInfo {
+	const existence = getBlockedByTaskPaths(task, context.app);
+	if (existence.length === 0) {
+		return { state: "none", count: 0, paths: [] };
+	}
+	const { dependencyCache } = context;
+	if (dependencyCache) {
+		const startConstraining = dependencyCache.getStartBlockingPredecessorPaths(task.path);
+		if (startConstraining.length > 0) {
+			return { state: "start", count: startConstraining.length, paths: startConstraining };
+		}
+		const finishConstraining = dependencyCache.getFinishBlockingPredecessorPaths(task.path);
+		if (finishConstraining.length > 0) {
+			return { state: "finish", count: finishConstraining.length, paths: finishConstraining };
+		}
+	} else {
+		const open = getActiveBlockedByTaskPaths(task, context);
+		if (open.length > 0) {
+			const state = task.finishBlocked && !task.startBlocked ? "finish" : "start";
+			return { state, count: open.length, paths: open };
+		}
+	}
+	return { state: "released", count: existence.length, paths: existence };
+}

@@ -15,6 +15,14 @@ function tTaskCard(
 	return plugin.i18n.translate(messageForKey(`ui.taskCard.${key}`), vars);
 }
 
+export function getBlockedEndpointLabel(
+	plugin: TaskNotesPlugin,
+	endpoint: "start" | "finish",
+	label = tTaskCard(plugin, "blockedBadge")
+): string {
+	return tTaskCard(plugin, endpoint === "start" ? "blockedStart" : "blockedFinish", { label });
+}
+
 export function getTaskCardPropertyLabel(
 	propertyId: string,
 	plugin: TaskNotesPlugin,
