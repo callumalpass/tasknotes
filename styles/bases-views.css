@@ -442,7 +442,8 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 /* Header row styling */
 .kanban-view__swimlane-row--header {
     position: sticky;
-    top: 0;
+    /* Pin over the board's top padding too, or lanes show through above the headers */
+    top: calc(-1 * var(--kanban-board-padding, 0px));
     z-index: 10;
     background: var(--tn-bg-secondary);
     font-weight: var(--tn-font-weight-semibold);
