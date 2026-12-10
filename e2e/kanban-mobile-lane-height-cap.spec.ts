@@ -40,6 +40,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (!instance) return;
+  await instance.page.evaluate(() => document.body.classList.remove('is-mobile'));
   await instance.page.evaluate(async folder => {
     const app = (window as any).app;
     const fixture = app.vault.getAbstractFileByPath(folder);
