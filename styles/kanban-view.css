@@ -38,7 +38,8 @@
     height: 100%;
     overflow-x: auto;
     overflow-y: auto;
-    padding: var(--tn-space-2);
+    --kanban-board-padding: var(--tn-space-2);
+    padding: var(--kanban-board-padding);
     gap: var(--tn-space-2);
     min-height: 0;
     flex-wrap: nowrap;
@@ -673,7 +674,7 @@ body.is-mobile .tasknotes-plugin .kanban-view__card-wrapper--selected > .task-ca
     }
     
     .tasknotes-plugin .kanban-view__board {
-        padding: var(--tn-space-1);
+        --kanban-board-padding: var(--tn-space-1);
         gap: var(--tn-space-1);
     }
     
@@ -685,7 +686,7 @@ body.is-mobile .tasknotes-plugin .kanban-view__card-wrapper--selected > .task-ca
     }
 
     .tasknotes-plugin .kanban-view__board {
-        padding: var(--tn-space-half);
+        --kanban-board-padding: var(--tn-space-half);
         gap: var(--tn-space-half);
     }
 
