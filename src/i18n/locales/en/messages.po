@@ -553,6 +553,16 @@ msgid "{interval, plural, =1 {Yearly} other {Every # years}}"
 msgstr "{interval, plural, =1 {Yearly} other {Every # years}}"
 
 #: src/i18n/messages.ts
+msgctxt "ui.taskCard.blockedFinish"
+msgid "{label} · finish"
+msgstr "{label} · finish"
+
+#: src/i18n/messages.ts
+msgctxt "ui.taskCard.blockedStart"
+msgid "{label} · start"
+msgstr "{label} · start"
+
+#: src/i18n/messages.ts
 msgctxt "ui.taskCard.dueLabel"
 msgid "{label}: {display}"
 msgstr "{label}: {display}"
@@ -1467,6 +1477,11 @@ msgctxt "views.basesCalendar.settings.groups.advanced"
 msgid "Advanced"
 msgstr "Advanced"
 
+#: src/settings/native/properties.ts
+msgctxt "settings.taskProperties.dependencies.advancedTypes.name"
+msgid "Advanced dependency types"
+msgstr "Advanced dependency types"
+
 #: src/settings/native/connections.ts
 msgctxt "settings.calendarService.ownApplication.name"
 msgid "Advanced: use your own Google Cloud project"
@@ -1977,7 +1992,6 @@ msgid "Blocked"
 msgstr "Blocked"
 
 #: src/i18n/messages.ts
-#: src/ui/taskCardMetadata.ts
 #: src/ui/taskCardRelationshipExpansion.ts
 msgctxt "ui.taskCard.blockedBadge"
 msgid "Blocked"
@@ -2044,6 +2058,15 @@ msgstr "Blocking"
 msgctxt "ui.taskCard.blockingToggle"
 msgid "Blocking {count} tasks"
 msgstr "Blocking {count} tasks"
+
+#: src/ui/taskCardSecondaryBadges.ts
+msgctxt "ui.taskCard.blockingToggleBreakdown"
+msgid "Blocking {count} tasks:\n"
+"{start} to start\n"
+"{finish} to finish"
+msgstr "Blocking {count} tasks:\n"
+"{start} to start\n"
+"{finish} to finish"
 
 #: src/ui/taskCardProperties.ts
 msgctxt "ui/taskCardProperties: blockingTasks text"
@@ -2289,11 +2312,17 @@ msgctxt "settings.calendarService.calendars.heading"
 msgid "Calendars shown"
 msgstr "Calendars shown"
 
+#: src/ui/taskCardMetadata.ts
+msgctxt "ui.taskCard.blockedFinishTooltip"
+msgid "Can start, but cannot finish yet — waiting on a predecessor"
+msgstr "Can start, but cannot finish yet — waiting on a predecessor"
+
 #: src/bases/KanbanView.ts
 #: src/bases/TaskListView.ts
 #: src/modals/CalendarEventCreationModal.ts
 #: src/modals/CheckCollectionModal.ts
 #: src/modals/DateTimePickerModal.ts
+#: src/modals/DependencyLagModal.ts
 #: src/modals/ICSNoteCreationModal.ts
 #: src/modals/PropertySelectorModal.ts
 #: src/modals/ReminderModal.ts
@@ -2458,6 +2487,11 @@ msgctxt "collectionCheck.unresolvedUserField"
 msgid "Cannot resolve owned user field {field}. Review its schema and retained field type before saving settings. Existing settings and metadata were preserved."
 msgstr "Cannot resolve owned user field {field}. Review its schema and retained field type before saving settings. Existing settings and metadata were preserved."
 
+#: src/ui/taskCardMetadata.ts
+msgctxt "ui.taskCard.blockedStartTooltip"
+msgid "Cannot start yet — waiting on a predecessor"
+msgstr "Cannot start yet — waiting on a predecessor"
+
 #: src/ui/kit/toast.ts
 msgctxt "interaction undo conflict"
 msgid "Cannot undo: the note has changed."
@@ -2477,6 +2511,11 @@ msgstr "Card layout"
 msgctxt "settings.integrations.subscriptionsList.titleFilter.help"
 msgid "Case-insensitive text, not regex; empty shows all events"
 msgstr "Case-insensitive text, not regex; empty shows all events"
+
+#: src/settings/native/properties.ts
+msgctxt "settings.taskProperties.taskStatuses.fields.category"
+msgid "Category:"
+msgstr "Category:"
 
 #: src/modals/TaskActionPaletteModal.ts
 msgctxt "modals.actionPalette.statusAction"
@@ -2573,6 +2612,11 @@ msgstr "Choose a file from this device. It is copied into the vault when the tas
 msgctxt "settings.native.chooseCalendarFile"
 msgid "Choose a local .ics file."
 msgstr "Choose a local .ics file."
+
+#: src/settings/native/properties.ts
+msgctxt "settings.taskProperties.dependencies.advancedTypes.description"
+msgid "Choose a relationship type (finish-to-start, start-to-start, finish-to-finish, start-to-finish) and an optional lag for each dependency. Relationship types already saved in task notes apply whether this is on or off."
+msgstr "Choose a relationship type (finish-to-start, start-to-start, finish-to-finish, start-to-finish) and an optional lag for each dependency. Relationship types already saved in task notes apply whether this is on or off."
 
 #: src/modals/CheckCollectionModal.ts
 msgctxt "collectionCheck.chooseStatus"
@@ -2881,6 +2925,11 @@ msgstr "Complete this occurrence"
 
 #: src/templates/defaultBasesFiles.ts
 msgctxt "generated Bases column name"
+msgid "Completed"
+msgstr "Completed"
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.taskStatuses.categories.completed"
 msgid "Completed"
 msgstr "Completed"
 
@@ -3662,6 +3711,11 @@ msgctxt "settings.appearance.calendarView.defaultView.options.customMultiDay"
 msgid "Custom multi-day"
 msgstr "Custom multi-day"
 
+#: src/modals/taskModalDependencies.ts
+msgctxt "modals.task.dependencies.gap.exotic"
+msgid "Custom offset: {gap}"
+msgstr "Custom offset: {gap}"
+
 #: src/components/CustomRecurrenceModal.ts
 msgctxt "components.recurrenceContextMenu.customRecurrenceModal.title"
 msgid "Custom recurrence"
@@ -3892,6 +3946,7 @@ msgctxt "views.basesCalendar.hints.day"
 msgid "Day view"
 msgstr "Day view"
 
+#: src/modals/DependencyLagModal.ts
 #: src/modals/ReminderModal.ts
 #: src/settings/native/creation.ts
 msgctxt "settings.defaults.reminders.units.days"
@@ -4232,6 +4287,8 @@ msgid "Delivery status"
 msgstr "Delivery status"
 
 #: src/components/TaskContextMenu.ts
+#: src/settings/native/properties.ts
+#: src/ui/taskCardSecondaryBadges.ts
 msgctxt "contextMenus.task.dependencies.title"
 msgid "Dependencies"
 msgstr "Dependencies"
@@ -4723,6 +4780,16 @@ msgctxt "services/buildTaskCreationDataFromCli: buildTaskCreationDataFromCli dis
 msgid "Either --text or --title is required"
 msgstr "Either --text or --title is required"
 
+#: src/modals/DependencyReadinessConfirmationModal.ts
+msgctxt "modals.dependencyReadiness.title"
+msgid "Enable advanced dependency types?"
+msgstr "Enable advanced dependency types?"
+
+#: src/modals/DependencyReadinessConfirmationModal.ts
+msgctxt "modals.dependencyReadiness.buttons.enableAndOpenStatuses"
+msgid "Enable and go to statuses..."
+msgstr "Enable and go to statuses..."
+
 #: src/settings/native/integrations.ts
 msgctxt "settings.integrations.autoExport.enable.name"
 msgid "Enable automatic export"
@@ -4926,6 +4993,11 @@ msgctxt "settings.native.enterValue"
 msgid "Enter a value."
 msgstr "Enter a value."
 
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.invalid"
+msgid "Enter a whole number from 0 to {max}."
+msgstr "Enter a whole number from 0 to {max}."
+
 #: src/settings/native/connections.ts
 msgctxt "settings.native.enterAnHTTPOrHTTPSURL"
 msgid "Enter an HTTP or HTTPS URL."
@@ -5090,6 +5162,11 @@ msgstr "Every 3 days (after completion)"
 msgctxt "settings.calendarService.deleteAccount.confirmMessage"
 msgid "Every device is signed out and the service’s access to Google Calendar is withdrawn. Your events in Google Calendar are not changed. This cannot be undone."
 msgstr "Every device is signed out and the service’s access to Google Calendar is withdrawn. Your events in Google Calendar are not changed. This cannot be undone."
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.dependencies.readiness.consequence.releasesImmediately"
+msgid "Every status already counts as started, so start-to-start and start-to-finish dependencies will release immediately instead of holding the task until the predecessor starts."
+msgstr "Every status already counts as started, so start-to-start and start-to-finish dependencies will release immediately instead of holding the task until the predecessor starts."
 
 #: src/components/CustomRecurrenceModal.ts
 msgctxt "components.recurrenceContextMenu.customRecurrenceModal.intervalDesc"
@@ -6017,6 +6094,16 @@ msgctxt "settings.taskProperties.projectsCard.filtersOn"
 msgid "Filters on"
 msgstr "Filters on"
 
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.finishToFinish"
+msgid "Finish-to-finish"
+msgstr "Finish-to-finish"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.finishToStart"
+msgid "Finish-to-start"
+msgstr "Finish-to-start"
+
 #: src/components/CustomRecurrenceModal.ts
 msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekPositions.first"
 msgid "first"
@@ -6207,6 +6294,11 @@ msgstr "Get TaskNotes for iPhone"
 msgctxt "settings.calendarService.connect.description"
 msgid "Give TaskNotes access to your Google Calendar again."
 msgstr "Give TaskNotes access to your Google Calendar again."
+
+#: src/modals/DependencyReadinessConfirmationModal.ts
+msgctxt "modals.dependencyReadiness.buttons.goBack"
+msgid "Go back"
+msgstr "Go back"
 
 #: src/bases/MiniCalendarView.ts
 msgctxt "views.basesCalendar.hints.today"
@@ -6445,6 +6537,7 @@ msgctxt "settings.appearance.calendarView.showTodayHighlight.description"
 msgid "Highlight the current day in calendar views"
 msgstr "Highlight the current day in calendar views"
 
+#: src/modals/DependencyLagModal.ts
 #: src/modals/ReminderModal.ts
 #: src/settings/native/creation.ts
 msgctxt "settings.defaults.reminders.units.hours"
@@ -6766,6 +6859,11 @@ msgctxt "bases/registration: registerBasesTaskList.attemptRegistration.options p
 msgid "JSON object keyed by swim lane property"
 msgstr "JSON object keyed by swim lane property"
 
+#: src/modals/DependencyReadinessConfirmationModal.ts
+msgctxt "modals.dependencyReadiness.buttons.justEnable"
+msgid "Just enable"
+msgstr "Just enable"
+
 #: src/settings/native/relativeSyncTime.ts
 msgctxt "settings.integrations.timeFormats.justNow"
 msgid "Just now"
@@ -6836,6 +6934,11 @@ msgstr "Keyboard shortcuts"
 msgctxt "settings.taskProperties.taskStatuses.fields.label"
 msgid "Label:"
 msgstr "Label:"
+
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.label"
+msgid "Lag"
+msgstr "Lag"
 
 #: src/main.ts
 msgctxt "notices.languageChanged"
@@ -7981,6 +8084,21 @@ msgctxt "views.pomodoro.recent.empty"
 msgid "No sessions recorded yet"
 msgstr "No sessions recorded yet"
 
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.dependencies.readiness.missing.both"
+msgid "No status is categorized as Not started or Started."
+msgstr "No status is categorized as Not started or Started."
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.dependencies.readiness.missing.notStarted"
+msgid "No status is categorized as Not started."
+msgstr "No status is categorized as Not started."
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.dependencies.readiness.missing.started"
+msgid "No status is categorized as Started."
+msgstr "No status is categorized as Started."
+
 #: src/ui/taskPropertyPickers.ts
 msgctxt "interaction picker"
 msgid "No statuses configured"
@@ -8152,6 +8270,11 @@ msgstr "Not scheduled"
 
 #: src/templates/defaultBasesFiles.ts
 msgctxt "generated Bases grouping label"
+msgid "Not started"
+msgstr "Not started"
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.taskStatuses.categories.planned"
 msgid "Not started"
 msgstr "Not started"
 
@@ -9902,6 +10025,7 @@ msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekdays.saturda
 msgid "Saturday"
 msgstr "Saturday"
 
+#: src/modals/DependencyLagModal.ts
 #: src/modals/PropertySelectorModal.ts
 #: src/modals/TimeEntryEditorModal.ts
 msgctxt "common.save"
@@ -10319,6 +10443,11 @@ msgctxt "modals.actionPalette.dueFor"
 msgid "Set due for {date}"
 msgstr "Set due for {date}"
 
+#: src/modals/taskModalDependencies.ts
+msgctxt "modals.task.dependencies.gap.setLag"
+msgid "Set lag…"
+msgstr "Set lag…"
+
 #: src/modals/TaskModal.ts
 #: src/modals/taskModalActionIconStates.ts
 msgctxt "modals.task.actions.priority"
@@ -10389,6 +10518,11 @@ msgstr "Set when this task should be completed"
 msgctxt "modals.scheduledDate.descriptions.dateTime"
 msgid "Set when you plan to work on this task"
 msgstr "Set when you plan to work on this task"
+
+#: src/settings/native/properties.ts
+msgctxt "settings.taskProperties.taskStatuses.fields.categoryDescription"
+msgid "Sets the lifecycle stage so dependencies can tell when a task has started or finished. Completed statuses count as completed."
+msgstr "Sets the lifecycle stage so dependencies can tell when a task has started or finished. Completed statuses count as completed."
 
 #: src/settings/native/tasknotesApp.ts
 msgctxt "settings.tasknotesApp.guide.name"
@@ -10928,10 +11062,30 @@ msgctxt "modals.actionPalette.startTrackingDesc"
 msgid "Start tracking time for this task"
 msgstr "Start tracking time for this task"
 
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.startToFinish"
+msgid "Start-to-finish"
+msgstr "Start-to-finish"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.startToStart"
+msgid "Start-to-start"
+msgstr "Start-to-start"
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.dependencies.readiness.consequence.releasesOnCompletion"
+msgid "Start-to-start and start-to-finish dependencies will release only when the predecessor completes, not when it starts."
+msgstr "Start-to-start and start-to-finish dependencies will release only when the predecessor completes, not when it starts."
+
 #: src/modals/ICSNoteCreationModal.ts
 msgctxt "modals.icsNoteCreation.startLabel"
 msgid "Start: "
 msgstr "Start: "
+
+#: src/settings/defaults.ts
+msgctxt "settings.taskProperties.taskStatuses.categories.inProgress"
+msgid "Started"
+msgstr "Started"
 
 #: src/components/BatchContextMenu.ts
 #: src/components/TaskContextMenu.ts
@@ -12055,6 +12209,26 @@ msgctxt "settings.general.taskIdentification.taskPropertyValue.description"
 msgid "The value that identifies a note as a task (e.g., \"task\"). Leave empty to treat every note that has this property as a task, whatever its value."
 msgstr "The value that identifies a note as a task (e.g., \"task\"). Leave empty to treat every note that has this property as a task, whatever its value."
 
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blocking.finishToFinish"
+msgid "They can't finish until this finishes"
+msgstr "They can't finish until this finishes"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blocking.startToFinish"
+msgid "They can't finish until this starts"
+msgstr "They can't finish until this starts"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blocking.finishToStart"
+msgid "They can't start until this finishes"
+msgstr "They can't start until this finishes"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blocking.startToStart"
+msgid "They can't start until this starts"
+msgstr "They can't start until this starts"
+
 #: src/components/CustomRecurrenceModal.ts
 msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekPositions.third"
 msgid "third"
@@ -12064,6 +12238,26 @@ msgstr "third"
 msgctxt "services/HostedGoogleCalendarService: too many events"
 msgid "This calendar has too many events to show."
 msgstr "This calendar has too many events to show."
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blockedBy.finishToFinish"
+msgid "This can't finish until that finishes"
+msgstr "This can't finish until that finishes"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blockedBy.startToFinish"
+msgid "This can't finish until that starts"
+msgstr "This can't finish until that starts"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blockedBy.finishToStart"
+msgid "This can't start until that finishes"
+msgstr "This can't start until that finishes"
+
+#: src/ui/dependencyReltypeOptions.ts
+msgctxt "ui.dependencies.reltype.meaning.blockedBy.startToStart"
+msgid "This can't start until that starts"
+msgstr "This can't start until that starts"
 
 #: src/services/HostedGoogleCalendarService.ts
 msgctxt "services/HostedGoogleCalendarService: event changed elsewhere"
@@ -12374,7 +12568,6 @@ msgid "This task is used as a project (click to show/hide subtasks)"
 msgstr "This task is used as a project (click to show/hide subtasks)"
 
 #: src/i18n/messages.ts
-#: src/ui/taskCardMetadata.ts
 msgctxt "ui.taskCard.blockedBadgeTooltip"
 msgid "This task is waiting on another task"
 msgstr "This task is waiting on another task"
@@ -12566,6 +12759,11 @@ msgstr "Time stopped"
 msgctxt "settings.appearance.timeSettings.initialScrollTime.description"
 msgid "Time to scroll to when opening timeline views (HH:MM format)"
 msgstr "Time to scroll to when opening timeline views (HH:MM format)"
+
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.description"
+msgid "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
+msgstr "Time to wait after the linked task starts or finishes, kept for scheduling. Blocking does not wait for it. Leave empty for none."
 
 #: src/settings/native/features.ts
 msgctxt "settings.features.timeTrackingSection.header"
@@ -12780,6 +12978,11 @@ msgstr "title: {title}"
 msgctxt "modals.taskSelector.instructions.dismiss"
 msgid "to cancel"
 msgstr "to cancel"
+
+#: src/modals/DependencyReadinessConfirmationModal.ts
+msgctxt "modals.dependencyReadiness.remedy"
+msgid "To change that, assign the missing category to one of your existing statuses in the task properties settings."
+msgstr "To change that, assign the missing category to one of your existing statuses in the task properties settings."
 
 #: src/modals/DeviceCodeModal.ts
 msgctxt "modals.deviceCode.instructions.intro"
@@ -13668,6 +13871,11 @@ msgstr "Weekly notes plugin is not enabled. Enable it in settings."
 msgctxt "components.recurrenceContextMenu.weeklyOn"
 msgid "Weekly on {day}"
 msgstr "Weekly on {day}"
+
+#: src/modals/DependencyLagModal.ts
+msgctxt "modals.task.dependencies.gap.units.weeks"
+msgid "weeks"
+msgstr "weeks"
 
 #: src/modals/TimeEntryEditorModal.ts
 msgctxt "modals.timeEntryEditor.descriptionPlaceholder"

@@ -1,18 +1,29 @@
 import { uiData } from "../i18n/dataText";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
-import { setIcon, setTooltip, TFile } from "obsidian";
+import { Menu, setIcon, setTooltip, TFile } from "obsidian";
 import TaskNotesPlugin from "../main";
-import { TaskDependency, TaskInfo } from "../types";
+import { TaskDependency, TaskDependencyRelType, TaskInfo } from "../types";
 import {
 	DEFAULT_DEPENDENCY_RELTYPE,
+	type DependencyGapUnit,
 	formatDependencyLink,
 	normalizeDependencyEntry,
+	parseDependencyGap,
 	resolveDependencyEntry,
 } from "../utils/dependencyUtils";
 import { appendInternalLink, type LinkServices } from "../ui/renderers/linkRenderer";
 import { createTaskModalTaskRow } from "./taskModalTaskRow";
 import { stringifyUnknown } from "../utils/stringUtils";
+import { uiNumber } from "../i18n/formatters";
+import {
+	DEPENDENCY_RELTYPE_LABELS,
+	DEPENDENCY_RELTYPE_ORDER,
+	dependencyReltypeMeaning,
+	dependencyReltypeMenuTitle,
+	type DependencyReltypeSide,
+} from "../ui/dependencyReltypeOptions";
+import { DependencyLagModal } from "./DependencyLagModal";
 
 export interface DependencyItem {
 	dependency: TaskDependency;
@@ -33,7 +44,19 @@ export interface RenderDependencyListOptions {
 	linkServices: LinkServices;
 	translate: (key: MessageDescriptor, params?: Record<string, string | number>) => string;
 	onRemove: (index: number) => void;
+	/** Omit to render rows without reltype and gap controls. */
+	reltypeControls?: DependencyReltypeControls;
 }
+
+export interface DependencyReltypeControls {
+	side: DependencyReltypeSide;
+	/** Like `onGapChange`, must not re-render the list: the row relabels its own control. */
+	onReltypeChange: (index: number, reltype: TaskDependencyRelType) => void;
+	/** `gap` is undefined when the entry composes no duration, which removes a stored gap. */
+	onGapChange: (index: number, gap: string | undefined) => void;
+}
+
+const GAP_UNIT_INTL: Record<DependencyGapUnit, string> = { hours: "hour", days: "day", weeks: "week" };
 
 export function createDependencyItemFromFile(
 	{ plugin, sourcePath }: CreateDependencyContext,
@@ -90,6 +113,24 @@ export function createDependencyItemFromDependency(
 	};
 }
 
+/** The entry on the blocked task that links back to `taskPath`: a blocking edge is stored there, not on the blocker. */
+export function findBlockingEdgeDependency(
+	plugin: TaskNotesPlugin,
+	taskPath: string,
+	blockedTask: Pick<TaskInfo, "path" | "blockedBy">
+): TaskDependency | null {
+	for (const entry of blockedTask.blockedBy ?? []) {
+		const normalized = normalizeDependencyEntry(entry);
+		if (
+			normalized &&
+			resolveDependencyEntry(plugin.app, blockedTask.path, normalized)?.path === taskPath
+		) {
+			return normalized;
+		}
+	}
+	return null;
+}
+
 export function createDependencyItemFromPath(
 	{ plugin, sourcePath }: CreateDependencyContext,
 	path: string
@@ -118,6 +159,8 @@ export interface DependencyCandidateOptions {
 	allTasks: readonly TaskInfo[];
 	existingItems: readonly DependencyItem[];
 	currentPath?: string;
+	/** Tasks left out even though they are not listed, such as dependents that already link here. */
+	excludedPaths?: readonly string[];
 }
 
 export function dependencyItemExists(
@@ -149,6 +192,16 @@ export function removeDependencyItemAtIndex(
 	return items.filter((_, index) => index !== indexToRemove);
 }
 
+export function updateDependencyItemAtIndex(
+	items: readonly DependencyItem[],
+	indexToUpdate: number,
+	patch: Partial<TaskDependency>
+): DependencyItem[] {
+	return items.map((item, index) =>
+		index === indexToUpdate ? { ...item, dependency: { ...item.dependency, ...patch } } : item
+	);
+}
+
 const dependencyListRenderVersions = new WeakMap<HTMLElement, number>();
 
 export async function renderDependencyList({
@@ -158,11 +211,13 @@ export async function renderDependencyList({
 	linkServices,
 	translate,
 	onRemove,
+	reltypeControls,
 }: RenderDependencyListOptions): Promise<void> {
 	if (!listEl) {
 		return;
 	}
 
+	listEl.toggleClass("task-dependency-list--with-reltype", Boolean(reltypeControls));
 	const version = (dependencyListRenderVersions.get(listEl) ?? 0) + 1;
 	dependencyListRenderVersions.set(listEl, version);
 	// Build off-DOM so concurrent renders cannot interleave rows in the visible list.
@@ -199,6 +254,17 @@ export async function renderDependencyList({
 			renderUnresolvedDependency(contentEl, item);
 		}
 
+		if (reltypeControls) {
+			renderReltypeControl(itemEl, {
+				plugin,
+				item,
+				index,
+				controls: reltypeControls,
+				translate,
+				isCurrent: () => dependencyListRenderVersions.get(listEl) === version,
+			});
+		}
+
 		const removeBtn = itemEl.createEl("button", {
 			cls: "task-project-remove",
 			text: "×",
@@ -218,6 +284,105 @@ export async function renderDependencyList({
 	if (dependencyListRenderVersions.get(listEl) === version) {
 		listEl.replaceChildren(...rows.childNodes);
 	}
+}
+
+interface ReltypeControlOptions {
+	plugin: TaskNotesPlugin;
+	item: DependencyItem;
+	index: number;
+	controls: DependencyReltypeControls;
+	translate: RenderDependencyListOptions["translate"];
+	/** False once a newer render has started, when `index` may no longer be this row's. */
+	isCurrent: () => boolean;
+}
+
+function renderReltypeControl(itemEl: HTMLElement, options: ReltypeControlOptions): void {
+	const { plugin, item, index, controls, translate, isCurrent } = options;
+	const { side } = controls;
+	let { reltype, gap } = item.dependency;
+
+	itemEl.addClass("task-project-item--with-reltype");
+	const button = itemEl.createEl("button", {
+		cls: "task-dependency-reltype",
+		attr: { type: "button", "aria-haspopup": "menu" },
+	});
+	const labelEl = button.createSpan({ cls: "task-dependency-reltype__label" });
+	const lagEl = button.createSpan({ cls: "task-dependency-reltype__lag" });
+	setIcon(button.createSpan({ cls: "task-dependency-reltype__chevron" }), "chevron-down");
+
+	const refresh = () => {
+		labelEl.textContent = translate(DEPENDENCY_RELTYPE_LABELS[reltype]);
+		lagEl.textContent = formatLag(gap);
+		lagEl.toggleClass("is-hidden", !gap);
+		const meaning = dependencyReltypeMeaning(translate, side, reltype);
+		button.setAttr("aria-label", meaning);
+		setTooltip(button, meaning, { placement: "top" });
+	};
+	refresh();
+
+	button.addEventListener("click", (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		if (!isCurrent()) return;
+
+		const menu = new Menu();
+		for (const option of DEPENDENCY_RELTYPE_ORDER) {
+			menu.addItem((menuItem) =>
+				menuItem
+					.setTitle(dependencyReltypeMenuTitle(translate, side, option))
+					.setChecked(option === reltype)
+					.onClick(() => {
+						if (!isCurrent() || option === reltype) return;
+						reltype = option;
+						refresh();
+						controls.onReltypeChange(index, reltype);
+					})
+			);
+		}
+		menu.addSeparator();
+
+		const currentGap = gap;
+		const parsedGap = parseDependencyGap(currentGap);
+		if (currentGap && !parsedGap) {
+			// Read-only: any value composed here would replace a duration this control cannot express.
+			menu.addItem((menuItem) =>
+				menuItem
+					.setTitle(
+						translate(msg({ message: "Custom offset: {gap}", context: "modals.task.dependencies.gap.exotic" }), { gap: currentGap })
+					)
+					.setIcon("timer")
+					.setDisabled(true)
+			);
+		} else {
+			menu.addItem((menuItem) =>
+				menuItem
+					.setTitle(translate(msg({ message: "Set lag…", context: "modals.task.dependencies.gap.setLag" })))
+					.setIcon("timer")
+					.onClick(() => {
+						new DependencyLagModal(plugin.app, translate, parsedGap, (nextGap) => {
+							if (!isCurrent() || nextGap === gap) return;
+							gap = nextGap;
+							refresh();
+							controls.onGapChange(index, nextGap);
+						}).open();
+					})
+			);
+		}
+		const rect = button.getBoundingClientRect();
+		menu.showAtPosition({ x: rect.left, y: rect.bottom });
+	});
+}
+
+function formatLag(gap: string | undefined): string {
+	if (!gap) return "";
+	const parsed = parseDependencyGap(gap);
+	if (!parsed) return gap;
+	return uiNumber(parsed.value, {
+		style: "unit",
+		unit: GAP_UNIT_INTL[parsed.unit],
+		unitDisplay: "narrow",
+		signDisplay: "always",
+	});
 }
 
 async function renderResolvedDependency(
@@ -290,12 +455,14 @@ export function getBlockingDependencyCandidates({
 	allTasks,
 	existingItems,
 	currentPath,
+	excludedPaths = [],
 }: DependencyCandidateOptions): TaskInfo[] {
-	const existingPaths = new Set(
-		existingItems
+	const existingPaths = new Set([
+		...existingItems
 			.map((item) => item.path)
-			.filter((path): path is string => typeof path === "string")
-	);
+			.filter((path): path is string => typeof path === "string"),
+		...excludedPaths,
+	]);
 	const existingUids = new Set(existingItems.map((item) => item.dependency.uid));
 
 	return allTasks.filter((candidate) => {
