@@ -726,7 +726,7 @@ body.is-mobile .tasknotes-plugin .kanban-view__column--collapsed {
     max-width: var(--tn-kanban-collapsed-column-width, 48px);
 }
 
-/* A full-width touch target would push the status icon out of the collapsed strip */
+/* The 40px touch target leaves no room for the status icon in the 48px strip */
 body.is-mobile .tasknotes-plugin .kanban-view__column-header-cell.kanban-view__column--collapsed > .kanban-view__column-collapse-button {
     min-width: 24px;
 }
