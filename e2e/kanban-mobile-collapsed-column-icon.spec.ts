@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test';
+import { stringify } from 'yaml';
+import { launchObsidian, closeObsidian, setObsidianViewport, type ObsidianApp } from './obsidian';
+
+const folder = `MobileCollapsedIcon-${Date.now()}`;
+const basePath = `${folder}/Board.base`;
+const activeBoard = '.workspace-leaf.mod-active .kanban-view__board';
+let instance: ObsidianApp;
+
+test.beforeAll(async () => {
+  instance = await launchObsidian();
+  await setObsidianViewport(instance.page, { width: 700, height: 800 });
+  await instance.page.evaluate(() => document.body.classList.add('is-mobile'));
+  await instance.page.evaluate(async ({ folder, basePath, content }) => {
+    const app = (window as any).app;
+    const plugin = app.plugins.plugins.tasknotes;
+    const status = plugin.fieldMapper.toUserField('status');
+    await app.vault.createFolder(folder);
+    const note = (name: string, state: string) =>
+      app.vault.create(`${folder}/${name}.md`, `---\n${status}: ${state}\nlane: Today\ntags: [${plugin.settings.taskTag}]\n---\n`);
+    await note('Waiting', 'open');
+    await note('Started', 'in-progress');
+    await note('Finished', 'done');
+    await app.vault.create(basePath, content);
+    await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(basePath));
+  }, {
+    folder,
+    basePath,
+    content: stringify({
+      views: [{
+        type: 'tasknotesKanban',
+        name: 'Board',
+        filters: { and: [`file.inFolder("${folder}")`, 'file.ext == "md"'] },
+        groupBy: { property: 'status', direction: 'ASC' },
+        swimLane: 'note.lane',
+      }],
+    }),
+  });
+  await expect(instance.page.locator(`${activeBoard} .kanban-view__card-wrapper`)).toHaveCount(3);
+});
+
+test.afterAll(async () => {
+  if (!instance) return;
+  await instance.page.evaluate(async folder => {
+    const app = (window as any).app;
+    const fixture = app.vault.getAbstractFileByPath(folder);
+    if (fixture) await app.vault.delete(fixture, true);
+  }, folder);
+  await closeObsidian(instance);
+});
+
+test('on phones, a collapsed column shows its whole status icon', async () => {
+  const header = instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="open"]`);
+  await header.locator('.kanban-view__column-collapse-button').click();
+  await expect(header).toHaveClass(/kanban-view__column--collapsed/);
+
+  const overflow = await header.evaluate(cell => {
+    const box = cell.getBoundingClientRect();
+    const icon = cell.querySelector('.kanban-view__column-icon')!.getBoundingClientRect();
+    return Math.round(Math.max(box.left - icon.left, icon.right - box.right));
+  });
+  expect(overflow, 'px of the status icon outside the collapsed column').toBeLessThanOrEqual(0);
+});
