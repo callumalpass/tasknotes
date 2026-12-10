@@ -2495,6 +2495,7 @@ export class CalendarView extends BasesViewBase {
 			if (arg.timeText) {
 				const time = stamp.createSpan({ cls: "tn-calendar-list-time" });
 				time.textContent = arg.timeText;
+				if (!inDayPanel) metadata?.classList.add("tn-calendar-list-metadata--timed");
 			}
 			// The card leaves out the date this row stands for (#2612), so the stamp edits it instead.
 			// Recurring tasks keep the occurrence date on the card.

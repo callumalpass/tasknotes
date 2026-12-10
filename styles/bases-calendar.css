@@ -1016,6 +1016,23 @@ body.is-mobile.tn-calendar-has-selection .tn-toast {
     line-height: 1.3;
 }
 
+/* Keep the time range and badges together above the properties on narrow Agenda cards.
+   The full-width flex item splits the rows while dates, values, and +N still share a line. */
+@container tn-task-card (max-width: 400px) {
+    body .tasknotes-plugin .task-card .task-card__metadata.tn-calendar-list-metadata--timed {
+        row-gap: 0;
+    }
+
+    .tasknotes-plugin .tn-calendar-list-metadata--timed::before {
+        content: "";
+        flex: 0 0 100%;
+    }
+
+    .tasknotes-plugin .tn-calendar-list-metadata--timed > :is(.task-card__priority-dot, .tn-calendar-list-stamp, .task-card__badges) {
+        order: -1;
+    }
+}
+
 .tasknotes-plugin .tnc-strip {
     --tnc-strip-cell: var(--tn-touch-target);
     padding: var(--tn-space-1) var(--tn-space-2);
