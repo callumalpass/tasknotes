@@ -43,4 +43,5 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2822) In Calendar list view, overnight events and timed tasks show their end time on the last day and “All day” on days they cover in full. Thanks to @martin-forge for reporting.
 - (Discussion #2664) Narrow Agenda cards show the full time range and its badges on a line above attachments and other properties. Thanks to @dh-gh-1 for the suggestion.
 - (#2833) TaskNotes now compiles each mdbase validator only when it is first needed, reducing startup time. Thanks to @Alireza-RS for reporting and measuring the slowdown.
+- (#2829) Fixed Kanban swimlane cells on phones leaving blank patches below columns with fewer cards. Thanks to @renatomen for the fix.
 - (#2237) Fixed jumps in long Kanban columns when scrolling, rescheduling, or moving cards between columns. Thanks to @3zra47 and @mccorkle for reporting.
