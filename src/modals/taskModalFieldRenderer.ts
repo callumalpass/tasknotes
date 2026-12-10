@@ -24,6 +24,7 @@ export interface RenderTaskModalFieldGroupsOptions {
 	isCreationMode: boolean;
 	fieldRenderers: Partial<TaskModalFieldRendererMap>;
 	renderUserField: TaskModalFieldRenderer;
+	isWideField?: (fieldConfig: ModalFieldConfigLike) => boolean;
 }
 
 export interface RenderTaskModalFieldGroupsResult {
@@ -75,13 +76,22 @@ export function renderTaskModalFieldGroups(
 		result.groupsRendered += 1;
 
 		for (const field of fields) {
+			const fieldContainer = groupContainer.createDiv({ cls: "tn-task-modal__field" });
+			fieldContainer.dataset.fieldId = field.id;
+			fieldContainer.classList.toggle(
+				"tn-task-modal__field--wide",
+				options.isWideField?.(field) ?? false
+			);
 			const rendered = renderTaskModalField({
-				container: groupContainer,
+				container: fieldContainer,
 				fieldConfig: field,
 				fieldRenderers: options.fieldRenderers,
 				renderUserField: options.renderUserField,
 			});
 
+			if (!fieldContainer.hasChildNodes()) {
+				fieldContainer.remove();
+			}
 			if (rendered) {
 				result.fieldsRendered += 1;
 			} else {

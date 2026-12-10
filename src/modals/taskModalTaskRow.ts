@@ -10,7 +10,7 @@ const MODAL_TASK_ROW_OPTIONS = {
 	enableHoverPreview: false,
 };
 
-/** Linked tasks in the modal read as one line: glyphs, a truncating title, then short dates. */
+/** Linked tasks in the modal read as glyphs, a truncating title, then short dates that wrap under it when narrow. */
 export function createTaskModalTaskRow(task: TaskInfo, plugin: TaskNotesPlugin): HTMLElement {
 	const row = createTaskCard(
 		task,
@@ -19,7 +19,6 @@ export function createTaskModalTaskRow(task: TaskInfo, plugin: TaskNotesPlugin):
 		MODAL_TASK_ROW_OPTIONS
 	);
 	row.addClass("tn-task-modal__task-row");
-	row.toggleClass("tn-task-modal__task-row--has-due", Boolean(task.due));
 	return row;
 }
 
@@ -37,5 +36,4 @@ export function updateTaskModalTaskRow(
 		MODAL_TASK_ROW_OPTIONS
 	);
 	row.addClass("tn-task-modal__task-row");
-	row.toggleClass("tn-task-modal__task-row--has-due", Boolean(task.due));
 }

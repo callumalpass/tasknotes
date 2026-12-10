@@ -338,6 +338,7 @@
 }
 
 .tasknotes-plugin.minimalist-task-modal .modal-split-right {
+    position: relative;
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
@@ -345,12 +346,30 @@
     padding-inline: var(--tn-space-4);
 }
 
-.tasknotes-plugin.minimalist-task-modal .modal-split-right:empty {
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-header {
+    display: flex;
+    align-items: center;
+    gap: var(--tn-space-1);
+    min-height: var(--tn-control-md);
+}
+
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-header .detail-label {
+    flex: 1 1 auto;
+}
+
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-toggle-icon--pane {
     display: none;
 }
 
-/* Kept for assistive technology: the placeholder and position name the editor on screen */
-.tasknotes-plugin.minimalist-task-modal .modal-split-right .detail-label {
+.tasknotes-plugin.minimalist-task-modal .tn-task-modal__details-resizer {
+    display: none;
+}
+
+.tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-collapsed .modal-split-right .tn-task-modal__markdown-editor--details {
+    display: none;
+}
+
+.tasknotes-plugin.minimalist-task-modal .modal-split-right:empty {
     display: none;
 }
 
@@ -370,6 +389,11 @@
         grid-template-columns: minmax(0, 1.1fr) minmax(var(--tn-modal-details-min-width), 1fr);
         grid-template-rows: auto minmax(0, 1fr);
         overflow: hidden;
+    }
+
+    /* A width saved in a wider window must still leave the fields their minimum. */
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-sized .modal-split-content {
+        grid-template-columns: minmax(0, 1.1fr) clamp(280px, var(--tn-task-modal-details-width), calc(100% - 360px));
     }
 
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .modal-split-primary {
@@ -405,8 +429,95 @@
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .modal-split-right {
         grid-area: 1 / 2 / 3 / 2;
         min-height: 0;
-        padding: var(--tn-modal-header-height) 0 0;
+        padding: 0;
         border-left: 1px solid var(--tn-hairline);
+        background: var(--tn-bg-primary);
+    }
+
+    /* The header shares the modal's title row, leaving the close button its corner */
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-header {
+        height: var(--tn-modal-header-height);
+        padding-inline: var(--tn-space-4) calc(var(--tn-modal-header-height) + var(--tn-space-1));
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-toggle-icon--pane {
+        display: flex;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-toggle-icon--section {
+        display: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--tn-space-3) / -2);
+        z-index: 2;
+        display: block;
+        width: var(--tn-space-3);
+        cursor: col-resize;
+        touch-action: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer::after {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: calc(var(--tn-space-3) / 2 - 1px);
+        width: 2px;
+        background: transparent;
+        content: "";
+        transition: background-color var(--tn-transition-fast);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer::before {
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 0;
+        z-index: 1;
+        box-sizing: border-box;
+        width: var(--tn-space-3);
+        height: var(--tn-space-8);
+        border: 1px solid var(--background-modifier-border-hover);
+        border-radius: var(--tn-radius-full);
+        background: radial-gradient(circle, var(--text-faint) 1.2px, transparent 1.6px) center / 100% 6px repeat-y, var(--background-primary);
+        background-clip: padding-box;
+        content: "";
+        transform: translateY(-50%);
+        transition: background-color var(--tn-transition-fast);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled :is(.tn-task-modal__details-resizer:hover, .tn-task-modal__details-resizer:focus-visible)::after,
+    .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing .tn-task-modal__details-resizer::after {
+        background: var(--interactive-accent);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled :is(.tn-task-modal__details-resizer:hover, .tn-task-modal__details-resizer:focus-visible)::before,
+    .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing .tn-task-modal__details-resizer::before {
+        border-color: var(--interactive-accent);
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .tn-task-modal__details-resizer:focus-visible {
+        outline: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.tn-task-modal--details-resizing {
+        cursor: col-resize;
+        user-select: none;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-collapsed .modal-split-content {
+        grid-template-columns: minmax(0, 1fr) var(--tn-modal-details-rail-width);
+    }
+
+    /* Collapsed to a rail: the toggle sits under the close button */
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-collapsed .tn-task-modal__details-header {
+        flex-direction: column;
+        height: auto;
+        padding: var(--tn-modal-header-height) 0 0;
+    }
+
+    .tasknotes-plugin.minimalist-task-modal.split-layout-enabled.tn-task-modal--details-collapsed :is(.tn-task-modal__details-header .detail-label, .tn-task-modal__details-resizer) {
+        display: none;
     }
 
     .tasknotes-plugin.minimalist-task-modal.split-layout-enabled .modal-split-right .tn-task-modal__markdown-editor--details {
@@ -571,18 +682,31 @@
     padding-top: var(--tn-space-1);
 }
 
+/* Single values share rows; fields that hold several values take a full row, so their growth never unbalances one */
 .tasknotes-plugin .task-modal__field-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--tn-space-half);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--tn-modal-field-min-width), 1fr));
+    align-items: start;
+    gap: var(--tn-space-3) var(--tn-space-4);
+}
+
+.tasknotes-plugin .details-container > .setting-item + .task-modal__field-group {
+    margin-top: var(--tn-space-3);
+}
+
+.tasknotes-plugin .tn-task-modal__field {
+    min-width: 0;
+}
+
+.tasknotes-plugin .tn-task-modal__field--wide {
+    grid-column: 1 / -1;
 }
 
 .tasknotes-plugin.minimalist-task-modal .details-container .setting-item {
-    display: grid;
-    grid-template-columns: var(--tn-modal-field-label-width) minmax(0, 1fr);
-    align-items: start;
-    gap: 0 var(--tn-space-2);
-    min-height: var(--tn-control-md);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--tn-space-1);
     padding: 0;
     border: none;
 }
@@ -591,17 +715,16 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    min-height: var(--tn-control-md);
     margin: 0;
 }
 
-.tasknotes-plugin.minimalist-task-modal .details-container .setting-item-name {
+.tasknotes-plugin.minimalist-task-modal :is(.details-container .setting-item-name, .metadata-key, .modal-split-right .detail-label) {
     color: var(--tn-text-muted);
-    font-size: var(--tn-type-sm);
-    font-weight: var(--tn-font-weight-normal);
+    font-size: var(--tn-type-2xs);
+    font-weight: var(--tn-font-weight-semibold);
     line-height: 1.3;
-    text-transform: none;
-    letter-spacing: normal;
+    text-transform: uppercase;
+    letter-spacing: var(--tn-letter-spacing-label);
 }
 
 .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control {
@@ -618,9 +741,10 @@
     min-width: 0;
     height: var(--tn-control-md);
     padding: 0 var(--tn-space-2);
-    border: 1px solid transparent;
+    border: 1px solid var(--tn-hairline);
     border-radius: var(--tn-radius-md);
-    background: transparent;
+    background: var(--tn-bg-primary);
+    text-overflow: ellipsis;
     box-shadow: none;
     font-size: var(--tn-type-sm);
     transition: none;
@@ -651,6 +775,90 @@ body:not(.is-ios):not(.is-android) .tasknotes-plugin.minimalist-task-modal .deta
 
 .tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control :is(input, textarea)::placeholder {
     color: var(--tn-text-muted);
+}
+
+/* List fields show each value as a pill, like list properties in Obsidian */
+.tasknotes-plugin .tn-list-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tn-space-1);
+    width: 100%;
+    min-width: 0;
+    min-height: var(--tn-control-md);
+    padding: var(--tn-space-half) var(--tn-space-1);
+    border: 1px solid var(--tn-hairline);
+    border-radius: var(--tn-radius-md);
+    background: var(--tn-bg-primary);
+    cursor: text;
+}
+
+.tasknotes-plugin .tn-list-chips:focus-within {
+    outline: 2px solid var(--tn-focus-ring);
+    outline-offset: -1px;
+}
+
+.tasknotes-plugin .tn-list-chips__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tn-space-half);
+    min-width: 0;
+    max-width: 100%;
+    height: var(--tn-control-sm);
+    padding: 0 var(--tn-space-half) 0 var(--tn-space-2);
+    border: var(--pill-border-width, 1px) solid var(--pill-border-color, var(--tn-hairline));
+    border-radius: var(--tn-radius-full);
+    background: var(--pill-background, transparent);
+    color: var(--pill-color, var(--tn-text-normal));
+    font-size: var(--tn-type-xs);
+    cursor: default;
+}
+
+.tasknotes-plugin .tn-list-chips__chip--link {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--link-color) 12%, transparent);
+    color: var(--link-color);
+}
+
+.tasknotes-plugin .tn-list-chips__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tasknotes-plugin .tn-list-chips__remove {
+    flex: none;
+    width: var(--tn-space-4);
+    height: var(--tn-space-4);
+    padding: 0;
+    color: var(--tn-text-muted);
+    --icon-size: var(--icon-xs);
+}
+
+/* Obsidian's mobile buttons are 40px tall with 10px padding, which leaves the icon no room */
+body.is-mobile .tasknotes-plugin .tn-list-chips__remove {
+    width: var(--tn-space-5);
+    height: var(--tn-space-5);
+    min-height: 0;
+    padding: 0;
+    position: relative;
+}
+
+/* Widens the touch target without growing the pill. */
+body.is-mobile .tasknotes-plugin .tn-list-chips__remove::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--tn-space-3) * -1);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .setting-item-control .tn-list-chips > input.tn-list-chips__input {
+    flex: 1 1 6em;
+    width: auto;
+    height: var(--tn-control-sm);
+    padding: 0 var(--tn-space-1);
+    border: none;
+    background: transparent;
+    outline: none;
 }
 
 /* Time estimate: the unit sits after the field on the same line */
@@ -691,21 +899,143 @@ body:not(.is-ios):not(.is-android) .tasknotes-plugin.minimalist-task-modal .deta
     overflow-y: var(--tn-task-modal-title-overflow-y, hidden);
 }
 
-/* Value-column actions read as an empty value, like the rows around them */
-.tasknotes-plugin.tn-modal .details-container button.tn-task-modal__field-action {
-    justify-content: flex-start;
+.tasknotes-plugin.minimalist-task-modal .details-container .setting-item.tn-task-modal__list-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tn-space-1) var(--tn-space-3);
+    padding: var(--tn-space-1) var(--tn-space-1) var(--tn-space-1) var(--tn-space-3);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-header .setting-item-info {
+    align-self: center;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-header .setting-item-control {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    width: auto;
+    min-height: 0;
+    margin-inline-start: auto;
+}
+
+.tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action {
+    padding-inline: var(--tn-space-1) var(--tn-space-2);
     color: var(--tn-text-muted);
-    font-weight: var(--tn-font-weight-normal);
 }
 
-.tasknotes-plugin.minimalist-task-modal .details-container :is(.task-projects-list, .task-attachments-list) {
-    margin: 0 0 var(--tn-space-1) calc(var(--tn-modal-field-label-width) + var(--tn-space-2));
+@media (hover: hover) {
+    .tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action:hover {
+        background: color-mix(in srgb, var(--interactive-accent) 10%, transparent);
+        border-color: color-mix(in srgb, var(--interactive-accent) 35%, var(--tn-border-color));
+        color: var(--tn-text-accent);
+    }
 }
 
-/* Phone-width panes give linked items the full width beneath their label */
-@container (max-width: 400px) {
-    .tasknotes-plugin.minimalist-task-modal .details-container :is(.task-projects-list, .task-attachments-list) {
-        margin-left: 0;
+.tasknotes-plugin .tn-task-modal__list-action-icon {
+    display: flex;
+    --icon-size: var(--icon-xs);
+}
+
+body.is-mobile .tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding-block: 0;
+}
+
+/* Widens the touch target to the header's full height without growing the button. */
+body.is-mobile .tasknotes-plugin.tn-modal .details-container button.tn-task-modal__list-action::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--tn-touch-target) - var(--tn-control-sm)) / -2) 0;
+}
+
+body.is-mobile .tasknotes-plugin.minimalist-task-modal .details-container .setting-item.tn-task-modal__list-header {
+    padding-block: calc((var(--tn-touch-target) - var(--tn-control-sm)) / 2);
+}
+
+/* The section takes the header's shade and the list paints over it, so an empty list leaves a rounded header */
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section {
+    border: 1px solid var(--tn-border-color);
+    border-radius: var(--tn-radius-lg);
+    background: color-mix(in srgb, var(--text-normal) 6%, var(--background-primary));
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section .setting-item-name {
+    display: flex;
+    align-items: center;
+    gap: var(--tn-space-1);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section.has-items > .tn-task-modal__list-header {
+    cursor: var(--cursor-link, pointer);
+}
+
+/* Hidden rather than removed, so every list's title starts at the same place */
+.tasknotes-plugin .tn-task-modal__list-chevron {
+    display: flex;
+    visibility: hidden;
+    color: var(--tn-text-muted);
+    transition: transform var(--tn-transition-normal);
+    --icon-size: var(--icon-xs);
+}
+
+.tasknotes-plugin .tn-task-modal__list-section.has-items .tn-task-modal__list-chevron {
+    visibility: visible;
+}
+
+.tasknotes-plugin .tn-task-modal__list-section.is-collapsed .tn-task-modal__list-chevron {
+    transform: rotate(-90deg);
+}
+
+.tasknotes-plugin .tn-task-modal__list-count:not(:empty) {
+    padding: 0 var(--tn-space-1);
+    border-radius: var(--tn-radius-full);
+    background: var(--background-primary);
+    color: var(--tn-text-muted);
+    letter-spacing: 0;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section .setting-item-name[role="button"]:focus-visible {
+    outline: 2px solid var(--tn-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--tn-radius-sm);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section.is-collapsed :is(.task-projects-list, .task-attachments-list) {
+    display: none;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-projects-list, .task-attachments-list) {
+    margin: 0;
+    border-radius: var(--tn-radius-none) var(--tn-radius-none) var(--tn-radius-lg) var(--tn-radius-lg);
+    background: var(--background-primary);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section .tn-task-modal__project-list {
+    padding: var(--tn-space-2) var(--tn-space-3);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item) {
+    padding: var(--tn-space-1) var(--tn-space-2);
+    border: none;
+    border-radius: var(--tn-radius-none);
+    background: transparent;
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item) + :is(.task-project-item, .task-attachment-item) {
+    border-top: 1px solid var(--tn-hairline);
+}
+
+.tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item):last-child {
+    border-radius: var(--tn-radius-none) var(--tn-radius-none) var(--tn-radius-lg) var(--tn-radius-lg);
+}
+
+@media (hover: hover) {
+    .tasknotes-plugin.minimalist-task-modal .details-container .tn-task-modal__list-section :is(.task-project-item:not(.tn-chip), .task-attachment-item):hover {
+        background: var(--background-modifier-hover);
     }
 }
 
@@ -915,12 +1245,11 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 }
 
 .tasknotes-plugin .metadata-item {
-    display: grid;
-    grid-template-columns: var(--tn-modal-field-label-width) minmax(0, 1fr);
-    gap: 0 var(--tn-space-2);
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: var(--tn-space-half);
     min-width: 0;
-    min-height: var(--tn-control-md);
+    padding-block: var(--tn-space-1);
     font-size: var(--tn-type-sm);
 }
 
@@ -930,8 +1259,6 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin .metadata-value {
     min-width: 0;
-    /* Lines up with the text inside the editable fields above */
-    padding-inline-start: var(--tn-space-2);
     color: var(--tn-text-normal);
     overflow-wrap: anywhere;
 }
@@ -940,13 +1267,7 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin .completions-calendar-content {
     max-width: 200px;
-    margin: var(--tn-space-1) 0 0 calc(var(--tn-modal-field-label-width) + var(--tn-space-2));
-}
-
-@container (max-width: 400px) {
-    .tasknotes-plugin .completions-calendar-content {
-        margin-left: 0;
-    }
+    margin: var(--tn-space-1) 0 0;
 }
 
 /* RECURRING CALENDAR COMPONENT - BEM & MINIMALIST */
@@ -1224,6 +1545,11 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
     border-radius: var(--tn-radius-sm);
 }
 
+.tasknotes-plugin .task-projects-list:not(.tn-task-modal__project-list, :empty) {
+    display: flex;
+    flex-direction: column;
+}
+
 /* Scoped above the card's own narrow-container grid, which stacks the title over the metadata */
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) {
     min-height: var(--tn-control-md);
@@ -1258,11 +1584,14 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) .task-card__content {
     flex: 1 1 auto;
+    flex-wrap: wrap;
+    row-gap: 0;
     overflow: hidden;
 }
 
+/* Dates that do not fit beside the title wrap under it rather than being hidden */
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) .task-card__title {
-    flex: 1 1 0;
+    flex: 1 1 9em;
     font-size: var(--tn-type-sm);
     font-weight: var(--tn-font-weight-normal);
 }
@@ -1313,13 +1642,6 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
 
 .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline) .task-card__date-icon {
     display: inline-flex;
-}
-
-/* Narrow rows keep the title readable: the due date outranks the scheduled one */
-@container tn-task-card (max-width: 420px) {
-    .tasknotes-plugin.minimalist-task-modal .task-card.tn-task-modal__task-row:not(.task-card--layout-inline).tn-task-modal__task-row--has-due .task-card__date-slot--scheduled {
-        display: none;
-    }
 }
 
 /* The row menu stays reachable without crowding the remove button */
@@ -1572,6 +1894,10 @@ body.is-mobile .tasknotes-plugin .task-project-remove {
     list-style: none;
     margin: 0;
     padding: 0;
+}
+
+.tasknotes-plugin .task-attachments-list.is-empty {
+    display: none;
 }
 
 .tasknotes-plugin .task-attachment-item {

@@ -1216,6 +1216,11 @@ msgctxt "settings.integrations.webhooks.labels.active"
 msgid "Active:"
 msgstr "Aktiv:"
 
+#: src/modals/taskModalOrganizationFields.ts
+msgctxt "modals.task.organization.addButton"
+msgid "Add"
+msgstr "Hinzufügen"
+
 #: src/components/task-context-menu/relationships.ts
 msgctxt "contextMenus.task.dependencies.addBlockedBy"
 msgid "Add “blocked by”…"
@@ -1278,11 +1283,6 @@ msgctxt "modals.task.timeEstimatePlaceholder"
 msgid "Add estimate"
 msgstr "Schätzung hinzufügen"
 
-#: src/modals/taskModalAttachments.ts
-msgctxt "modals.task.attachments.addFromVaultButton"
-msgid "Add from vault"
-msgstr "Aus Vault hinzufügen"
-
 #: src/settings/components/ListEditorComponent.ts
 msgctxt "settings/components/ListEditorComponent: ListEditorComponent.renderAddButton text"
 msgid "Add Item"
@@ -1340,11 +1340,6 @@ msgctxt "settings.taskProperties.taskStatuses.addNew.buttonText"
 msgid "Add status"
 msgstr "Status hinzufügen"
 
-#: src/modals/taskModalOrganizationFields.ts
-msgctxt "modals.task.organization.addSubtasksButton"
-msgid "Add subtask"
-msgstr "Unteraufgabe hinzufügen"
-
 #: src/commands/taskNotesCommands.ts
 msgctxt "commands.addSubtaskToCurrentNote"
 msgid "Add subtask to current note"
@@ -1361,7 +1356,6 @@ msgid "Add tags"
 msgstr "Tags hinzufügen"
 
 #: src/bases/CalendarView.ts
-#: src/modals/taskModalOrganizationFields.ts
 #: src/modals/TimeblockCreationModal.ts
 #: src/modals/TimeblockInfoModal.ts
 msgctxt "modals.task.dependencies.addTaskButton"
@@ -1392,11 +1386,6 @@ msgstr "Zeiteintrag hinzufügen"
 msgctxt "contextMenus.task.addToCalendar"
 msgid "Add to calendar"
 msgstr "Zum Kalender hinzufügen"
-
-#: src/modals/taskModalOrganizationFields.ts
-msgctxt "modals.task.organization.addToProjectButton"
-msgid "Add to project"
-msgstr "Zu Projekt hinzufügen"
 
 #: src/components/task-context-menu/relationships.ts
 #: src/modals/TaskModal.ts
@@ -2757,6 +2746,11 @@ msgstr "Alle Gruppen einklappen"
 msgctxt "ui.audit.collapseAll"
 msgid "Collapse all groups and subgroups"
 msgstr "Alle Gruppen und Untergruppen zuklappen"
+
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.collapse"
+msgid "Collapse details"
+msgstr "Details einklappen"
 
 #: src/bases/KanbanView.ts
 msgctxt "views.kanban.collapseOtherColumns"
@@ -5191,6 +5185,11 @@ msgctxt "ui.audit.expandAll"
 msgid "Expand all groups and subgroups"
 msgstr "Alle Gruppen und Untergruppen aufklappen"
 
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.expand"
+msgid "Expand details"
+msgstr "Details ausklappen"
+
 #: src/bases/TaskListView.ts
 msgctxt "bases/TaskListView: TaskListView.showGroupHeaderContextMenu display"
 msgid "Expand subgroups"
@@ -6154,6 +6153,11 @@ msgctxt "components.recurrenceContextMenu.customRecurrenceModal.weekdays.friday"
 msgid "Friday"
 msgstr "Freitag"
 
+#: src/modals/taskModalAttachments.ts
+msgctxt "modals.task.attachments.fromVaultButton"
+msgid "From vault"
+msgstr "Aus Vault"
+
 #: src/settings/native/general.ts
 msgctxt "settings.general.frontmatter.header"
 msgid "Frontmatter"
@@ -6500,9 +6504,9 @@ msgid "Identify tasks by"
 msgstr "Aufgaben identifizieren durch"
 
 #: src/modals/taskModalAttachments.ts
-msgctxt "modals.task.attachments.importButton"
-msgid "Import file"
-msgstr "Datei importieren"
+msgctxt "modals.task.attachments.importShortButton"
+msgid "Import"
+msgstr "Importieren"
 
 #: src/i18n/recurrence.ts
 msgctxt "recurrence detail months"
@@ -9594,6 +9598,11 @@ msgctxt "settings.integrations.subscriptionsList.typeOptions.remote"
 msgid "Remote URL"
 msgstr "Remote-URL"
 
+#: src/modals/taskModalMetadataFields.ts
+msgctxt "modals.task.listChips.remove"
+msgid "Remove {item}"
+msgstr "{item} entfernen"
+
 #: src/modals/taskModalAttachments.ts
 msgctxt "modals.task.attachments.removeAriaLabel"
 msgid "Remove {name} from this task"
@@ -9792,6 +9801,11 @@ msgstr "Formularfelder zurücksetzen?"
 msgctxt "settings.features.recurring.resetStatusName"
 msgid "Reset status after each occurrence"
 msgstr "Status nach jedem Vorkommen zurücksetzen"
+
+#: src/modals/TaskModal.ts
+msgctxt "modals.task.details.resize"
+msgid "Resize details"
+msgstr "Detailbreite anpassen"
 
 #: src/settings/native/tasknotesApp.ts
 msgctxt "settings.tasknotesApp.migrationRecovery.restoreBackup.name"
