@@ -764,6 +764,10 @@ body.is-mobile .tasknotes-plugin .kanban-view__swimlane-column {
 
 body.is-mobile .tasknotes-plugin .kanban-view__swimlane-column {
     min-height: 56px;
+}
+
+body.is-mobile .tasknotes-plugin .kanban-view__swimlane-row,
+body.is-mobile .tasknotes-plugin .kanban-view__swimlane-column {
     max-height: none;
 }
 
