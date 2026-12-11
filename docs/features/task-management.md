@@ -230,7 +230,7 @@ Task cards show a paperclip with the number of attachments next to their other b
 
 TaskNotes can automatically archive tasks when they transition into a status that has auto-archiving enabled. This keeps completed work out of your active lists without requiring manual cleanup.
 
-Configure auto-archiving per status from **Settings → TaskNotes → Properties → Status**. Each status card includes an **Auto-archive** toggle and a **Delay (minutes)** input (1–1440). When you turn the toggle on for a status, any task moved into that status is queued for archiving once the delay elapses. Moving the task to a different status before the timer expires cancels the pending archive automatically.
+Configure auto-archiving per status from **Settings → TaskNotes → Properties → Status**. Each status card includes an **Auto-archive** toggle and a **Delay (minutes)** input (1–525,600 minutes, up to one year). When you turn the toggle on for a status, any task moved into that status is queued for archiving once the delay elapses. Moving the task to a different status before the timer expires cancels the pending archive automatically.
 
 Recurring tasks are not auto-archived while their series is running, even in an auto-archive status. A series with a `COUNT` or `UNTIL` limit that has ended is archived like a regular task (see [When a series ends](recurring-tasks.md#when-a-series-ends)).
 
