@@ -84,6 +84,7 @@ test('on phones, a collapsed column shows its whole status icon', async () => {
   await showBase(basePath);
   await collapseColumn('open');
   await expect.poll(() => header('open').evaluate(cell => {
+    if (!cell.isConnected) return Infinity;
     const box = cell.getBoundingClientRect();
     const icon = cell.querySelector('.kanban-view__column-icon')!.getBoundingClientRect();
     return Math.round(Math.max(box.left - icon.left, icon.right - box.right));
