@@ -53,21 +53,22 @@ test.afterAll(async () => {
   }
 });
 
-const openHeader = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="open"]`);
-
-const collapseOpenColumn = async () => {
-  const header = openHeader();
-  if (!await header.evaluate(cell => cell.classList.contains('kanban-view__column--collapsed'))) {
-    await header.locator('.kanban-view__column-collapse-button').click();
-  }
-  await expect(header).toHaveClass(/kanban-view__column--collapsed/);
-  await expect(header).toHaveCSS('width', '48px');
+const showBase = (path: string) => instance.page.evaluate(async path => {
+  const app = (window as any).app;
+  if (app.workspace.getActiveFile()?.path !== path) await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(path));
+}, path);
+const header = (key: string) => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="${key}"]`);
+const collapseButton = (key: string) => header(key).locator('.kanban-view__column-collapse-button');
+const collapseColumn = async (key: string) => {
+  if (await collapseButton(key).getAttribute('aria-expanded') !== 'false') await collapseButton(key).click();
+  await expect(header(key)).toHaveClass(/kanban-view__column--collapsed/);
+  await expect(header(key)).toHaveCSS('width', '48px');
 };
 
 test('on phones, a collapsed column shows its whole status icon', async () => {
-  await collapseOpenColumn();
-  const header = openHeader();
-  await expect.poll(() => header.evaluate(cell => {
+  await showBase(basePath);
+  await collapseColumn('open');
+  await expect.poll(() => header('open').evaluate(cell => {
     const box = cell.getBoundingClientRect();
     const icon = cell.querySelector('.kanban-view__column-icon')!.getBoundingClientRect();
     return Math.round(Math.max(box.left - icon.left, icon.right - box.right));
@@ -75,26 +76,33 @@ test('on phones, a collapsed column shows its whole status icon', async () => {
 });
 
 test('on phones, a collapsed column with a status icon expands from a tap anywhere on its header', async () => {
-  await collapseOpenColumn();
-  await expect.poll(() => openHeader().evaluate(cell => {
+  await showBase(basePath);
+  await collapseColumn('open');
+  await expect.poll(() => header('open').evaluate(cell => {
     const box = cell.getBoundingClientRect();
     const misses: string[] = [];
     for (const x of [box.left + 2, box.left + box.width / 2, box.right - 2]) {
       for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
         const hit = document.elementFromPoint(x, y);
-        if (!hit?.closest('.kanban-view__column-collapse-button')) misses.push(`${Math.round(x - box.left)},${Math.round(y - box.top)}: ${hit?.className}`);
+        if (!hit?.closest('.kanban-view__column-collapse-button')) misses.push(`${Math.round(x - box.left)},${Math.round(y - box.top)}: ${hit?.getAttribute('class') ?? hit?.tagName}`);
       }
     }
     return misses;
   }), { message: 'points on the collapsed header that miss the collapse button' }).toEqual([]);
+  const icon = (await header('open').locator('.kanban-view__column-icon').boundingBox())!;
+  const cell = (await header('open').boundingBox())!;
+  for (const position of [{ x: 2, y: 2 }, { x: icon.x - cell.x + icon.width / 2, y: icon.y - cell.y + icon.height / 2 }]) {
+    await collapseColumn('open');
+    await header('open').click({ position });
+    await expect(header('open')).not.toHaveClass(/kanban-view__column--collapsed/);
+  }
 });
 
 test('on phones, a collapsed column with no status icon keeps its full-size collapse button', async () => {
   const lanesPath = `${folder}/Lanes.base`;
   await instance.page.evaluate(async ({ lanesPath, content }) => {
     const app = (window as any).app;
-    await app.vault.create(lanesPath, content);
-    await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(lanesPath));
+    if (!app.vault.getAbstractFileByPath(lanesPath)) await app.vault.create(lanesPath, content);
   }, {
     lanesPath,
     content: stringify({
@@ -107,10 +115,9 @@ test('on phones, a collapsed column with no status icon keeps its full-size coll
       }],
     }),
   });
-  const header = instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="Today"]`);
-  await header.locator('.kanban-view__column-collapse-button').click();
-  await expect(header).toHaveClass(/kanban-view__column--collapsed/);
-  await expect(header.locator('.kanban-view__column-icon')).toHaveCount(0);
-  await expect.poll(() => header.locator('.kanban-view__column-collapse-button').evaluate(button => button.getBoundingClientRect().width),
+  await showBase(lanesPath);
+  await collapseColumn('Today');
+  await expect(header('Today').locator('.kanban-view__column-icon')).toHaveCount(0);
+  await expect.poll(() => collapseButton('Today').evaluate(button => button.getBoundingClientRect().width),
     { message: 'collapse button touch width (px)' }).toBeGreaterThanOrEqual(40);
 });
