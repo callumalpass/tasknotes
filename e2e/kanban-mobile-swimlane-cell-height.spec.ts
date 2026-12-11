@@ -51,8 +51,11 @@ test.afterAll(async () => {
 });
 
 test('on phones, a swimlane cell with fewer cards still fills the swimlane height', async () => {
-  const heights = await instance.page.locator(mixedLaneCells)
-    .evaluateAll(cells => cells.map(cell => Math.round(cell.getBoundingClientRect().height)));
-  expect(heights.length).toBeGreaterThan(1);
-  expect(heights, 'Mixed swimlane cell heights (px)').toEqual(heights.map(() => heights[0]));
+  await expect(instance.page.locator(`${mixedLaneCells}[data-column="open"] .kanban-view__card-wrapper`)).toHaveCount(4);
+  await expect(instance.page.locator(`${mixedLaneCells}[data-column="done"] .kanban-view__card-wrapper`)).toHaveCount(1);
+  const gapsBelowCells = () => instance.page.locator(mixedLaneCells).evaluateAll(cells => cells.map(cell => {
+    const row = cell.closest('.kanban-view__swimlane-row')!.getBoundingClientRect();
+    return Math.round(row.bottom - cell.getBoundingClientRect().bottom);
+  }).filter(gap => gap > 1));
+  await expect.poll(gapsBelowCells, 'px left between a Mixed swimlane cell and the bottom of its swimlane').toEqual([]);
 });
