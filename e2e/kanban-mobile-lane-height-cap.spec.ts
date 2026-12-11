@@ -19,6 +19,9 @@ test.beforeAll(async () => {
     for (let i = 0; i < 14; i++) {
       await app.vault.create(`${folder}/Busy ${i}.md`, `---\n${status}: open\nlane: Busy\ntags: [${plugin.settings.taskTag}]\n---\n`);
     }
+    for (let i = 0; i < 24; i++) {
+      await app.vault.create(`${folder}/Crowded ${i}.md`, `---\n${status}: open\nlane: Crowded\ntags: [${plugin.settings.taskTag}]\n---\n`);
+    }
     await app.vault.create(basePath, content);
     await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(basePath));
   }, {
@@ -35,24 +38,38 @@ test.beforeAll(async () => {
       }],
     }),
   });
-  await expect(instance.page.locator(`${activeBoard} .kanban-view__card-wrapper`)).toHaveCount(14);
+  await expect(instance.page.locator(`${activeBoard} .kanban-view__card-wrapper[data-task-path^="${folder}/Busy "]`)).toHaveCount(14);
 });
 
 test.afterAll(async () => {
   if (!instance) return;
-  await instance.page.evaluate(() => document.body.classList.remove('is-mobile'));
-  await instance.page.evaluate(async folder => {
-    const app = (window as any).app;
-    const fixture = app.vault.getAbstractFileByPath(folder);
-    if (fixture) await app.vault.delete(fixture, true);
-  }, folder);
-  await closeObsidian(instance);
+  try {
+    await instance.page.evaluate(() => document.body.classList.remove('is-mobile'));
+    await instance.page.evaluate(async folder => {
+      const app = (window as any).app;
+      const fixture = app.vault.getAbstractFileByPath(folder);
+      if (fixture) await app.vault.delete(fixture, true);
+    }, folder);
+  } finally {
+    await closeObsidian(instance);
+  }
 });
 
-test('on phones, the last card of a long swimlane is not cut off by the swimlane', async () => {
-  const overhang = await instance.page.locator(`${activeBoard} .kanban-view__card-wrapper`).last().evaluate(card => {
-    const row = card.closest('.kanban-view__swimlane-row')!;
-    return Math.round(card.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom);
-  });
-  expect(overhang).toBeLessThanOrEqual(0);
+const lastCardOverhang = (lane: string) => instance.page.locator(activeBoard).evaluate(async (board, lane) => {
+  const row = board.querySelector(`.kanban-view__swimlane-column[data-swimlane="${lane}"]`)!.closest<HTMLElement>('.kanban-view__swimlane-row')!;
+  for (const scroller of [board, ...row.querySelectorAll<HTMLElement>('.kanban-view__tasks-container')]) scroller.scrollTop = scroller.scrollHeight;
+  await new Promise(requestAnimationFrame);
+  const cards = [...row.querySelectorAll('.kanban-view__card-wrapper')];
+  const last = cards.at(-1)!.getBoundingClientRect();
+  return { rowHeight: Math.round(row.getBoundingClientRect().height), overhang: Math.round(last.bottom - row.getBoundingClientRect().bottom) };
+}, lane);
+
+test('on mobile, the last card of a long swimlane is not cut off by the swimlane', async () => {
+  await expect.poll(async () => (await lastCardOverhang('Busy')).overhang).toBeLessThanOrEqual(0);
+  expect((await lastCardOverhang('Busy')).rowHeight, 'px the swimlane is tall, past its 300px limit').toBeGreaterThan(300);
+});
+
+test('on mobile, the last card of a swimlane long enough to scroll its cards is not cut off', async () => {
+  await expect(instance.page.locator(`${activeBoard} .kanban-view__tasks-container--virtual`)).toHaveCount(1);
+  await expect.poll(async () => (await lastCardOverhang('Crowded')).overhang).toBeLessThanOrEqual(0);
 });
