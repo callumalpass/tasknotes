@@ -42,3 +42,4 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2814) Fixed Kanban columns snapping back to a task when scrolling after an inline edit or modal save. Thanks to @Ender367 for reporting.
 - (Discussion #2664) Narrow Agenda cards show the full time range and its badges on a line above attachments and other properties. Thanks to @dh-gh-1 for the suggestion.
 - (#2833) TaskNotes now compiles each mdbase validator only when it is first needed, reducing startup time. Thanks to @Alireza-RS for reporting and measuring the slowdown.
+- (#2237) Fixed jumps in long Kanban columns when scrolling, rescheduling, or moving cards between columns. Thanks to @3zra47 and @mccorkle for reporting.
