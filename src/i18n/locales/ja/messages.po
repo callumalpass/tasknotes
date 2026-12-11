@@ -1497,6 +1497,7 @@ msgctxt "suggest/FileSuggestHelper: suggest.run display"
 msgid "aliases: {value1}"
 msgstr "別名: {value1}"
 
+#: src/bases/calendarEventMount.ts
 #: src/ui/ICSCard.ts
 msgctxt "ui.icsCard.allDay"
 msgid "All day"
@@ -13249,6 +13250,11 @@ msgstr "この回のスキップを解除"
 msgctxt "services/validation: validateOAuthProvider display"
 msgid "Unsupported OAuth provider: {provider}. Supported: {value2}"
 msgstr "対応していない OAuth プロバイダー: {provider}。対応: {value2}"
+
+#: src/bases/calendarEventMount.ts
+msgctxt "calendar list event continuation"
+msgid "Until {time}"
+msgstr "{time}まで"
 
 #: src/bases/helpers.ts
 msgctxt "bases/helpers: createTaskInfoFromProperties title"
