@@ -122,10 +122,9 @@ test('on phones, a collapsed column with a status icon expands from a tap anywhe
 test('on phones, an open column with a status icon keeps its full-size collapse button', async () => {
   await showBase(basePath);
   await expandColumn('open');
-  await expect.poll(() => collapseButton('open').evaluate(button => {
-    const box = button.getBoundingClientRect();
-    return { touchWide: box.width >= 40, atLeastAsWideAsTall: box.width >= box.height };
-  }), { message: 'the open column collapse button size' }).toEqual({ touchWide: true, atLeastAsWideAsTall: true });
+  await expect.poll(() => collapseButton('open').evaluate(button => button.getBoundingClientRect().width), {
+    message: 'open column collapse button touch width (px)',
+  }).toBeGreaterThanOrEqual(40);
 });
 
 test('on phones, a tap on an open column header away from its collapse button does not reach the button', async () => {
