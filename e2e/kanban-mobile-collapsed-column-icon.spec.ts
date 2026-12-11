@@ -104,9 +104,14 @@ test('on phones, a collapsed column with a status icon expands from a tap anywhe
     }
     return misses;
   }), { message: 'points on the collapsed header that miss the collapse button' }).toEqual([]);
-  const icon = (await header('open').locator('.kanban-view__column-icon').boundingBox())!;
-  const cell = (await header('open').boundingBox())!;
-  for (const position of [{ x: 2, y: 2 }, { x: icon.x - cell.x + icon.width / 2, y: icon.y - cell.y + icon.height / 2 }]) {
+  let iconCentre = { x: 0, y: 0 };
+  await expect(async () => {
+    const icon = await header('open').locator('.kanban-view__column-icon').boundingBox();
+    const cell = await header('open').boundingBox();
+    expect(icon && cell, 'the collapsed header and its status icon on screen').toBeTruthy();
+    iconCentre = { x: icon!.x - cell!.x + icon!.width / 2, y: icon!.y - cell!.y + icon!.height / 2 };
+  }).toPass();
+  for (const position of [{ x: 2, y: 2 }, iconCentre]) {
     await collapseColumn('open');
     await toggleAndWaitForRender('open', () => header('open').click({ position }));
     await expect(header('open')).not.toHaveClass(/kanban-view__column--collapsed/);
