@@ -428,7 +428,7 @@ function configuredValues(
 								{
 									type: "number",
 									min: 1,
-									max: 1440,
+									max: 525600,
 									disabled: () => !item.autoArchive,
 								}
 							),
