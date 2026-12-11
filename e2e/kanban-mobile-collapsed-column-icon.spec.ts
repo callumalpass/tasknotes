@@ -53,20 +53,26 @@ test.afterAll(async () => {
   }
 });
 
+const openHeader = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="open"]`);
+
 test('on phones, a collapsed column shows its whole status icon', async () => {
-  const header = instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="open"]`);
-  const before = await header.elementHandle();
+  const header = openHeader();
   await header.locator('.kanban-view__column-collapse-button').click();
-  await instance.page.waitForFunction(el => !el?.isConnected, before);
   await expect(header).toHaveClass(/kanban-view__column--collapsed/);
+  await expect(header).toHaveCSS('width', '48px');
 
   await expect.poll(() => header.evaluate(cell => {
     const box = cell.getBoundingClientRect();
     const icon = cell.querySelector('.kanban-view__column-icon')!.getBoundingClientRect();
     return Math.round(Math.max(box.left - icon.left, icon.right - box.right));
   }), { message: 'px of the status icon outside the collapsed column' }).toBeLessThanOrEqual(0);
-  const button = (await header.locator('.kanban-view__column-collapse-button').boundingBox())!;
-  expect(button.height, 'collapse button touch height (px)').toBeGreaterThanOrEqual(40);
+});
+
+test('on phones, a collapsed column with a status icon keeps a collapse button tall enough to tap', async () => {
+  await expect(openHeader()).toHaveClass(/kanban-view__column--collapsed/);
+  await expect(openHeader()).toHaveCSS('width', '48px');
+  await expect.poll(() => openHeader().locator('.kanban-view__column-collapse-button').evaluate(button => button.getBoundingClientRect().height),
+    { message: 'collapse button touch height (px)' }).toBeGreaterThanOrEqual(40);
 });
 
 test('on phones, a collapsed column with no status icon keeps its full-size collapse button', async () => {
