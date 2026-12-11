@@ -38,12 +38,15 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (!instance) return;
-  await instance.page.evaluate(async folder => {
-    const app = (window as any).app;
-    const fixture = app.vault.getAbstractFileByPath(folder);
-    if (fixture) await app.vault.delete(fixture, true);
-  }, folder);
-  await closeObsidian(instance);
+  try {
+    await instance.page.evaluate(async folder => {
+      const app = (window as any).app;
+      const fixture = app.vault.getAbstractFileByPath(folder);
+      if (fixture) await app.vault.delete(fixture, true);
+    }, folder);
+  } finally {
+    await closeObsidian(instance);
+  }
 });
 
 for (const width of [1100, 700]) {
