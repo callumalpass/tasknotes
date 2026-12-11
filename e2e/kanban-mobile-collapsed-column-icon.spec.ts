@@ -118,8 +118,8 @@ test('on phones, an open column with a status icon keeps its full-size collapse 
   await expandColumn('open');
   await expect.poll(() => collapseButton('open').evaluate(button => {
     const box = button.getBoundingClientRect();
-    return Math.round(box.height - box.width);
-  }), { message: 'px the collapse button is narrower than it is tall' }).toBeLessThanOrEqual(0);
+    return { touchWide: box.width >= 40, atLeastAsWideAsTall: box.width >= box.height };
+  }), { message: 'the open column collapse button size' }).toEqual({ touchWide: true, atLeastAsWideAsTall: true });
 });
 
 test('on phones, a tap on an open column header away from its collapse button does not reach the button', async () => {
@@ -129,8 +129,8 @@ test('on phones, a tap on an open column header away from its collapse button do
     const button = cell.querySelector('.kanban-view__column-collapse-button')!.getBoundingClientRect();
     const box = cell.getBoundingClientRect();
     const hit = document.elementFromPoint((box.left + button.left) / 2, box.top + box.height / 2);
-    return !!hit?.closest('.kanban-view__column-collapse-button');
-  }), { message: 'a point left of the collapse button lands on the button' }).toBe(false);
+    return { insideHeader: !!hit && cell.contains(hit), onButton: !!hit?.closest('.kanban-view__column-collapse-button') };
+  }), { message: 'where a point left of the collapse button lands' }).toEqual({ insideHeader: true, onButton: false });
 });
 
 test('on phones, a collapsed column with no status icon keeps its full-size collapse button', async () => {
