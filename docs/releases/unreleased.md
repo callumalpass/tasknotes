@@ -32,6 +32,10 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 -->
 
+## Changed
+
+- (#2835) [Auto-archive delays](https://tasknotes.dev/features/task-management/#auto-archiving) can now be set to up to one year per status. Thanks to @Alireza-RS for the suggestion.
+
 ## Fixed
 
 - (#2812) In embedded Task Lists, Auto layout puts wrapped properties below the title so dates and other properties leave room for the task name. Thanks to @alentangzy-jpg for reporting.
