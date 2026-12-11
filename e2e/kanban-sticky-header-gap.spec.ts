@@ -53,17 +53,17 @@ for (const width of [1100, 700, 450]) {
   test(`swimlanes scrolled under the pinned column headers do not show above them (${width}px wide)`, async () => {
     await setObsidianViewport(instance.page, { width, height: 520 });
     const board = instance.page.locator(activeBoard);
-    await board.evaluate(el => { el.scrollTop = 200; });
-    await expect.poll(() => board.evaluate(el => el.scrollTop)).toBeGreaterThan(100);
     const boardTop = () => board.evaluate(el => {
+      el.scrollTop = 200;
       const box = el.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left + el.clientWidth / 2, box.top + 0.5);
       const header = el.querySelector('.kanban-view__swimlane-row--header')!.getBoundingClientRect();
       return {
+        scrolled: el.scrollTop > 100,
         row: hit?.closest('.kanban-view__swimlane-row')?.className ?? hit?.className ?? 'nothing',
         headerFlush: Math.abs(header.top - box.top) <= 0.5,
       };
     });
-    await expect.poll(boardTop, `${width}px wide`).toEqual({ row: expect.stringContaining('kanban-view__swimlane-row--header'), headerFlush: true });
+    await expect.poll(boardTop, `${width}px wide`).toEqual({ scrolled: true, row: expect.stringContaining('kanban-view__swimlane-row--header'), headerFlush: true });
   });
 }
