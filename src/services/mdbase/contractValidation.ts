@@ -28,11 +28,27 @@ function createCompiler(): Ajv2020 {
 }
 
 export const taskRecordSchema = schema("tasknotes.task");
-const ajv = createCompiler();
-export const validateTaskRecord = ajv.compile(taskRecordSchema);
-export const validateTaskBinding = ajv.compile(schema("tasknotes.task.binding"));
 
-export function validationIssues(validator: ValidateFunction): string[] {
+type ContractValidator = ((data: unknown) => boolean) & Pick<ValidateFunction, "errors">;
+let canonicalCompiler: Ajv2020 | undefined;
+
+function lazyValidator(source: () => Schema): ContractValidator {
+	let compiled: ValidateFunction | undefined;
+	const validate: ContractValidator = (data) => {
+		canonicalCompiler ??= createCompiler();
+		compiled ??= canonicalCompiler.compile(source());
+		const valid = compiled(data);
+		validate.errors = compiled.errors;
+		return valid;
+	};
+	validate.errors = null;
+	return validate;
+}
+
+export const validateTaskRecord = lazyValidator(() => taskRecordSchema);
+export const validateTaskBinding = lazyValidator(() => schema("tasknotes.task.binding"));
+
+export function validationIssues(validator: Pick<ValidateFunction, "errors">): string[] {
 	return (validator.errors ?? []).map((error) =>
 		`${error.instancePath || "/"} ${error.message ?? "invalid"} ${JSON.stringify(error.params)}`
 	);
