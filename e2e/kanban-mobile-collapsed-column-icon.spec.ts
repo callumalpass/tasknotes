@@ -55,12 +55,18 @@ test.afterAll(async () => {
 
 const openHeader = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="open"]`);
 
-test('on phones, a collapsed column shows its whole status icon', async () => {
+const collapseOpenColumn = async () => {
   const header = openHeader();
-  await header.locator('.kanban-view__column-collapse-button').click();
+  if (!await header.evaluate(cell => cell.classList.contains('kanban-view__column--collapsed'))) {
+    await header.locator('.kanban-view__column-collapse-button').click();
+  }
   await expect(header).toHaveClass(/kanban-view__column--collapsed/);
   await expect(header).toHaveCSS('width', '48px');
+};
 
+test('on phones, a collapsed column shows its whole status icon', async () => {
+  await collapseOpenColumn();
+  const header = openHeader();
   await expect.poll(() => header.evaluate(cell => {
     const box = cell.getBoundingClientRect();
     const icon = cell.querySelector('.kanban-view__column-icon')!.getBoundingClientRect();
@@ -68,11 +74,19 @@ test('on phones, a collapsed column shows its whole status icon', async () => {
   }), { message: 'px of the status icon outside the collapsed column' }).toBeLessThanOrEqual(0);
 });
 
-test('on phones, a collapsed column with a status icon keeps a collapse button tall enough to tap', async () => {
-  await expect(openHeader()).toHaveClass(/kanban-view__column--collapsed/);
-  await expect(openHeader()).toHaveCSS('width', '48px');
-  await expect.poll(() => openHeader().locator('.kanban-view__column-collapse-button').evaluate(button => button.getBoundingClientRect().height),
-    { message: 'collapse button touch height (px)' }).toBeGreaterThanOrEqual(40);
+test('on phones, a collapsed column with a status icon expands from a tap anywhere on its header', async () => {
+  await collapseOpenColumn();
+  await expect.poll(() => openHeader().evaluate(cell => {
+    const box = cell.getBoundingClientRect();
+    const misses: string[] = [];
+    for (const x of [box.left + 2, box.left + box.width / 2, box.right - 2]) {
+      for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
+        const hit = document.elementFromPoint(x, y);
+        if (!hit?.closest('.kanban-view__column-collapse-button')) misses.push(`${Math.round(x - box.left)},${Math.round(y - box.top)}: ${hit?.className}`);
+      }
+    }
+    return misses;
+  }), { message: 'points on the collapsed header that miss the collapse button' }).toEqual([]);
 });
 
 test('on phones, a collapsed column with no status icon keeps its full-size collapse button', async () => {
