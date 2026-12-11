@@ -65,3 +65,29 @@ test('on phones, a collapsed column shows its whole status icon', async () => {
   const button = (await header.locator('.kanban-view__column-collapse-button').boundingBox())!;
   expect(button.height, 'collapse button touch height (px)').toBeGreaterThanOrEqual(40);
 });
+
+test('on phones, a collapsed column with no status icon keeps its full-size collapse button', async () => {
+  const lanesPath = `${folder}/Lanes.base`;
+  await instance.page.evaluate(async ({ lanesPath, content }) => {
+    const app = (window as any).app;
+    await app.vault.create(lanesPath, content);
+    await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(lanesPath));
+  }, {
+    lanesPath,
+    content: stringify({
+      views: [{
+        type: 'tasknotesKanban',
+        name: 'Lanes',
+        filters: { and: [`file.inFolder("${folder}")`, 'file.ext == "md"'] },
+        groupBy: { property: 'note.lane', direction: 'ASC' },
+        swimLane: 'note.lane',
+      }],
+    }),
+  });
+  const header = instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="Today"]`);
+  await header.locator('.kanban-view__column-collapse-button').click();
+  await expect(header).toHaveClass(/kanban-view__column--collapsed/);
+  await expect(header.locator('.kanban-view__column-icon')).toHaveCount(0);
+  await expect.poll(() => header.locator('.kanban-view__column-collapse-button').evaluate(button => button.getBoundingClientRect().width),
+    { message: 'collapse button touch width (px)' }).toBeGreaterThanOrEqual(40);
+});
