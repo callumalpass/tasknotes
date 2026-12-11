@@ -59,17 +59,22 @@ const lastCardOverhang = (lane: string) => instance.page.locator(activeBoard).ev
   const row = board.querySelector(`.kanban-view__swimlane-column[data-swimlane="${lane}"]`)!.closest<HTMLElement>('.kanban-view__swimlane-row')!;
   for (const scroller of [board, ...row.querySelectorAll<HTMLElement>('.kanban-view__tasks-container')]) scroller.scrollTop = scroller.scrollHeight;
   await new Promise(requestAnimationFrame);
-  const cards = [...row.querySelectorAll('.kanban-view__card-wrapper')];
-  const last = cards.at(-1)!.getBoundingClientRect();
-  return { rowHeight: Math.round(row.getBoundingClientRect().height), overhang: Math.round(last.bottom - row.getBoundingClientRect().bottom) };
+  const cards = [...row.querySelectorAll<HTMLElement>('.kanban-view__card-wrapper')];
+  const lastCard = cards.reduce((last, card) => Number(card.closest<HTMLElement>('[data-virtual-index]')?.dataset.virtualIndex ?? cards.indexOf(card)) >=
+    Number(last.closest<HTMLElement>('[data-virtual-index]')?.dataset.virtualIndex ?? cards.indexOf(last)) ? card : last);
+  const rowBox = row.getBoundingClientRect();
+  return {
+    shownCards: Number(lastCard.closest<HTMLElement>('[data-virtual-index]')?.dataset.virtualIndex ?? cards.length - 1) + 1,
+    rowTallerThanLimit: rowBox.height > 300,
+    overhang: Math.max(0, Math.round(lastCard.getBoundingClientRect().bottom - rowBox.bottom)),
+  };
 }, lane);
 
 test('on mobile, the last card of a long swimlane is not cut off by the swimlane', async () => {
-  await expect.poll(async () => (await lastCardOverhang('Busy')).overhang).toBeLessThanOrEqual(0);
-  expect((await lastCardOverhang('Busy')).rowHeight, 'px the swimlane is tall, past its 300px limit').toBeGreaterThan(300);
+  await expect.poll(() => lastCardOverhang('Busy')).toEqual({ shownCards: 14, rowTallerThanLimit: true, overhang: 0 });
 });
 
 test('on mobile, the last card of a swimlane long enough to scroll its cards is not cut off', async () => {
   await expect(instance.page.locator(`${activeBoard} .kanban-view__tasks-container--virtual`)).toHaveCount(1);
-  await expect.poll(async () => (await lastCardOverhang('Crowded')).overhang).toBeLessThanOrEqual(0);
+  await expect.poll(() => lastCardOverhang('Crowded')).toEqual({ shownCards: 24, rowTallerThanLimit: true, overhang: 0 });
 });
