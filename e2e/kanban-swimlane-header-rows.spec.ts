@@ -293,6 +293,16 @@ const expectPinnedTotal = async () => {
 
 test('should keep the name and total pinned as columns slide underneath', expectPinnedTotal);
 
+test('should keep the configured column width on tablets', async () => {
+  await setObsidianViewport(instance.page, { width: 1024, height: 800 });
+  await instance.page.evaluate(() => document.body.classList.add('is-mobile', 'is-tablet'));
+  try {
+    await expect.poll(async () => (await barSlot('Busy', 'open').boundingBox())!.width).toBe(420);
+  } finally {
+    await instance.page.evaluate(() => document.body.classList.remove('is-mobile', 'is-tablet'));
+  }
+});
+
 test.describe('on phones', () => {
   // Switching the phone app on or off reloads Obsidian into a new page.
   const setPhoneApp = async (on: boolean) => {
