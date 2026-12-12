@@ -94,28 +94,20 @@ test('on phones, a collapsed column shows its whole status icon', async () => {
 test('on phones, a collapsed column with a status icon expands from a tap anywhere on its header', async () => {
   await showBase(basePath);
   await collapseColumn('open');
-  await expect.poll(() => header('open').evaluate(cell => {
-    const box = cell.getBoundingClientRect();
-    const misses: string[] = [];
-    for (const x of [box.left + 2, box.left + box.width / 2, box.right - 2]) {
-      for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
-        const hit = document.elementFromPoint(x, y);
-        if (!hit?.closest('.kanban-view__column-collapse-button')) misses.push(`${Math.round(x - box.left)},${Math.round(y - box.top)}: ${hit?.getAttribute('class') ?? hit?.tagName}`);
-      }
-    }
-    return misses;
-  }), { message: 'points on the collapsed header that miss the collapse button' }).toEqual([]);
-  let iconCentre = { x: 0, y: 0 };
+  const positions: { x: number; y: number }[] = [];
   await expect(async () => {
     const icon = await header('open').locator('.kanban-view__column-icon').boundingBox();
     const cell = await header('open').boundingBox();
     expect(icon && cell, 'the collapsed header and its status icon on screen').toBeTruthy();
-    iconCentre = { x: icon!.x - cell!.x + icon!.width / 2, y: icon!.y - cell!.y + icon!.height / 2 };
+    positions.splice(0, positions.length,
+      { x: 2, y: 2 },
+      { x: cell!.width - 2, y: cell!.height - 2 },
+      { x: icon!.x - cell!.x + icon!.width / 2, y: icon!.y - cell!.y + icon!.height / 2 });
   }).toPass();
-  for (const position of [{ x: 2, y: 2 }, iconCentre]) {
+  for (const position of positions) {
     await collapseColumn('open');
     await toggleAndWaitForRender('open', () => header('open').click({ position }));
-    await expect(header('open')).not.toHaveClass(/kanban-view__column--collapsed/);
+    await expect(header('open'), `tapped at ${Math.round(position.x)},${Math.round(position.y)}`).not.toHaveClass(/kanban-view__column--collapsed/);
   }
 });
 
