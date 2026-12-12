@@ -1,0 +1,229 @@
+import { KanbanView } from "../../../src/bases/KanbanView";
+import { StatusManager } from "../../../src/services/StatusManager";
+import type { StatusConfig, TaskInfo } from "../../../src/types";
+
+const STATUSES: StatusConfig[] = ["open", "done"].map((value, order) => ({
+	id: value,
+	value,
+	label: value,
+	color: "#7c3aed",
+	icon: "lucide-circle",
+	isCompleted: value === "done",
+	order,
+	autoArchive: false,
+	autoArchiveDelay: 5,
+}));
+
+function makeTask(path: string, status: string): TaskInfo {
+	return { path, title: path, status, priority: "normal", archived: false } as TaskInfo;
+}
+
+async function openBoard({ boardWidth = 1200, columnWidth = 280, realDropHandlers = false, realAddButtons = false } = {}) {
+	const plugin = {
+		app: {
+			metadataCache: { getFirstLinkpathDest: () => null, getFileCache: () => undefined },
+			vault: { getAbstractFileByPath: () => null },
+			workspace: { getLeaf: () => ({ openFile: jest.fn() }), openLinkText: jest.fn() },
+		},
+		fieldMapper: {
+			toUserField: (field: string) => field,
+			isRecognizedProperty: () => true,
+			getMapping: () => ({ sortOrder: "sort_order" }),
+		},
+		statusManager: new StatusManager(STATUSES, "open"),
+		priorityManager: {
+			getAllPriorities: () => [],
+			getPriorityConfig: () => undefined,
+			normalizePriorityValue: (value: string) => value,
+		},
+		cacheManager: { getCachedTaskInfoSync: () => undefined },
+		projectSubtasksService: { isTaskUsedAsProjectSync: () => false },
+		getActiveTimeSession: () => null,
+		i18n: { translate: (descriptor: { message: string }) => descriptor.message },
+		settings: { customStatuses: STATUSES, fieldMapping: { sortOrder: "sort_order" } },
+	};
+	const view = new KanbanView({}, document.createElement("div"), plugin as any);
+	const internals = view as any;
+	const config: Record<string, unknown> = { columnWidth, swimLane: "note.day" };
+	internals.config = {
+		get: jest.fn((key: string) => config[key]),
+		set: jest.fn(),
+		getOrder: jest.fn(() => []),
+		getDisplayName: jest.fn(() => undefined),
+	};
+	internals.readViewOptions();
+
+	const board = document.createElement("div");
+	Object.defineProperty(board, "clientWidth", { value: boardWidth });
+	document.body.append(board);
+	internals.boardEl = board;
+	internals.getGroupByPropertyId = () => "note.status";
+	internals.getVisibleProperties = () => [];
+	internals.setupColumnHeaderDragHandlers = jest.fn();
+	internals.setupSwimLaneLabelDragHandlers = jest.fn();
+	if (!realDropHandlers) internals.setupSwimLaneCellDragDrop = jest.fn();
+	internals.renderEmptyCellHint = jest.fn();
+	if (!realAddButtons) internals.createAddTaskButton = jest.fn();
+	await internals.renderSwimLaneTable(
+		new Map([
+			[
+				"Waiting on the quarterly release review",
+				new Map([
+					["open", [makeTask("a.md", "open"), makeTask("b.md", "open")]],
+					["done", [makeTask("c.md", "done")]],
+				]),
+			],
+			["Later", new Map([["open", []], ["done", []]])],
+		]),
+		["open", "done"],
+		new Map(),
+		"status"
+	);
+	internals.updateBoardLayout();
+
+	return {
+		board,
+		internals,
+		header: () => board.querySelector<HTMLElement>(".kanban-view__swimlane-row--header")!,
+		lanes: () => Array.from(board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row:not(.kanban-view__swimlane-row--header)")),
+		bar: (lane: string) =>
+			board.querySelector<HTMLElement>(`.kanban-view__swimlane-label[data-swimlane-key="${lane}"]`)!,
+	};
+}
+
+const elementFromPoint = document.elementFromPoint;
+
+afterEach(() => {
+	document.body.empty();
+	document.elementFromPoint = elementFromPoint;
+});
+
+describe("Kanban swimlane names in a bar above each lane", () => {
+	it.failing("starts the column headers at the left edge, with no corner cell for a label column", async () => {
+		const { header } = await openBoard();
+
+		expect(header().firstElementChild?.classList.contains("kanban-view__column-header-cell")).toBe(true);
+		expect(header().querySelector(".kanban-view__swimlane-label")).toBeNull();
+	});
+
+	it.failing("lays out every lane with the status columns only", async () => {
+		const { lanes } = await openBoard({ columnWidth: 300 });
+
+		expect(lanes()).toHaveLength(2);
+		for (const lane of lanes()) {
+			expect(lane.style.gridTemplateColumns).toBe(
+				"var(--kanban-column-width, 300px) var(--kanban-column-width, 300px)"
+			);
+		}
+	});
+
+	it("puts the lane name ahead of the lane's cards", async () => {
+		const { lanes } = await openBoard();
+
+		const [first] = lanes();
+		expect(first.firstElementChild?.classList.contains("kanban-view__swimlane-label")).toBe(true);
+		expect(first.querySelectorAll(":scope > .kanban-view__swimlane-column")).toHaveLength(2);
+	});
+
+	it.failing("should show a task total for each lane, including empty lanes", async () => {
+		const { bar } = await openBoard();
+
+		const count = () => bar("Waiting on the quarterly release review").querySelector(".kanban-view__swimlane-count")?.textContent;
+		expect(count()).toBe("3 tasks");
+		expect(bar("Later").querySelector(".kanban-view__swimlane-count")?.textContent).toBe("0 tasks");
+	});
+
+	it.failing("should use the singular when a lane gains its first task", async () => {
+		const { bar, internals } = await openBoard();
+
+		internals.sortScopeTaskPaths.set(internals.getSortScopeKey("open", "Later"), ["moved.md"]);
+		internals.updateSwimLaneCountDisplay("Later");
+
+		expect(bar("Later").querySelector(".kanban-view__swimlane-count")?.textContent).toBe("1 task");
+	});
+
+	it.failing("takes drops on each column of a lane's bar into that column and lane", async () => {
+		const { bar, internals } = await openBoard({ realDropHandlers: true });
+		internals.handleTaskDrop = jest.fn();
+		internals.performOptimisticReorder = jest.fn(() => false);
+		const slots = Array.from(bar("Later").querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot"));
+
+		for (const slot of slots) {
+			internals.draggedTaskPath = "a.md";
+			slot.dispatchEvent(new Event("drop", { bubbles: true }));
+			await Promise.resolve();
+		}
+
+		expect(slots.map(slot => slot.style.gridColumn)).toEqual(["1", "2"]);
+		expect(internals.handleTaskDrop.mock.calls.map(([path, column, lane]: string[]) => [path, column, lane])).toEqual([
+			["a.md", "open", "Later"],
+			["a.md", "done", "Later"],
+		]);
+	});
+
+	it.failing("should target the column and lane under a dragged card on touch", async () => {
+		const { board, bar, internals } = await openBoard();
+		const doneSlot = bar("Later").querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot")[1];
+		const card = board.querySelector<HTMLElement>(".kanban-view__card-wrapper")!;
+		internals.initiateTouchDrag(card, makeTask("a.md", "open"), 0, 0);
+		document.elementFromPoint = () => doneSlot;
+
+		const boardMarkedAsDragging = board.classList.contains("kanban-view__board--task-dragging");
+		expect(boardMarkedAsDragging).toBe(true);
+		expect(internals.findDropTargetAt(0, 0)).toMatchObject({ groupKey: "done", swimLaneKey: "Later" });
+	});
+
+	it.failing("should pin the bar below the measured headers and fit the visible board", async () => {
+		const { board, header, internals } = await openBoard({ boardWidth: 600 });
+		board.style.padding = "0 8px";
+		Object.defineProperty(header(), "offsetHeight", { value: 43 });
+		internals.updateBoardLayout();
+
+		expect(board.style.getPropertyValue("--kanban-swimlane-header-height")).toBe("43px");
+		expect(board.style.getPropertyValue("--kanban-swimlane-board-width")).toBe("584px");
+	});
+
+	it.failing("gives narrow boards the whole width for a task column", async () => {
+		const { board } = await openBoard({ boardWidth: 360, columnWidth: 400 });
+
+		expect(board.style.getPropertyValue("--kanban-column-width")).toBe("344px");
+	});
+});
+
+describe("Kanban swimlane add buttons in the name bar", () => {
+	it.failing("offers each lane's add buttons in its bar, one per column, instead of at the foot of its cells", async () => {
+		const { board, bar } = await openBoard({ realAddButtons: true });
+
+		const barButtons = (lane: string) =>
+			Array.from(bar(lane).querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot")).map(slot => [
+				slot.dataset.barColumn,
+				slot.querySelectorAll(".kanban-view__add-task-button").length,
+			]);
+		expect(barButtons("Waiting on the quarterly release review")).toEqual([["open", 1], ["done", 1]]);
+		expect(barButtons("Later")).toEqual([["open", 1], ["done", 1]]);
+		expect(board.querySelectorAll(".kanban-view__swimlane-column .kanban-view__add-task-button")).toHaveLength(0);
+	});
+
+	it.failing("opens a new task for the button's own column and swimlane", async () => {
+		const { bar, internals } = await openBoard({ realAddButtons: true });
+		internals.openTaskCreationForKanbanCell = jest.fn();
+
+		bar("Later").querySelector<HTMLButtonElement>('[data-bar-column="done"] .kanban-view__add-task-button')!.click();
+
+		expect(internals.openTaskCreationForKanbanCell).toHaveBeenCalledWith("status", "done", "Later");
+	});
+
+	it.failing("marks a collapsed column's stretch of every bar as collapsed", async () => {
+		const { header, bar, internals } = await openBoard();
+
+		header().querySelector('[data-column-key="done"]')!.classList.add("kanban-view__column--collapsed");
+		internals.updateBoardLayout();
+
+		const collapsedSlots = (lane: string) =>
+			Array.from(bar(lane).querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot"))
+				.filter(slot => slot.classList.contains("kanban-view__column--collapsed"))
+				.map(slot => slot.dataset.barColumn);
+		expect(collapsedSlots("Waiting on the quarterly release review")).toEqual(["done"]);
+		expect(collapsedSlots("Later")).toEqual(["done"]);
+	});
+});
