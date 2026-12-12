@@ -61,7 +61,8 @@ async function openBoard({ boardWidth = 1200, columnWidth = 280, realDropHandler
 	internals.getGroupByPropertyId = () => "note.status";
 	internals.getVisibleProperties = () => [];
 	internals.setupColumnHeaderDragHandlers = jest.fn();
-	internals.setupSwimLaneLabelDragHandlers = jest.fn();
+	internals.startStructureDrag = jest.fn();
+	internals.endStructureDrag = jest.fn();
 	if (!realDropHandlers) internals.setupSwimLaneCellDragDrop = jest.fn();
 	internals.renderEmptyCellHint = jest.fn();
 	if (!realAddButtons) internals.createAddTaskButton = jest.fn();
@@ -253,5 +254,38 @@ describe("Kanban swimlane add buttons in the name bar", () => {
 				.map(slot => slot.dataset.barColumn);
 		expect(collapsedSlots("Waiting on the quarterly release review")).toEqual(["done"]);
 		expect(collapsedSlots("Later")).toEqual(["done"]);
+	});
+});
+
+describe("Opening a swimlane from its heading", () => {
+	async function collapsedLane() {
+		const { bar } = await openBoard();
+		const label = bar("Later");
+		const name = label.querySelector<HTMLElement>(".kanban-view__swimlane-title")!;
+		const expanded = () => label.querySelector("button")!.getAttribute("aria-expanded");
+		return { label, name, expanded };
+	}
+
+	it.failing("should expand the lane from its name", async () => {
+		const { name, expanded } = await collapsedLane();
+		name.click();
+		expect(expanded()).toBe("true");
+	});
+
+	it("should leave the lane closed when clicking below its name", async () => {
+		const { label, expanded } = await collapsedLane();
+		label.querySelector<HTMLElement>(".kanban-view__swimlane-label-slot")!.click();
+		expect(expanded()).toBe("false");
+	});
+
+	it("should keep the lane closed after dragging the grip", async () => {
+		const { label, expanded } = await collapsedLane();
+		const grip = label.querySelector<HTMLElement>(".kanban-view__swimlane-drag-handle")!;
+		const start = new Event("dragstart", { bubbles: true });
+		Object.defineProperty(start, "dataTransfer", { value: { setData: jest.fn() } });
+		grip.dispatchEvent(start);
+		grip.dispatchEvent(new Event("dragend", { bubbles: true }));
+		grip.click();
+		expect(expanded()).toBe("false");
 	});
 });
