@@ -2977,7 +2977,7 @@ export class KanbanView extends BasesViewBase {
 						})
 					: undefined;
 				const dropTarget = resolveKanbanContainerDropTarget({
-					dropTarget: coordinateDropTarget ?? initialDropTarget,
+					dropTarget: cardsContainer ? coordinateDropTarget ?? initialDropTarget : undefined,
 					isCrossScope,
 					targetInDropScope: !!coordinateDropTarget || targetInCell,
 					fallbackDropTarget: !isCrossScope ? coordinateDropTarget : undefined,
