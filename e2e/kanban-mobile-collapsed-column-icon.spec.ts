@@ -234,10 +234,10 @@ test.describe('in the phone app', () => {
       }
       await touch('touchEnd');
     });
-    await expect.poll(async () => {
-      const columns = await order();
-      return columns.indexOf('open') > columns.indexOf(neighbour);
-    }, { message: 'the collapsed column moved past its right-hand neighbour' }).toBe(true);
+    await expect.poll(
+      async () => (await order()).filter(key => key === neighbour || key === 'open'),
+      { message: 'the collapsed column moved past its right-hand neighbour' },
+    ).toEqual([neighbour, 'open']);
   });
 
   test('a long press on a collapsed column\'s header let go without moving leaves the column collapsed', async () => {
