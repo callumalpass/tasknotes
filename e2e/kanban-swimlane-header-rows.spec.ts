@@ -330,6 +330,25 @@ test.describe('with a column collapsed', () => {
     }
   });
 
+  test.fail('should let the collapsed counts scroll clear of the pinned total in a narrow pane', async () => {
+    const columns = await expandedColumns();
+    try {
+      for (const column of columns) await toggleCollapsed(column);
+      await board().evaluate(el => { el.style.width = '260px'; });
+      await expect.poll(() => board().evaluate(el => parseFloat(el.style.getPropertyValue('--kanban-swimlane-board-width')))).toBeLessThanOrEqual(260);
+      await scrollBoard({ left: 1000 });
+      const pills = instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-column-count`);
+      await expect.poll(() => pills.evaluateAll(els => els.filter(el => {
+        const box = el.getBoundingClientRect();
+        return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) !== el;
+      }).map(el => el.parentElement!.dataset.barColumn))).toEqual([]);
+      await expect(total()).toBeInViewport();
+    } finally {
+      await board().evaluate(el => el.style.removeProperty('width'));
+      for (const column of columns) await toggleCollapsed(column);
+    }
+  });
+
   test('should leave every leading collapsed column count uncovered', async () => {
     await toggleCollapsed('open');
     try {
