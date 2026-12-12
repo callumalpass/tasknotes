@@ -128,7 +128,6 @@ body.is-mobile :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plug
 
 :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card--layout-compact {
     padding: var(--tn-space-1) var(--tn-space-2);
-    border-radius: var(--tn-radius-md);
 }
 
 :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plugin.tn-tasknotesTaskList, .tasknotes-plugin .tn-calendar-list-card) .task-card--layout-compact .task-card__title {
