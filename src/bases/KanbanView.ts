@@ -1901,10 +1901,11 @@ export class KanbanView extends BasesViewBase {
 			this.renderGroupTitleWrapper(titleEl, swimLaneKey, true);
 			setTooltip(titleEl, titleEl.textContent || swimLaneKey);
 			row.classList.toggle("kanban-view__swimlane-row--empty", totalTasks === 0);
-			labelCell.createDiv({
+			const total = labelCell.createDiv({
 				cls: "kanban-view__swimlane-count",
 				text: formatKanbanSwimLaneCount(totalTasks),
 			});
+			this.setupTitlePopover(total, titleEl.textContent || swimLaneKey);
 			columnKeys.forEach((columnKey, index) => {
 				const slot = labelCell.createDiv({
 					cls: "kanban-view__swimlane-label-slot",
@@ -4623,7 +4624,7 @@ export class KanbanView extends BasesViewBase {
 			const collapsed = !row.hasClass("is-collapsed");
 			this.swimLaneCollapseOverrides.set(swimLaneKey, collapsed);
 			applyState(collapsed);
-		}, { capture: true });
+		});
 	}
 
 	private renderGroupTitleWrapper(
@@ -4662,9 +4663,16 @@ export class KanbanView extends BasesViewBase {
 			workspace: app.workspace,
 		};
 		renderGroupTitle(container, title, linkServices);
+		container.setAttribute("aria-label", container.textContent || title);
+		if (!container.hasClass("kanban-view__swimlane-title")) {
+			this.setupTitlePopover(container, container.textContent || title);
+		}
+	}
+
+	private setupTitlePopover(container: HTMLElement, title: string): void {
+		const app = this.app || this.plugin.app;
 		container.tabIndex = 0;
 		if (!container.querySelector("a")) container.setAttribute("role", "button");
-		container.setAttribute("aria-label", container.textContent || title);
 		container.setAttribute("aria-haspopup", "dialog");
 		container.setAttribute("aria-expanded", "false");
 		const reveal = () => {
@@ -4673,8 +4681,8 @@ export class KanbanView extends BasesViewBase {
 				onClose: () => container.setAttribute("aria-expanded", "false"),
 			});
 			popover.el.setAttribute("role", "dialog");
-			popover.el.setAttribute("aria-label", container.textContent || title);
-			popover.el.createDiv({ cls: "tn-popover__title", text: container.textContent || title });
+			popover.el.setAttribute("aria-label", title);
+			popover.el.createDiv({ cls: "tn-popover__title", text: title });
 			container.setAttribute("aria-expanded", "true");
 			popover.reposition();
 		};
