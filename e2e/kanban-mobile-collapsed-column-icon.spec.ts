@@ -61,9 +61,13 @@ const header = (key: string) => instance.page.locator(`${activeBoard} .kanban-vi
 const collapseButton = (key: string) => header(key).locator('.kanban-view__column-collapse-button');
 const toggleAndWaitForRender = async (key: string, toggle: () => Promise<void>) => {
   const beforeRender = await collapseButton(key).elementHandle();
-  await toggle();
-  // The saved collapse state re-renders the board; a click on the old header is lost.
-  await instance.page.waitForFunction(button => !button?.isConnected, beforeRender);
+  try {
+    await toggle();
+    // The saved collapse state re-renders the board. A click on the old header is lost.
+    await expect.poll(() => beforeRender.evaluate(button => button.isConnected)).toBe(false);
+  } finally {
+    await beforeRender.dispose();
+  }
 };
 const setColumnCollapsed = async (key: string, collapsed: boolean) => {
   if (await collapseButton(key).getAttribute('aria-expanded') !== String(!collapsed)) {
@@ -183,14 +187,13 @@ test.describe('in the phone app', () => {
 
   const withTouch = async (drive: (touch: (type: string, point?: { x: number; y: number }) => Promise<void>) => Promise<void>) => {
     const cdp = await instance.page.context().newCDPSession(instance.page);
-    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     try {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
       await drive(async (type, point) => {
         await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [{ ...point, id: 1 }] : [] });
       });
     } finally {
-      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
-      await cdp.detach();
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).finally(() => cdp.detach());
     }
   };
   const iconCentre = async (key: string) => {
