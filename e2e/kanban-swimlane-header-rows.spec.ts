@@ -327,6 +327,18 @@ test.describe('with a column collapsed', () => {
     }
   });
 
+  test.fail('should leave every leading collapsed column count uncovered', async () => {
+    await toggleCollapsed('open');
+    try {
+      await expect.poll(() => columnCount('Busy', 'open').evaluate(el => {
+        const rect = el.getBoundingClientRect();
+        return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === el;
+      })).toBe(true);
+    } finally {
+      await toggleCollapsed('open');
+    }
+  });
+
   test('should centre counts in a collapsed column', async () => {
     const count = columnCount('Quiet', 'done');
     await expect(count).toHaveText('1');
