@@ -727,8 +727,15 @@ body.is-mobile .tasknotes-plugin .kanban-view__column--collapsed {
     max-width: var(--tn-kanban-collapsed-column-width, 48px);
 }
 
+body.is-phone .tasknotes-plugin .kanban-view__board--swimlanes {
+    --kanban-phone-column-width: min(var(--kanban-column-width), max(156px, 64vw));
+}
+
+body.is-phone .tasknotes-plugin .kanban-view__swimlane-row {
+    --kanban-column-width: var(--kanban-phone-column-width);
+}
+
 body.is-mobile .tasknotes-plugin .kanban-view__swimlane-row {
-    --kanban-column-width: minmax(156px, 64vw);
     grid-auto-columns: var(--kanban-column-width);
     align-items: start;
 }
