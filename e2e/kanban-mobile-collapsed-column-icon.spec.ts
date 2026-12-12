@@ -201,6 +201,17 @@ test.describe('in the phone app', () => {
   };
   const pickedUp = (key: string) => expect(header(key)).toHaveClass(/kanban-view__touch-drag-source/);
 
+  test('should expand a collapsed column on a short tap on its status icon', async () => {
+    await showBase(basePath);
+    await collapseColumn('open');
+    const start = await iconCentre('open');
+    await toggleAndWaitForRender('open', () => withTouch(async touch => {
+      await touch('touchStart', start);
+      await touch('touchEnd');
+    }));
+    await expect(collapseButton('open')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   test('a long press on a collapsed column\'s header picks the column up to move it', async () => {
     await showBase(basePath);
     await collapseColumn('open');
