@@ -162,7 +162,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		]);
 	});
 
-	it.failing("should forget the last hovered card when dropping on its own column's header", async () => {
+	it("should forget the last hovered card when dropping on its own column's header", async () => {
 		const { bar, internals } = await openBoard({ realDropHandlers: true });
 		const lane = "Waiting on the quarterly release review";
 		internals.handleTaskDrop = jest.fn();
