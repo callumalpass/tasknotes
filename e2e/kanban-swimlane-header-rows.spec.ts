@@ -113,6 +113,33 @@ test('should wrap the full name at the visible width in a narrow pane', async ()
   await expectTotalsBelowNames();
 });
 
+test.fail('should show the total and cards below a name taller than the lane height limit', async () => {
+  await setObsidianViewport(instance.page, { width: 560, height: 700 });
+  const renameLane = (name: string) => instance.page.evaluate(async ({ path, name }) => {
+    const app = (window as any).app;
+    await app.fileManager.processFrontMatter(app.vault.getAbstractFileByPath(path), (fields: any) => { fields.lane = name; });
+  }, { path: `${folder}/Long one.md`, name });
+  const name = longLane.repeat(26);
+  try {
+    await renameLane(name);
+    await expect(total(name)).toHaveText('1 task');
+    const bounds = await total(name).evaluate(el => {
+      const row = el.closest('.kanban-view__swimlane-row')!;
+      const title = row.querySelector('.kanban-view__swimlane-title')!;
+      const card = row.querySelector('.kanban-view__card-wrapper')!;
+      return {
+        tallerThanLimit: title.getBoundingClientRect().height > parseFloat(getComputedStyle(row).maxHeight),
+        totalFits: el.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom,
+        cardBelowTotal: card.getBoundingClientRect().top >= el.getBoundingClientRect().bottom,
+      };
+    });
+    expect(bounds).toEqual({ tallerThanLimit: true, totalFits: true, cardBelowTotal: true });
+  } finally {
+    await renameLane(longLane);
+    await expect(total(longLane)).toHaveText('1 task');
+  }
+});
+
 test('the lane cells are not cut off below the name bar', async () => {
   await setObsidianViewport(instance.page, { width: 1100, height: 700 });
   await expect.poll(() => instance.page.locator(`${activeBoard} .kanban-view__swimlane-row`).evaluateAll(rows => {
