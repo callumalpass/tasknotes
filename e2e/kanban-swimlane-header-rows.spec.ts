@@ -65,10 +65,10 @@ const scrollBoard = async (position: { top?: number; left?: number }) => {
   await board().evaluate((el, position) => el.scrollTo(position), position);
   await instance.page.evaluate(() => new Promise(requestAnimationFrame));
 };
-const nameBox = async (lane = 'Busy') => (await instance.page.locator(`${bar(lane)} .kanban-view__swimlane-label-content`).boundingBox())!;
-const barGapBelowHeader = async (lane = 'Busy') => {
+const nameBox = async () => (await instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-label-content`).boundingBox())!;
+const barGapBelowHeader = async () => {
   const header = (await instance.page.locator(`${activeBoard} .kanban-view__swimlane-row--header`).boundingBox())!;
-  const laneBar = (await instance.page.locator(bar(lane)).boundingBox())!;
+  const laneBar = (await instance.page.locator(bar('Busy')).boundingBox())!;
   return Math.abs(laneBar.y - (header.y + header.height));
 };
 
@@ -284,6 +284,18 @@ test.describe('with a column collapsed', () => {
   test.afterAll(async () => {
     await toggleCollapsed('done');
     await expect(barAdd('Busy', 'done')).toBeVisible();
+  });
+
+  test.fail('should use the visible width for names even with every column collapsed', async () => {
+    const columns = await expandedColumns();
+    const width = (await nameBox()).width;
+    try {
+      for (const column of columns) await toggleCollapsed(column);
+      await expect.poll(async () => (await nameBox()).width).toBeCloseTo(width, 0);
+      await expectTotalsBelowNames();
+    } finally {
+      for (const column of columns) await toggleCollapsed(column);
+    }
   });
 
   test('should hide only the collapsed column’s add button', async () => {
