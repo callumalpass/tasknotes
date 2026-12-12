@@ -74,7 +74,7 @@ To show WIP limits in column headers, set the advanced `wipLimits` option to a J
 wipLimits: '{"in-progress":5,"review":2}'
 ```
 
-Columns with limits display counts as `(current/limit)`. When the current count is above the configured limit, the count uses the error color. In swimlane boards, the column header count is the total for that column across all swimlanes.
+Task counts show as small rounded pills. Columns with limits display counts as `current/limit`. When the current count is above the configured limit, the pill uses the error color. In swimlane boards, the column header count is the total for that column across all swimlanes.
 
 ## Task Cards
 

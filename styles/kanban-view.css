@@ -379,19 +379,31 @@ body.is-mobile .tasknotes-plugin .kanban-view__column-title {
 }
 
 .tasknotes-plugin .kanban-view__column-count {
-    color: var(--tn-text-muted);
-    font-size: var(--tn-ui-type-xs);
-    line-height: 1.2;
-    font-weight: 400;
     margin: 0;
     margin-inline-start: auto;
+}
+
+.tasknotes-plugin .kanban-view__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5em;
+    padding: 1px var(--tn-space-1);
+    box-sizing: border-box;
+    border-radius: var(--tn-radius-full);
+    flex-shrink: 0;
+    background: var(--background-modifier-border);
+    color: var(--tn-text-muted);
+    font-size: var(--tn-ui-type-xs);
+    font-weight: var(--tn-font-weight-normal);
+    line-height: 1.4;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    flex-shrink: 0;
 }
 
 .tasknotes-plugin .kanban-view__column-count--exceeded {
-    color: var(--tn-color-error);
+    background: color-mix(in srgb, var(--tn-color-error) 15%, transparent);
+    color: var(--tn-danger-text);
     font-weight: var(--tn-font-weight-semibold);
 }
 

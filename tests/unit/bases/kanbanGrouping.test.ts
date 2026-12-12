@@ -28,6 +28,7 @@ import {
 	valueToKanbanListGroupKeys,
 } from "../../../src/bases/kanbanGrouping";
 import { applySortOrderPlan, prepareSortOrderUpdate } from "../../../src/bases/sortOrderUtils";
+import { observeTranslation } from "../../helpers/real-i18n";
 import { TFile } from "obsidian";
 import type { PriorityConfig, StatusConfig, TaskInfo } from "../../../src/types";
 
@@ -179,11 +180,11 @@ describe("Kanban grouping helpers", () => {
 		).toEqual({ done: 3, todo: 2 });
 
 		expect(formatKanbanColumnCount(4, 3)).toEqual({
-			text: " (4/3)",
+			text: "4/3",
 			isExceeded: true,
 		});
 		expect(formatKanbanColumnCount(2, null)).toEqual({
-			text: " (2)",
+			text: "2",
 			isExceeded: false,
 		});
 	});
@@ -704,5 +705,21 @@ describe("Kanban grouping helpers", () => {
 			new Map([["todo", []]])
 		);
 		expect(getKanbanSwimLaneTaskCount(new Map([["todo", [task("a.md")]]]))).toBe(1);
+	});
+});
+
+describe("Kanban column counts in the reader's number format", () => {
+	afterEach(() => observeTranslation("en"));
+
+	it("shows a column count and its limit in the reader's number format", () => {
+		observeTranslation("de");
+
+		expect(formatKanbanColumnCount(1234, 2000).text).toBe("1.234/2.000");
+	});
+
+	it("shows a column count without a limit in the reader's number format", () => {
+		observeTranslation("de");
+
+		expect(formatKanbanColumnCount(1234, null).text).toBe("1.234");
 	});
 });

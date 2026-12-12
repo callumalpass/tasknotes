@@ -2298,7 +2298,7 @@ export class KanbanView extends BasesViewBase {
 	private renderColumnCount(container: HTMLElement, groupKey: string, taskCount: number): void {
 		const count = formatKanbanColumnCount(taskCount, this.wipLimits[groupKey]);
 		const countEl = container.createSpan({
-			cls: "kanban-view__column-count",
+			cls: "kanban-view__count kanban-view__column-count",
 			text: count.text,
 		});
 
