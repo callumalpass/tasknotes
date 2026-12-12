@@ -286,7 +286,7 @@ test.describe('with a column collapsed', () => {
     await expect(barAdd('Busy', 'done')).toBeVisible();
   });
 
-  test.fail('should use the visible width for names even with every column collapsed', async () => {
+  test('should use the visible width for names even with every column collapsed', async () => {
     const columns = await expandedColumns();
     const width = (await nameBox()).width;
     try {

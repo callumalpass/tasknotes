@@ -450,6 +450,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 /* Swimlane name bar, on its own line above the lane's cells */
 .kanban-view__swimlane-label {
     grid-column: 1 / -1;
+    min-width: var(--kanban-swimlane-board-width, 0px);
     background: var(--background-secondary);
     color: var(--text-normal);
     --kanban-bar-control: var(--tn-control-sm);
@@ -477,7 +478,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     position: sticky;
     inset-inline-start: 0;
     box-sizing: border-box;
-    width: min(var(--kanban-swimlane-board-width, 100%), 100%);
+    width: var(--kanban-swimlane-board-width, 100%);
     padding-inline: var(--kanban-bar-gap);
     display: flex;
     gap: var(--kanban-bar-gap);
