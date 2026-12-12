@@ -503,6 +503,10 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     white-space: normal;
 }
 
+.kanban-view__swimlane-title .task-group-link {
+    font-weight: bold;
+}
+
 .kanban-view__swimlane-title > .kanban-view__column-icon {
     vertical-align: middle;
     margin-inline-end: 4px;
@@ -555,9 +559,9 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     padding-inline-start: calc(var(--kanban-bar-grip) + var(--kanban-bar-toggle) + 3 * var(--kanban-bar-gap));
     padding-inline-end: var(--tn-space-1);
     line-height: var(--kanban-bar-control);
-    font-weight: var(--tn-font-weight-medium);
+    font-weight: var(--tn-font-weight-normal);
     font-size: var(--tn-ui-type-xs);
-    color: var(--tn-text-muted);
+    color: var(--tn-text-faint);
     font-variant-numeric: tabular-nums;
 }
 
