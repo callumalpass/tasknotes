@@ -72,20 +72,20 @@ describe("Manual order in Kanban cells with double colons in their names", () =>
 		return view;
 	}
 
-	it.failing("should keep the cards in each cell in their own order", () => {
+	it("should keep the cards in each cell in their own order", () => {
 		const view = openBoard();
 		expect(view.getVisibleSortScopePaths("B::C", "A")).toEqual(["first.md", "second.md"]);
 		expect(view.getVisibleSortScopePaths("C", "A::B")).toEqual(["third.md"]);
 	});
 
-	it.failing("should count only the cards in the named column after a move", () => {
+	it("should count only the cards in the named column after a move", () => {
 		const view = openBoard();
 		view.setSortScopePathsForScope("C", "A::B", []);
 		view.setSortScopePathsForScope("D", "A::B", ["third.md"]);
 		expect(["B::C", "C", "D"].map(key => view.getVisibleColumnTaskCount(key))).toEqual([2, 0, 1]);
 	});
 
-	it.failing("should keep a longer lane's cards out of the shorter lane's total", () => {
+	it("should keep a longer lane's cards out of the shorter lane's total", () => {
 		const view = openBoard();
 		const board = document.createElement("div");
 		const row = board.createDiv({ cls: "kanban-view__swimlane-row" });
