@@ -63,6 +63,52 @@ function createStatusDropPlan(
 	};
 }
 
+describe("Manual order in Kanban cells with double colons in their names", () => {
+	function openBoard() {
+		const view = makeView() as any;
+		view.swimLanePropertyId = "note.area";
+		view.setSortScopePathsForScope("B::C", "A", ["first.md", "second.md"]);
+		view.setSortScopePathsForScope("C", "A::B", ["third.md"]);
+		return view;
+	}
+
+	it("should keep the cards in each cell in their own order", () => {
+		const view = openBoard();
+		expect(view.getVisibleSortScopePaths("B::C", "A")).toEqual(["first.md", "second.md"]);
+		expect(view.getVisibleSortScopePaths("C", "A::B")).toEqual(["third.md"]);
+	});
+
+	it("should count only the cards in the named column after a move", () => {
+		const view = openBoard();
+		view.setSortScopePathsForScope("C", "A::B", []);
+		view.setSortScopePathsForScope("D", "A::B", ["third.md"]);
+		const board = document.createElement("div");
+		view.boardEl = board;
+		const counts = ["B::C", "C", "D"].map(key => {
+			const header = board.createDiv({
+				cls: "kanban-view__column-header-cell",
+				attr: { "data-column-key": key },
+			});
+			const count = header.createDiv({ cls: "kanban-view__column-count" });
+			view.updateCountDisplaysForScope(key, "A::B");
+			return count.textContent?.trim();
+		});
+		expect(counts).toEqual(["(2)", "(0)", "(1)"]);
+	});
+
+	it("should keep a longer lane's cards out of the shorter lane's total", () => {
+		const view = openBoard();
+		const board = document.createElement("div");
+		const row = board.createDiv({ cls: "kanban-view__swimlane-row" });
+		row.createDiv({ cls: "kanban-view__swimlane-column", attr: { "data-swimlane": "A" } });
+		const total = row.createDiv({ cls: "kanban-view__swimlane-count" });
+		view.boardEl = board;
+		view.setSortScopePathsForScope("D", "A::B", ["fourth.md", "fifth.md"]);
+		view.updateSwimLaneCountDisplay("A");
+		expect(total.textContent).toMatch(/^2\b/);
+	});
+});
+
 describe("KanbanView manual-order fast path", () => {
 	it.each(["tnzzzzzzzzzz", undefined])("uses an Undo-published rank before metadata catches up: %s", (sortOrder) => {
 		const view = makeView();
