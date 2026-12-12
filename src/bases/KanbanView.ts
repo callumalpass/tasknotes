@@ -93,6 +93,7 @@ import {
 	canonicalizeKanbanConfiguredGroupKey,
 	findKanbanStatusConfigForGroupKey,
 	formatKanbanColumnCount,
+	formatKanbanSwimLaneCount,
 	getKanbanColumnTaskCounts,
 	getVisibleKanbanSwimLaneColumnKeys,
 	getKanbanListPropertyValue,
@@ -1387,7 +1388,7 @@ export class KanbanView extends BasesViewBase {
 				count += paths.length;
 			}
 		}
-		countEl.textContent = `${count}`;
+		countEl.textContent = formatKanbanSwimLaneCount(count);
 		row?.classList.toggle("kanban-view__swimlane-row--empty", count === 0);
 	}
 
@@ -1658,7 +1659,7 @@ export class KanbanView extends BasesViewBase {
 		// Set CSS variable for column width (allows responsive override)
 		this.boardEl.style.setProperty(
 			"--kanban-column-width",
-			`${this.getEffectiveColumnWidth(this.boardEl, false)}px`
+			`${this.getEffectiveColumnWidth()}px`
 		);
 
 		// Render columns without swimlanes
@@ -1808,7 +1809,7 @@ export class KanbanView extends BasesViewBase {
 		// Set CSS variables for column width and swimlane max height
 		this.boardEl.style.setProperty(
 			"--kanban-column-width",
-			`${this.getEffectiveColumnWidth(this.boardEl, true)}px`
+			`${this.getEffectiveColumnWidth()}px`
 		);
 		this.boardEl.style.setProperty(
 			"--kanban-swimlane-max-height",
@@ -1819,9 +1820,6 @@ export class KanbanView extends BasesViewBase {
 		const headerRow = this.boardEl.createDiv({
 			cls: "kanban-view__swimlane-row kanban-view__swimlane-row--header",
 		});
-
-		// Empty corner cell for swimlane label column
-		headerRow.createDiv({ cls: "kanban-view__swimlane-label" });
 
 		// Column headers
 		const columnTaskCounts = getKanbanColumnTaskCounts(swimLanes, columnKeys);
@@ -1883,7 +1881,8 @@ export class KanbanView extends BasesViewBase {
 				cls: "kanban-view__swimlane-label",
 				attr: { draggable: "true", "data-swimlane-key": swimLaneKey },
 			});
-			const labelDragHandle = labelCell.createSpan({
+			const labelContent = labelCell.createDiv({ cls: "kanban-view__swimlane-label-content" });
+			const labelDragHandle = labelContent.createSpan({
 				cls: "kanban-view__drag-handle kanban-view__swimlane-drag-handle",
 			});
 			labelDragHandle.setAttribute("aria-hidden", "true");
@@ -1895,15 +1894,29 @@ export class KanbanView extends BasesViewBase {
 				(sum, tasks) => sum + tasks.length,
 				0
 			);
-			this.renderSwimLaneToggle(row, labelCell, swimLaneKey, totalTasks);
+			this.renderSwimLaneToggle(row, labelCell, labelContent, swimLaneKey, totalTasks);
 
 			// Add swimlane title and count
-			const titleEl = labelCell.createDiv({ cls: "kanban-view__swimlane-title" });
+			const titleEl = labelContent.createDiv({ cls: "kanban-view__swimlane-title" });
 			this.renderGroupTitleWrapper(titleEl, swimLaneKey, true);
+			setTooltip(titleEl, titleEl.textContent || swimLaneKey);
 			row.classList.toggle("kanban-view__swimlane-row--empty", totalTasks === 0);
-			labelCell.createDiv({
+			const total = labelCell.createDiv({
 				cls: "kanban-view__swimlane-count",
-				text: `${totalTasks}`,
+				text: formatKanbanSwimLaneCount(totalTasks),
+			});
+			titleEl.id = `kanban-lane-${crypto.randomUUID()}`;
+			total.id = `${titleEl.id}-total`;
+			total.setAttribute("aria-labelledby", `${titleEl.id} ${total.id}`);
+			this.setupTitlePopover(total, titleEl.textContent || swimLaneKey);
+			columnKeys.forEach((columnKey, index) => {
+				const slot = labelCell.createDiv({
+					cls: "kanban-view__swimlane-label-slot",
+					attr: { "data-bar-column": columnKey },
+				});
+				slot.style.gridColumn = String(index + 1);
+				this.setupSwimLaneCellDragDrop(slot, columnKey, swimLaneKey);
+				this.createAddTaskButton(slot, groupByPropertyId, columnKey, swimLaneKey);
 			});
 
 			// Render columns in this swimlane
@@ -1978,8 +1991,6 @@ export class KanbanView extends BasesViewBase {
 				if (tasks.length === 0) {
 					this.renderEmptyCellHint(tasksContainer, columnKey, swimLaneKey);
 				}
-
-				this.createAddTaskButton(cell, groupByPropertyId, columnKey, swimLaneKey);
 			}
 		}
 	}
@@ -1994,7 +2005,7 @@ export class KanbanView extends BasesViewBase {
 		const doc = this.containerEl.ownerDocument;
 		const column = createElementInDocument(doc, "div");
 		column.className = "kanban-view__column";
-		column.style.width = this.getRenderedColumnWidth(false);
+		column.style.width = this.getRenderedColumnWidth();
 		column.setAttribute("data-group", groupKey);
 		column.dataset.empty = String(tasks.length === 0);
 		this.applyStatusColor(
@@ -2206,26 +2217,16 @@ export class KanbanView extends BasesViewBase {
 		setIcon(button, collapsed ? "chevron-right" : "chevron-left");
 	}
 
-	private getSwimlaneLabelWidth(board: HTMLElement | null, swimlanes: boolean): number {
-		if (!swimlanes) return 0;
-		return board && board.clientWidth > 0 && board.clientWidth < 480 ? 72 : 96;
-	}
-
-	private getEffectiveColumnWidth(
-		board: HTMLElement | null = this.boardEl,
-		swimlanes?: boolean
-	): number {
-		const isSwimlanes =
-			swimlanes ?? board?.classList.contains("kanban-view__board--swimlanes") ?? false;
+	private getEffectiveColumnWidth(): number {
+		const board = this.boardEl;
 		if (board && board.clientWidth > 0 && board.clientWidth < 480) {
-			const labelWidth = this.getSwimlaneLabelWidth(board, isSwimlanes);
-			return Math.max(0, Math.min(this.columnWidth, board.clientWidth - labelWidth - 16));
+			return Math.max(0, Math.min(this.columnWidth, board.clientWidth - 16));
 		}
 		return this.columnWidth;
 	}
 
-	private getRenderedColumnWidth(swimlanes?: boolean): string {
-		return `var(--kanban-column-width, ${this.getEffectiveColumnWidth(this.boardEl, swimlanes)}px)`;
+	private getRenderedColumnWidth(): string {
+		return `var(--kanban-column-width, ${this.getEffectiveColumnWidth()}px)`;
 	}
 
 	private updateBoardLayout(): void {
@@ -2235,26 +2236,37 @@ export class KanbanView extends BasesViewBase {
 		const columns = Array.from(board.querySelectorAll<HTMLElement>(
 			swimlanes ? ".kanban-view__column-header-cell" : ".kanban-view__column"
 		));
-		const labelWidth = this.getSwimlaneLabelWidth(board, swimlanes);
-		const width = this.getEffectiveColumnWidth(board, swimlanes);
+		const width = this.getEffectiveColumnWidth();
 		const openTrack = `var(--kanban-column-width, ${width}px)`;
-		const tracks = columns.map(column => {
-			const collapsed = column.classList.contains("kanban-view__column--collapsed");
-			const track = collapsed ? "var(--tn-kanban-collapsed-column-width, 48px)" : openTrack;
+		const collapsed = columns.map(column => column.classList.contains("kanban-view__column--collapsed"));
+		const tracks = columns.map((column, index) => {
+			const track = collapsed[index] ? "var(--tn-kanban-collapsed-column-width, 48px)" : openTrack;
 			column.style.width = track;
 			return track;
 		});
-		board.style.setProperty("--kanban-swimlane-label-width", `${labelWidth}px`);
 		board.style.setProperty("--kanban-column-width", `${width}px`);
 		if (swimlanes) {
-			for (const row of Array.from(board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row"))) {
-				row.style.gridTemplateColumns = `var(--kanban-swimlane-label-width, ${labelWidth}px) ${tracks.join(" ")}`;
-				Array.from(row.querySelectorAll<HTMLElement>(".kanban-view__swimlane-column")).forEach((cell, index) => {
-					cell.classList.toggle("kanban-view__column--collapsed", columns[index]?.classList.contains("kanban-view__column--collapsed") ?? false);
-				});
+			const boardStyle = board.ownerDocument.defaultView?.getComputedStyle(board);
+			const contentWidth = board.clientWidth - (parseFloat(boardStyle?.paddingLeft ?? "0") || 0) - (parseFloat(boardStyle?.paddingRight ?? "0") || 0);
+			board.style.setProperty("--kanban-swimlane-board-width", `${contentWidth}px`);
+			const template = tracks.join(" ");
+			const columnStretches = [":scope > .kanban-view__swimlane-column", ":scope > .kanban-view__swimlane-label > .kanban-view__swimlane-label-slot"];
+			for (const row of board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row")) {
+				row.style.gridTemplateColumns = template;
+				for (const selector of columnStretches) {
+					row.querySelectorAll<HTMLElement>(selector).forEach((cell, index) => {
+						cell.classList.toggle("kanban-view__column--collapsed", collapsed[index] ?? false);
+					});
+				}
 			}
 		}
-		board.classList.toggle("kanban-view__board--overflow", board.scrollWidth > board.clientWidth + 1);
+		// Measured after the header row takes its new tracks, or a collapse reads its old height
+		const headerHeight = board.querySelector<HTMLElement>(".kanban-view__swimlane-row--header")?.offsetHeight;
+		const overflowing = board.scrollWidth > board.clientWidth + 1;
+		if (headerHeight !== undefined) {
+			board.style.setProperty("--kanban-swimlane-header-height", `${headerHeight}px`);
+		}
+		board.classList.toggle("kanban-view__board--overflow", overflowing);
 	}
 
 	private renderColumnCount(container: HTMLElement, groupKey: string, taskCount: number): void {
@@ -2943,7 +2955,7 @@ export class KanbanView extends BasesViewBase {
 						})
 					: undefined;
 				const dropTarget = resolveKanbanContainerDropTarget({
-					dropTarget: coordinateDropTarget ?? initialDropTarget,
+					dropTarget: cardsContainer ? coordinateDropTarget ?? initialDropTarget : undefined,
 					isCrossScope,
 					targetInDropScope: !!coordinateDropTarget || targetInCell,
 					fallbackDropTarget: !isCrossScope ? coordinateDropTarget : undefined,
@@ -3101,6 +3113,16 @@ export class KanbanView extends BasesViewBase {
 				taskPath,
 				above: y < rect.top + rect.height / 2,
 				cardsContainer: card.parentElement,
+			};
+		}
+
+		const barSlot = el.closest<HTMLElement>(".kanban-view__swimlane-label-slot");
+		if (barSlot) {
+			return {
+				type: "swimlane",
+				groupKey: barSlot.dataset.barColumn ?? null,
+				swimLaneKey: barSlot.closest<HTMLElement>("[data-swimlane-key]")?.dataset.swimlaneKey ?? null,
+				element: barSlot,
 			};
 		}
 
@@ -4573,10 +4595,11 @@ export class KanbanView extends BasesViewBase {
 	private renderSwimLaneToggle(
 		row: HTMLElement,
 		labelCell: HTMLElement,
+		labelContent: HTMLElement,
 		swimLaneKey: string,
 		totalTasks: number
 	): void {
-		const toggle = labelCell.createEl("button", {
+		const toggle = labelContent.createEl("button", {
 			cls: "kanban-view__swimlane-toggle clickable-icon",
 			attr: { type: "button" },
 		});
@@ -4594,8 +4617,14 @@ export class KanbanView extends BasesViewBase {
 		};
 
 		applyState(this.swimLaneCollapseOverrides.get(swimLaneKey) ?? totalTasks === 0);
-		toggle.addEventListener("click", (event) => {
+		let dragged = false;
+		labelContent.addEventListener("pointerdown", () => { dragged = false; });
+		labelCell.addEventListener("dragstart", () => { dragged = true; });
+		labelContent.addEventListener("click", (event) => {
+			const target = event.target as HTMLElement;
+			if (target.closest("a")) return;
 			event.stopPropagation();
+			if (dragged && !toggle.contains(target)) return;
 			const collapsed = !row.hasClass("is-collapsed");
 			this.swimLaneCollapseOverrides.set(swimLaneKey, collapsed);
 			applyState(collapsed);
@@ -4619,7 +4648,7 @@ export class KanbanView extends BasesViewBase {
 					iconEl.style.color = statusConfig.color;
 					setIcon(iconEl, statusConfig.icon);
 				}
-				this.renderLinkAwareGroupTitle(container, configLabel(statusConfig));
+				this.renderLinkAwareGroupTitle(container, configLabel(statusConfig), isSwimLane);
 				return;
 			}
 		}
@@ -4627,10 +4656,10 @@ export class KanbanView extends BasesViewBase {
 		// Default: use link-aware title rendering
 		const propertyId = isSwimLane ? this.swimLanePropertyId : this.getGroupByPropertyId();
 		const linkTitle = isSwimLane ? null : this.dataAdapter?.getGroupLinkTitle(title);
-		this.renderLinkAwareGroupTitle(container, linkTitle ?? this.getGroupDisplayTitle(title, propertyId));
+		this.renderLinkAwareGroupTitle(container, linkTitle ?? this.getGroupDisplayTitle(title, propertyId), isSwimLane);
 	}
 
-	private renderLinkAwareGroupTitle(container: HTMLElement, title: string): void {
+	private renderLinkAwareGroupTitle(container: HTMLElement, title: string, isSwimLane: boolean): void {
 		const app = this.app || this.plugin.app;
 		const linkServices: LinkServices = {
 			translate: this.plugin.i18n.translate.bind(this.plugin.i18n),
@@ -4638,19 +4667,28 @@ export class KanbanView extends BasesViewBase {
 			workspace: app.workspace,
 		};
 		renderGroupTitle(container, title, linkServices);
+		const label = container.textContent || title;
+		container.setAttribute("aria-label", label);
+		if (!isSwimLane) this.setupTitlePopover(container, label);
+	}
+
+	private setupTitlePopover(container: HTMLElement, title: string): void {
+		const app = this.app || this.plugin.app;
 		container.tabIndex = 0;
 		if (!container.querySelector("a")) container.setAttribute("role", "button");
-		container.setAttribute("aria-label", container.textContent || title);
 		container.setAttribute("aria-haspopup", "dialog");
 		container.setAttribute("aria-expanded", "false");
 		const reveal = () => {
 			if (container.getAttribute("aria-expanded") === "true") return;
-			const popover = openPopover({ anchor: container, app,
+			const popover = openPopover({
+				anchor: container,
+				app,
+				resolveAnchor: () => container.isConnected ? container : null,
 				onClose: () => container.setAttribute("aria-expanded", "false"),
 			});
 			popover.el.setAttribute("role", "dialog");
-			popover.el.setAttribute("aria-label", container.textContent || title);
-			popover.el.createDiv({ cls: "tn-popover__title", text: container.textContent || title });
+			popover.el.setAttribute("aria-label", title);
+			popover.el.createDiv({ cls: "tn-popover__title", text: title });
 			container.setAttribute("aria-expanded", "true");
 			popover.reposition();
 		};
@@ -4946,7 +4984,7 @@ export class KanbanView extends BasesViewBase {
 				if (!this.draggedTaskPath || this.touchDragActive) return;
 				const restriction = this.getDropRestriction();
 				const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-					".kanban-view__column, .kanban-view__swimlane-column"
+					".kanban-view__column, .kanban-view__swimlane-column, .kanban-view__swimlane-label-slot"
 				) ?? null;
 				if (event.dataTransfer) event.dataTransfer.dropEffect = target && !restriction ? "move" : "none";
 				if (target || restriction) event.preventDefault();

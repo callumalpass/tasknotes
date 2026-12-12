@@ -34,6 +34,8 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Changed
 
+- Click or tap the first row of a Kanban swimlane header to collapse or expand the swimlane. Thanks to @renatomen for the change.
+- (#2824) [Kanban swimlanes](https://tasknotes.dev/views/kanban-view/) now show the full name above the task total. Both stay visible when scrolling sideways. You can add or drop cards into a collapsed swimlane using its header. Thanks to @renatomen for the change.
 - (#2835) [Auto-archive delays](https://tasknotes.dev/features/task-management/#auto-archiving) can now be set to up to one year per status. Thanks to @Alireza-RS for the suggestion.
 
 ## Fixed
