@@ -28,13 +28,14 @@ views:
 			await app.workspace.getLeaf(false).openFile(board);
 		}, { folder, taskPath });
 
+		await page.addStyleTag({ content: 'body { --input-radius: 44px; }' });
 		const leaf = page.locator('.workspace-leaf.mod-active');
 		const card = leaf.locator(`.kanban-view__card-wrapper > .task-card[data-task-path="${taskPath}"]`);
 		await expect(card).toBeVisible();
 		await expect(card.getByRole('button', { name: /^Due:/ })).toBeVisible();
 
 		const measure = () => card.evaluate(el => {
-			const { paddingBlockStart, paddingInlineStart } = getComputedStyle(el);
+			const { paddingBlockStart, paddingInlineStart, borderRadius } = getComputedStyle(el);
 			const fontSize = (selector: string) => parseFloat(getComputedStyle(el.querySelector(selector)!).fontSize);
 			const size = (selector: string) => {
 				const { width, height } = el.querySelector(selector)!.getBoundingClientRect();
@@ -42,6 +43,7 @@ views:
 			};
 			return {
 				height: el.getBoundingClientRect().height,
+				borderRadius,
 				blockPadding: parseFloat(paddingBlockStart),
 				inlinePadding: parseFloat(paddingInlineStart),
 				title: fontSize('.task-card__title-text'),
@@ -66,6 +68,7 @@ views:
 		await chooseLayout('Compact');
 		await expect(card).toHaveClass(/task-card--layout-compact/);
 		const compact = await measure();
+		expect.soft(compact.borderRadius).toBe(defaults.borderRadius);
 		expect.soft(compact.height).toBeLessThan(defaults.height);
 		expect.soft(compact.blockPadding).toBeLessThan(defaults.blockPadding);
 		expect.soft(compact.inlinePadding).toBeLessThan(defaults.inlinePadding);
