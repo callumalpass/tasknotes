@@ -584,11 +584,13 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     grid-area: 2 / 1 / 3 / -1;
     position: sticky;
     --kanban-total-inset: calc(var(--kanban-bar-grip) + var(--kanban-bar-toggle) + 3 * var(--kanban-bar-gap));
-    inset-inline-start: var(--kanban-total-inset);
+    --kanban-leading-width: calc(var(--kanban-leading-collapsed, 0) * var(--tn-kanban-collapsed-column-width, 48px));
+    --kanban-total-start: clamp(var(--kanban-total-inset), var(--kanban-leading-width), var(--kanban-swimlane-board-width) - 8em);
+    inset-inline-start: var(--kanban-total-start);
     justify-self: start;
     z-index: 1;
     background: inherit;
-    margin-inline-start: var(--kanban-total-inset);
+    margin-inline-start: var(--kanban-total-start);
     padding-inline-end: var(--tn-space-1);
     line-height: var(--kanban-bar-control);
     font-weight: var(--tn-font-weight-medium);

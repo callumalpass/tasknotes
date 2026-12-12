@@ -56,7 +56,7 @@ When a `swimLane` property is configured, the board displays a grid layout. The 
 
 Each swimlane row includes:
 - A two-row header above the cards. The full swimlane name wraps to fit the visible board, with the task total underneath. Both stay in view as you scroll sideways. The header stays below the column headings while the swimlane is on screen. Use the chevron to collapse a swimlane. You can still drop a card on the header in the column you want
-- A count for each column below its column total. Counts remain visible when you collapse a column or swimlane
+- A count for each column below its column total. Counts remain visible when you collapse a column or swimlane. If several columns at the start are collapsed, the total shifts to make room for their counts
 - An add button under each expanded column’s add button. It fills in both the column and swimlane values, even for a collapsed swimlane. On phones the buttons stay visible
 
 To pin swimlanes in a stable order, set the advanced `swimLaneOrder` option to a JSON object keyed by the swimlane property:

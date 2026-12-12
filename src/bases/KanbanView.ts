@@ -2257,6 +2257,8 @@ export class KanbanView extends BasesViewBase {
 			const boardStyle = board.ownerDocument.defaultView?.getComputedStyle(board);
 			const contentWidth = board.clientWidth - (parseFloat(boardStyle?.paddingLeft ?? "0") || 0) - (parseFloat(boardStyle?.paddingRight ?? "0") || 0);
 			board.style.setProperty("--kanban-swimlane-board-width", `${contentWidth}px`);
+			const firstOpen = collapsed.indexOf(false);
+			board.style.setProperty("--kanban-leading-collapsed", String(firstOpen < 0 ? collapsed.length : firstOpen));
 			const template = tracks.join(" ");
 			const columnStretches = [":scope > .kanban-view__swimlane-column", ":scope > .kanban-view__swimlane-label > .kanban-view__swimlane-label-slot"];
 			for (const row of board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row")) {
