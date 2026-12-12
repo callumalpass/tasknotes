@@ -429,6 +429,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 }
 
 .kanban-view__swimlane-row:not(.kanban-view__swimlane-row--header) {
+    min-height: min-content;
     max-height: var(--kanban-swimlane-max-height, 600px);
 }
 
