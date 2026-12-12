@@ -2685,15 +2685,16 @@ export class KanbanView extends BasesViewBase {
 		);
 
 		header.addEventListener("touchend", (e: TouchEvent) => {
+			const columnDragActive = this.touchDragActive && this.touchDragType === "column";
 			// A held press lifted in place would otherwise also click the header
-			if (this.touchDragActive && this.touchDragType === "column") e.preventDefault();
+			if (columnDragActive) e.preventDefault();
 			void (async () => {
 				if (this.longPressTimer) {
 					window.clearTimeout(this.longPressTimer);
 					this.longPressTimer = null;
 				}
 
-				if (!this.touchDragActive || this.touchDragType !== "column") return;
+				if (!columnDragActive) return;
 
 				try {
 					const touch = e.changedTouches[0];
