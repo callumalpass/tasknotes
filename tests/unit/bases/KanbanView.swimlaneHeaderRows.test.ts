@@ -266,7 +266,7 @@ describe("Opening a swimlane from its heading", () => {
 		return { label, name, expanded };
 	}
 
-	it.failing("should expand the lane from its name", async () => {
+	it("should expand the lane from its name", async () => {
 		const { name, expanded } = await collapsedLane();
 		name.click();
 		expect(expanded()).toBe("true");
@@ -283,8 +283,8 @@ describe("Opening a swimlane from its heading", () => {
 		const grip = label.querySelector<HTMLElement>(".kanban-view__swimlane-drag-handle")!;
 		const start = new Event("dragstart", { bubbles: true });
 		Object.defineProperty(start, "dataTransfer", { value: { setData: jest.fn() } });
-		grip.dispatchEvent(start);
-		grip.dispatchEvent(new Event("dragend", { bubbles: true }));
+		label.dispatchEvent(start);
+		label.dispatchEvent(new Event("dragend", { bubbles: true }));
 		grip.click();
 		expect(expanded()).toBe("false");
 	});
