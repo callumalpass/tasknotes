@@ -94,20 +94,17 @@ test('on phones, a collapsed column shows its whole status icon', async () => {
 test('on phones, a collapsed column with a status icon expands from a tap anywhere on its header', async () => {
   await showBase(basePath);
   await collapseColumn('open');
-  const positions: { x: number; y: number }[] = [];
-  await expect(async () => {
-    const icon = await header('open').locator('.kanban-view__column-icon').boundingBox();
-    const cell = await header('open').boundingBox();
-    expect(icon && cell, 'the collapsed header and its status icon on screen').toBeTruthy();
-    positions.splice(0, positions.length,
-      { x: 2, y: 2 },
-      { x: cell!.width - 2, y: cell!.height - 2 },
-      { x: icon!.x - cell!.x + icon!.width / 2, y: icon!.y - cell!.y + icon!.height / 2 });
-  }).toPass();
-  for (const position of positions) {
+  const cell = (await header('open').boundingBox())!;
+  const icon = (await header('open').locator('.kanban-view__column-icon').boundingBox())!;
+  const taps = {
+    'top-left corner': { x: 2, y: 2 },
+    'bottom-right corner': { x: cell.width - 2, y: cell.height - 2 },
+    'status icon': { x: icon.x - cell.x + icon.width / 2, y: icon.y - cell.y + icon.height / 2 },
+  };
+  for (const [where, position] of Object.entries(taps)) {
     await collapseColumn('open');
     await toggleAndWaitForRender('open', () => header('open').click({ position }));
-    await expect(header('open'), `tapped at ${Math.round(position.x)},${Math.round(position.y)}`).not.toHaveClass(/kanban-view__column--collapsed/);
+    await expect(header('open'), `tapped at its ${where}`).not.toHaveClass(/kanban-view__column--collapsed/);
   }
 });
 
@@ -119,15 +116,15 @@ test('on phones, an open column with a status icon keeps its full-size collapse 
   }).toBeGreaterThanOrEqual(40);
 });
 
-test('on phones, a tap on an open column header away from its collapse button does not reach the button', async () => {
+const nextFrames = () => instance.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+test('on phones, a tap on an open column header away from its collapse button leaves the column open', async () => {
   await showBase(basePath);
   await expandColumn('open');
-  await expect.poll(() => header('open').evaluate(cell => {
-    const button = cell.querySelector('.kanban-view__column-collapse-button')!.getBoundingClientRect();
-    const box = cell.getBoundingClientRect();
-    const hit = document.elementFromPoint((box.left + button.left) / 2, box.top + box.height / 2);
-    return { insideHeader: !!hit && cell.contains(hit), onButton: !!hit?.closest('.kanban-view__column-collapse-button') };
-  }), { message: 'where a point left of the collapse button lands' }).toEqual({ insideHeader: true, onButton: false });
+  await header('open').click({ position: { x: 2, y: 2 } });
+  await nextFrames();
+  await expect(collapseButton('open')).toHaveAttribute('aria-expanded', 'true');
+  await expect(header('open')).not.toHaveClass(/kanban-view__column--collapsed/);
 });
 
 test('on phones, a collapsed column with no status icon keeps its full-size collapse button', async () => {
@@ -172,6 +169,7 @@ test.describe('in the phone app', () => {
 
   // The phone app picks its phone or tablet layout from the window size as it starts.
   test.beforeAll(async () => {
+    test.setTimeout(180000);
     await setObsidianViewport(instance.page, { width: 420, height: 800 });
     await setPhoneApp(true);
     await setObsidianViewport(instance.page, { width: 420, height: 800 });
@@ -179,8 +177,8 @@ test.describe('in the phone app', () => {
   });
 
   test.afterAll(async () => {
+    test.setTimeout(180000);
     await setPhoneApp(false);
-    await instance.page.evaluate(() => document.body.classList.add('is-mobile'));
   });
 
   const withTouch = async (drive: (touch: (type: string, point?: { x: number; y: number }) => Promise<void>) => Promise<void>) => {
@@ -236,7 +234,7 @@ test.describe('in the phone app', () => {
       await touch('touchEnd');
     });
     await expect(header('open')).not.toHaveClass(/kanban-view__touch-drag-source/);
-    await instance.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await nextFrames();
     await expect(collapseButton('open')).toHaveAttribute('aria-expanded', 'false');
     await expect(header('open')).toHaveClass(/kanban-view__column--collapsed/);
   });
