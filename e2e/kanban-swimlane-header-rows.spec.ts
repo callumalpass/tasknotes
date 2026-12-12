@@ -382,10 +382,10 @@ test.describe('on phones', () => {
   test('should truncate long names on one line above the task totals', async () => {
     const title = instance.page.locator(`${bar(longLane)} .kanban-view__swimlane-title`);
     await expect(title).toHaveAttribute('aria-label', longLane);
+    await expect(title).toHaveCSS('white-space', 'nowrap');
+    await expect(title).toHaveCSS('overflow-x', 'hidden');
     await expect(title).toHaveCSS('text-overflow', 'ellipsis');
-    await expect.poll(() => title.evaluate(el =>
-      el.scrollWidth > el.clientWidth && el.scrollHeight <= parseFloat(getComputedStyle(el).lineHeight)
-    )).toBe(true);
+    await expect.poll(() => title.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
     await expectTotalsBelowNames();
   });
 
