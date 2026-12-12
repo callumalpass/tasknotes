@@ -355,6 +355,22 @@ test('should open the full name from the total without toggling the lane', async
   await expect(laneToggle()).toHaveAttribute('aria-expanded', 'true');
 });
 
+test.fail('should close the name popover when a board update replaces its anchor', async () => {
+  await total().click();
+  const dialog = instance.page.getByRole('dialog', { name: 'Busy', exact: true });
+  await expect(dialog).toBeVisible();
+  const button = instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="done"] .kanban-view__column-collapse-button`);
+  try {
+    await button.evaluate(el => (el as HTMLElement).click());
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(dialog).toBeHidden();
+  } finally {
+    await instance.page.keyboard.press('Escape');
+    await button.evaluate(el => (el as HTMLElement).click());
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+  }
+});
+
 test('should close a lane from the name and reopen it from the grip', async () => {
   await laneName().click();
   await expect(laneToggle()).toHaveAttribute('aria-expanded', 'false');
