@@ -35,6 +35,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Changed
 
 - Added pre-release checks for CSS compatibility and plugin capabilities reported by the Obsidian community directory.
+- (#2839) Click or tap the first row of a Kanban swimlane header to collapse or expand the swimlane. Thanks to @renatomen for the change.
 - (#2824) [Kanban swimlanes](https://tasknotes.dev/views/kanban-view/) now show the name above the task total. Long names wrap on desktop and end in an ellipsis on mobile. Linked names appear in bold and totals use faint text. Both stay visible when scrolling sideways. You can add or drop cards into a collapsed swimlane using its header. Thanks to @renatomen for the change.
 
 ## Fixed
