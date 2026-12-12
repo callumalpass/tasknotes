@@ -503,6 +503,12 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     white-space: normal;
 }
 
+body.is-mobile .kanban-view__swimlane-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .kanban-view__swimlane-title .task-group-link {
     font-weight: bold;
 }
