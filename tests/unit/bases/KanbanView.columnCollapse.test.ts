@@ -1,4 +1,4 @@
-import { Menu } from "obsidian";
+import { Menu, Platform } from "obsidian";
 import { KanbanView } from "../../../src/bases/KanbanView";
 import { StatusManager } from "../../../src/services/StatusManager";
 import type { StatusConfig } from "../../../src/types";
@@ -126,20 +126,21 @@ describe("Kanban column collapse state", () => {
 		expect(board.querySelector(".kanban-view__swimlane-column")?.classList.contains("kanban-view__column--collapsed")).toBe(false);
 	});
 
+	async function collapsedSwimlaneHeader(view = makeView()): Promise<HTMLElement> {
+		const board = document.createElement("div");
+		document.body.append(board);
+		(view as any).boardEl = board;
+		(view as any).setupSwimLaneCellDragDrop = jest.fn();
+		(view as any).renderEmptyCellHint = jest.fn();
+		(view as any).createAddTaskButton = jest.fn();
+		await (view as any).renderSwimLaneTable(new Map([["todo", new Map([["open", []]])]]), ["open"], new Map(), "status");
+		const header = board.querySelector<HTMLElement>(".kanban-view__column-header-cell")!;
+		expect(header.classList.contains("kanban-view__column--collapsed")).toBe(true);
+		return header;
+	}
+
 	describe("a tap on a collapsed column's header away from its button", () => {
 		afterEach(() => document.body.classList.remove("is-mobile"));
-
-		async function collapsedSwimlaneHeader(): Promise<HTMLElement> {
-			const view = makeView();
-			const board = document.createElement("div");
-			(view as any).boardEl = board;
-			(view as any).setupColumnHeaderDragHandlers = jest.fn();
-			(view as any).setupSwimLaneCellDragDrop = jest.fn();
-			(view as any).renderEmptyCellHint = jest.fn();
-			(view as any).createAddTaskButton = jest.fn();
-			await (view as any).renderSwimLaneTable(new Map([["todo", new Map([["open", []]])]]), ["open"], new Map(), "status");
-			return board.querySelector<HTMLElement>(".kanban-view__column-header-cell")!;
-		}
 
 		const expanded = (header: HTMLElement) =>
 			header.querySelector(".kanban-view__column-collapse-button")!.getAttribute("aria-expanded");
@@ -157,11 +158,58 @@ describe("Kanban column collapse state", () => {
 			expect(expanded(header)).toBe("false");
 		});
 
+		it("leaves the saved column state alone when the swimlane column is already open", async () => {
+			document.body.classList.add("is-mobile");
+			const view = makeView();
+			const header = await collapsedSwimlaneHeader(view);
+			header.querySelector<HTMLButtonElement>(".kanban-view__column-collapse-button")!.click();
+			(view as any).config.set.mockClear();
+			header.click();
+			expect((view as any).config.set).not.toHaveBeenCalled();
+		});
+
 		it("leaves a flat column collapsed on phones, where its button keeps its full size", async () => {
 			document.body.classList.add("is-mobile");
 			const column = await (makeView() as any).createColumn("open", [], [], "status");
 			column.querySelector(".kanban-view__column-header").click();
 			expect(column.dataset.collapsed).toBe("true");
+		});
+	});
+
+	describe("a touch let go on a collapsed swimlane column's header", () => {
+		const elementFromPoint = document.elementFromPoint;
+		beforeEach(() => {
+			jest.useFakeTimers();
+			(Platform as { isMobile: boolean }).isMobile = true;
+			document.elementFromPoint = () => null;
+		});
+		afterEach(() => {
+			jest.useRealTimers();
+			(Platform as { isMobile: boolean }).isMobile = false;
+			document.elementFromPoint = elementFromPoint;
+			document.body.empty();
+		});
+
+		const touch = (header: HTMLElement, type: string) => {
+			const event = new Event(type, { bubbles: true, cancelable: true });
+			const point = [{ clientX: 10, clientY: 10 }];
+			Object.defineProperties(event, { touches: { value: type === "touchend" ? [] : point }, changedTouches: { value: point } });
+			header.dispatchEvent(event);
+			return event;
+		};
+
+		it("does not also click the header after a long press picked the column up", async () => {
+			const header = await collapsedSwimlaneHeader();
+			touch(header, "touchstart");
+			jest.advanceTimersByTime(400);
+			expect(touch(header, "touchend").defaultPrevented).toBe(true);
+		});
+
+		it("lets a short tap through to click the header", async () => {
+			const header = await collapsedSwimlaneHeader();
+			touch(header, "touchstart");
+			jest.advanceTimersByTime(100);
+			expect(touch(header, "touchend").defaultPrevented).toBe(false);
 		});
 	});
 
