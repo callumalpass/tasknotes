@@ -36,7 +36,13 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 - Added a per-view option to hide the task description indicator in [Task List](https://tasknotes.dev/views/task-list/#task-description-indicator) and [Kanban](https://tasknotes.dev/views/kanban-view/#kanban-specific-options) views. Thanks to @Akilaydin for implementing.
 
+## Changed
+
+- (#2835) [Auto-archive delays](https://tasknotes.dev/features/task-management/#auto-archiving) can now be set to up to one year per status. Thanks to @Alireza-RS for the suggestion.
+
 ## Fixed
 
 - (#2812) In embedded Task Lists, Auto layout puts wrapped properties below the title so dates and other properties leave room for the task name. Thanks to @alentangzy-jpg for reporting.
 - (#2814) Fixed Kanban columns snapping back to a task when scrolling after an inline edit or modal save. Thanks to @Ender367 for reporting.
+- (Discussion #2664) Narrow Agenda cards show the full time range and its badges on a line above attachments and other properties. Thanks to @dh-gh-1 for the suggestion.
+- (#2833) TaskNotes now compiles each mdbase validator only when it is first needed, reducing startup time. Thanks to @Alireza-RS for reporting and measuring the slowdown.
