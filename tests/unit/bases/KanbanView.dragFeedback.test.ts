@@ -47,6 +47,26 @@ describe("Kanban drag feedback", () => {
 		expect(view.boardEl.scrollTop).toBe(76);
 	});
 
+	it("restores each cell's own scroll position when names contain colons", () => {
+		const view = makeView();
+		view.rootElement = document.createElement("div");
+		view.boardEl = view.rootElement.createDiv();
+		function cell(lane: string, column: string) {
+			return view.boardEl.createDiv({
+				cls: "kanban-view__swimlane-column",
+				attr: { "data-column": column, "data-swimlane": lane },
+			}).createDiv({ cls: "kanban-view__tasks-container" });
+		}
+		const first = cell("A", "B::C");
+		const second = cell("A:B:", "C");
+		first.scrollTop = 60;
+		second.scrollTop = 125;
+		const saved = view.getEphemeralState();
+		first.scrollTop = second.scrollTop = 0;
+		view.setEphemeralState(saved);
+		expect([first.scrollTop, second.scrollTop]).toEqual([60, 125]);
+	});
+
 	it.each(["draggedTaskPath", "structureDragActive", "touchDragActive"])("defers direct renders during %s", async state => {
 		const view = makeView();
 		view.boardEl = document.createElement("div");
