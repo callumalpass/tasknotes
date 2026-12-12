@@ -47,7 +47,7 @@ describe("Kanban drag feedback", () => {
 		expect(view.boardEl.scrollTop).toBe(76);
 	});
 
-	it.failing("restores each cell's own scroll position when names contain colons", () => {
+	it("restores each cell's own scroll position when names contain colons", () => {
 		const view = makeView();
 		view.rootElement = document.createElement("div");
 		view.boardEl = view.rootElement.createDiv();

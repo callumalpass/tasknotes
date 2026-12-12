@@ -530,7 +530,7 @@ export class KanbanView extends BasesViewBase {
 				const columnKey = cell.getAttribute("data-column");
 				const swimlaneKey = cell.getAttribute("data-swimlane");
 				if (columnKey && swimlaneKey) {
-					const cellKey = `${swimlaneKey}:${columnKey}`;
+					const cellKey = this.getSortScopeKey(columnKey, swimlaneKey);
 					const tasksContainer = cell.querySelector(
 						".kanban-view__tasks-container"
 					) as HTMLElement;
@@ -623,7 +623,7 @@ export class KanbanView extends BasesViewBase {
 					const columnKey = cell.getAttribute("data-column");
 					const swimlaneKey = cell.getAttribute("data-swimlane");
 					if (columnKey && swimlaneKey) {
-						const cellKey = `${swimlaneKey}:${columnKey}`;
+						const cellKey = this.getSortScopeKey(columnKey, swimlaneKey);
 						if (columnScroll[cellKey] !== undefined) {
 							const tasksContainer = cell.querySelector(
 								".kanban-view__tasks-container"
@@ -887,10 +887,6 @@ export class KanbanView extends BasesViewBase {
 		return "::" + JSON.stringify(groupKey);
 	}
 
-	private getColumnScrollerKey(groupKey: string, swimLaneKey: string | null = null): string {
-		return swimLaneKey === null ? groupKey : `${swimLaneKey}:${groupKey}`;
-	}
-
 	private getVisibleSortScopePaths(
 		groupKey: string,
 		swimLaneKey: string | null = null
@@ -914,7 +910,7 @@ export class KanbanView extends BasesViewBase {
 	}
 
 	private hasVirtualScrollerForScope(groupKey: string, swimLaneKey: string | null): boolean {
-		return this.columnScrollers.has(this.getColumnScrollerKey(groupKey, swimLaneKey));
+		return this.columnScrollers.has(this.getSortScopeKey(groupKey, swimLaneKey));
 	}
 
 	private canFastPatchManualOrderDrop(
@@ -1004,7 +1000,7 @@ export class KanbanView extends BasesViewBase {
 			return false;
 		}
 
-		const scroller = this.columnScrollers.get(this.getColumnScrollerKey(groupKey, swimLaneKey));
+		const scroller = this.columnScrollers.get(this.getSortScopeKey(groupKey, swimLaneKey));
 		if (scroller) {
 			const reordered = scroller.reorderItems({
 				movedKeys: [draggedPath],
@@ -1095,10 +1091,10 @@ export class KanbanView extends BasesViewBase {
 		}
 
 		const sourceScroller = this.columnScrollers.get(
-			this.getColumnScrollerKey(sourceGroupKey, sourceSwimLaneKey)
+			this.getSortScopeKey(sourceGroupKey, sourceSwimLaneKey)
 		);
 		const targetScroller = this.columnScrollers.get(
-			this.getColumnScrollerKey(targetGroupKey, targetSwimLaneKey)
+			this.getSortScopeKey(targetGroupKey, targetSwimLaneKey)
 		);
 		const targetInsertOptions = {
 			items: [task],
@@ -1969,7 +1965,7 @@ export class KanbanView extends BasesViewBase {
 				if (tasks.length >= this.VIRTUAL_SCROLL_THRESHOLD) {
 					await this.createVirtualSwimLaneCell(
 						tasksContainer,
-						`${swimLaneKey}:${columnKey}`,
+						this.getSortScopeKey(columnKey, swimLaneKey),
 						tasks,
 						visibleProperties
 					);
@@ -4869,7 +4865,7 @@ export class KanbanView extends BasesViewBase {
 			);
 			const key =
 				column?.dataset.group ??
-				this.getColumnScrollerKey(
+				this.getSortScopeKey(
 					column?.dataset.column ?? "",
 					column?.dataset.swimlane ?? null
 				);
@@ -4916,7 +4912,7 @@ export class KanbanView extends BasesViewBase {
 				cards.sort((first, second) => Math.abs(first.getBoundingClientRect().top - sourceY) - Math.abs(second.getBoundingClientRect().top - sourceY));
 				if (cards[0]?.dataset.taskPath) return cards[0].dataset.taskPath;
 				for (const destination of destinations) {
-					const key = destination.dataset.group ?? this.getColumnScrollerKey(destination.dataset.column ?? "", destination.dataset.swimlane ?? null);
+					const key = destination.dataset.group ?? this.getSortScopeKey(destination.dataset.column ?? "", destination.dataset.swimlane ?? null);
 					const virtual = this.columnScrollers.get(key)?.getItems();
 					if (virtual?.length) return virtual[0].path;
 				}
