@@ -99,14 +99,14 @@ afterEach(() => {
 });
 
 describe("Kanban swimlane names in a bar above each lane", () => {
-	it.failing("starts the column headers at the left edge, with no corner cell for a label column", async () => {
+	it("starts the column headers at the left edge, with no corner cell for a label column", async () => {
 		const { header } = await openBoard();
 
 		expect(header().firstElementChild?.classList.contains("kanban-view__column-header-cell")).toBe(true);
 		expect(header().querySelector(".kanban-view__swimlane-label")).toBeNull();
 	});
 
-	it.failing("lays out every lane with the status columns only", async () => {
+	it("lays out every lane with the status columns only", async () => {
 		const { lanes } = await openBoard({ columnWidth: 300 });
 
 		expect(lanes()).toHaveLength(2);
@@ -125,7 +125,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		expect(first.querySelectorAll(":scope > .kanban-view__swimlane-column")).toHaveLength(2);
 	});
 
-	it.failing("should show a task total for each lane, including empty lanes", async () => {
+	it("should show a task total for each lane, including empty lanes", async () => {
 		const { bar } = await openBoard();
 
 		const count = () => bar("Waiting on the quarterly release review").querySelector(".kanban-view__swimlane-count")?.textContent;
@@ -133,7 +133,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		expect(bar("Later").querySelector(".kanban-view__swimlane-count")?.textContent).toBe("0 tasks");
 	});
 
-	it.failing("should use the singular when a lane gains its first task", async () => {
+	it("should use the singular when a lane gains its first task", async () => {
 		const { bar, internals } = await openBoard();
 
 		internals.sortScopeTaskPaths.set(internals.getSortScopeKey("open", "Later"), ["moved.md"]);
@@ -142,7 +142,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		expect(bar("Later").querySelector(".kanban-view__swimlane-count")?.textContent).toBe("1 task");
 	});
 
-	it.failing("takes drops on each column of a lane's bar into that column and lane", async () => {
+	it("takes drops on each column of a lane's bar into that column and lane", async () => {
 		const { bar, internals } = await openBoard({ realDropHandlers: true });
 		internals.handleTaskDrop = jest.fn();
 		internals.performOptimisticReorder = jest.fn(() => false);
@@ -161,7 +161,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		]);
 	});
 
-	it.failing("should target the column and lane under a dragged card on touch", async () => {
+	it("should target the column and lane under a dragged card on touch", async () => {
 		const { board, bar, internals } = await openBoard();
 		const doneSlot = bar("Later").querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot")[1];
 		const card = board.querySelector<HTMLElement>(".kanban-view__card-wrapper")!;
@@ -173,7 +173,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		expect(internals.findDropTargetAt(0, 0)).toMatchObject({ groupKey: "done", swimLaneKey: "Later" });
 	});
 
-	it.failing("should pin the bar below the measured headers and fit the visible board", async () => {
+	it("should pin the bar below the measured headers and fit the visible board", async () => {
 		const { board, header, internals } = await openBoard({ boardWidth: 600 });
 		board.style.padding = "0 8px";
 		Object.defineProperty(header(), "offsetHeight", { value: 43 });
@@ -183,7 +183,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		expect(board.style.getPropertyValue("--kanban-swimlane-board-width")).toBe("584px");
 	});
 
-	it.failing("gives narrow boards the whole width for a task column", async () => {
+	it("gives narrow boards the whole width for a task column", async () => {
 		const { board } = await openBoard({ boardWidth: 360, columnWidth: 400 });
 
 		expect(board.style.getPropertyValue("--kanban-column-width")).toBe("344px");
@@ -191,7 +191,7 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 });
 
 describe("Kanban swimlane add buttons in the name bar", () => {
-	it.failing("offers each lane's add buttons in its bar, one per column, instead of at the foot of its cells", async () => {
+	it("offers each lane's add buttons in its bar, one per column, instead of at the foot of its cells", async () => {
 		const { board, bar } = await openBoard({ realAddButtons: true });
 
 		const barButtons = (lane: string) =>
@@ -204,7 +204,7 @@ describe("Kanban swimlane add buttons in the name bar", () => {
 		expect(board.querySelectorAll(".kanban-view__swimlane-column .kanban-view__add-task-button")).toHaveLength(0);
 	});
 
-	it.failing("opens a new task for the button's own column and swimlane", async () => {
+	it("opens a new task for the button's own column and swimlane", async () => {
 		const { bar, internals } = await openBoard({ realAddButtons: true });
 		internals.openTaskCreationForKanbanCell = jest.fn();
 
@@ -213,7 +213,7 @@ describe("Kanban swimlane add buttons in the name bar", () => {
 		expect(internals.openTaskCreationForKanbanCell).toHaveBeenCalledWith("status", "done", "Later");
 	});
 
-	it.failing("marks a collapsed column's stretch of every bar as collapsed", async () => {
+	it("marks a collapsed column's stretch of every bar as collapsed", async () => {
 		const { header, bar, internals } = await openBoard();
 
 		header().querySelector('[data-column-key="done"]')!.classList.add("kanban-view__column--collapsed");
