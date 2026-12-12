@@ -10600,6 +10600,11 @@ msgctxt "settings.appearance.uiElements.showTaskCardInNote.name"
 msgid "Show task card in note"
 msgstr "Show task card in note"
 
+#: src/bases/registration.ts
+msgctxt "Task card view option"
+msgid "Show task description indicator"
+msgstr "Show task description indicator"
+
 #: src/settings/native/creation.ts
 msgctxt "settings.native.showTheDetailsEditorBesideTheFieldsOnScreens"
 msgid "Show the details editor beside the fields on screens 900px or wider."

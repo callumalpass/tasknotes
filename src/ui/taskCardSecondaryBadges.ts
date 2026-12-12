@@ -23,6 +23,7 @@ import { type TaskCardPresentationOptions } from "./taskCardPresentation";
 export interface TaskCardSecondaryBadgeOptions {
 	propertyLabels?: TaskCardPresentationOptions["propertyLabels"];
 	showSecondaryBadges?: boolean;
+	showDescriptionIndicator?: boolean;
 }
 
 export interface TaskCardSecondaryBadgeHandlers {
@@ -411,7 +412,7 @@ export function renderTaskCardSecondaryBadges(options: RenderTaskCardSecondaryBa
 		});
 	}
 
-	if (hasDetails) {
+	if (hasDetails && propertyOptions.showDescriptionIndicator !== false) {
 		createBadgeIndicator({
 			container: badgesContainer,
 			className: "task-card__details-indicator",
@@ -633,7 +634,7 @@ export function updateTaskCardSecondaryBadges(options: UpdateTaskCardSecondaryBa
 	});
 
 	updateBadgeIndicator(card, ".task-card__details-indicator", {
-		shouldExist: hasDetails,
+		shouldExist: hasDetails && propertyOptions.showDescriptionIndicator !== false,
 		className: "task-card__details-indicator",
 		icon: "file-text",
 		tooltip: tTaskCard(plugin, "detailsTooltip"),
