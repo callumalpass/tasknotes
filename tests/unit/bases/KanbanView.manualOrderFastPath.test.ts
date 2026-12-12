@@ -82,7 +82,18 @@ describe("Manual order in Kanban cells with double colons in their names", () =>
 		const view = openBoard();
 		view.setSortScopePathsForScope("C", "A::B", []);
 		view.setSortScopePathsForScope("D", "A::B", ["third.md"]);
-		expect(["B::C", "C", "D"].map(key => view.getVisibleColumnTaskCount(key))).toEqual([2, 0, 1]);
+		const board = document.createElement("div");
+		view.boardEl = board;
+		const counts = ["B::C", "C", "D"].map(key => {
+			const header = board.createDiv({
+				cls: "kanban-view__column-header-cell",
+				attr: { "data-column-key": key },
+			});
+			const count = header.createDiv({ cls: "kanban-view__column-count" });
+			view.updateCountDisplaysForScope(key, "A::B");
+			return count.textContent?.trim();
+		});
+		expect(counts).toEqual(["(2)", "(0)", "(1)"]);
 	});
 
 	it("should keep a longer lane's cards out of the shorter lane's total", () => {

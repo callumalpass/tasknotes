@@ -864,7 +864,6 @@ export class KanbanView extends BasesViewBase {
 		return swimLaneKey === null ? groupKey : this.getSwimLaneScopePrefix(swimLaneKey) + JSON.stringify(groupKey);
 	}
 
-	// Either name can contain the separator, so match only complete quoted names.
 	private getSwimLaneScopePrefix(swimLaneKey: string): string {
 		return JSON.stringify(swimLaneKey) + "::";
 	}
