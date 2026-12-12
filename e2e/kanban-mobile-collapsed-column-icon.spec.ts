@@ -180,31 +180,60 @@ test.describe('in the phone app', () => {
     await instance.page.evaluate(() => document.body.classList.add('is-mobile'));
   });
 
-  test('a long press on a collapsed column\'s header picks the column up to move it', async () => {
-    await showBase(basePath);
-    await collapseColumn('open');
-    const order = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell`).evaluateAll(cells => cells.map(cell => (cell as HTMLElement).dataset.columnKey));
-    expect((await order()).indexOf('open'), 'the collapsed column starts left of "done"').toBeLessThan((await order()).indexOf('done'));
-    const press = (await header('open').locator('.kanban-view__column-icon').boundingBox())!;
-    const target = (await header('done').boundingBox())!;
+  const withTouch = async (drive: (touch: (type: string, point?: { x: number; y: number }) => Promise<void>) => Promise<void>) => {
     const cdp = await instance.page.context().newCDPSession(instance.page);
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     try {
-      const start = { x: press.x + press.width / 2, y: press.y + press.height / 2, id: 1 };
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
-      await instance.page.waitForTimeout(600);
-      for (let step = 1; step <= 8; step++) {
-        const x = start.x + ((target.x + target.width * 0.75 - start.x) * step) / 8;
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start, x }] });
-      }
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await drive(async (type, point) => {
+        await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [{ ...point, id: 1 }] : [] });
+      });
     } finally {
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await cdp.detach();
     }
+  };
+  const iconCentre = async (key: string) => {
+    const iconEl = header(key).locator('.kanban-view__column-icon');
+    await iconEl.scrollIntoViewIfNeeded();
+    const icon = (await iconEl.boundingBox())!;
+    return { x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 };
+  };
+  const pickedUp = (key: string) => expect(header(key)).toHaveClass(/kanban-view__touch-drag-source/);
+
+  test('a long press on a collapsed column\'s header picks the column up to move it', async () => {
+    await showBase(basePath);
+    await collapseColumn('open');
+    const order = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell`).evaluateAll(cells => cells.map(cell => (cell as HTMLElement).dataset.columnKey));
+    const before = await order();
+    expect(before.indexOf('open'), 'the collapsed column starts left of "done"').toBeLessThan(before.indexOf('done'));
+    const start = await iconCentre('open');
+    const target = (await header('done').boundingBox())!;
+    await withTouch(async touch => {
+      await touch('touchStart', start);
+      await pickedUp('open');
+      for (let step = 1; step <= 8; step++) {
+        await touch('touchMove', { ...start, x: start.x + ((target.x + target.width * 0.75 - start.x) * step) / 8 });
+      }
+      await touch('touchEnd');
+    });
     await expect.poll(async () => {
       const columns = await order();
       return columns.indexOf('open') > columns.indexOf('done');
     }, { message: 'the collapsed column moved past "done"' }).toBe(true);
+  });
+
+  test('a long press on a collapsed column\'s header let go without moving leaves the column collapsed', async () => {
+    await showBase(basePath);
+    await collapseColumn('open');
+    const start = await iconCentre('open');
+    await withTouch(async touch => {
+      await touch('touchStart', start);
+      await pickedUp('open');
+      await touch('touchEnd');
+    });
+    await expect(header('open')).not.toHaveClass(/kanban-view__touch-drag-source/);
+    await instance.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(collapseButton('open')).toHaveAttribute('aria-expanded', 'false');
+    await expect(header('open')).toHaveClass(/kanban-view__column--collapsed/);
   });
 });
