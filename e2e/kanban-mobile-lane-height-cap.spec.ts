@@ -53,26 +53,30 @@ test.afterAll(async () => {
   }
 });
 
-const lastCardOverhang = (lane: string) => instance.page.locator(activeBoard).evaluate(async (board, lane) => {
+const lastCardVisibility = (lane: string) => instance.page.locator(activeBoard).evaluate(async (board, lane) => {
   const row = board.querySelector(`.kanban-view__swimlane-column[data-swimlane="${lane}"]`)!.closest<HTMLElement>('.kanban-view__swimlane-row')!;
   for (const scroller of [board, ...row.querySelectorAll<HTMLElement>('.kanban-view__tasks-container')]) scroller.scrollTop = scroller.scrollHeight;
   await new Promise(requestAnimationFrame);
   const cards = [...row.querySelectorAll<HTMLElement>('.kanban-view__card-wrapper')];
   const cardIndex = (card: HTMLElement) => Number(card.dataset.virtualIndex ?? cards.indexOf(card));
   const lastCard = cards.reduce((last, card) => cardIndex(card) >= cardIndex(last) ? card : last);
+  lastCard.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  await new Promise(requestAnimationFrame);
   const rowBox = row.getBoundingClientRect();
+  const box = lastCard.getBoundingClientRect();
+  const center = box.left + box.width / 2;
   return {
     shownCards: cardIndex(lastCard) + 1,
     rowTallerThanLimit: rowBox.height > 300,
-    overhang: Math.max(0, Math.round(lastCard.getBoundingClientRect().bottom - rowBox.bottom)),
+    reachable: [box.top + 2, box.bottom - 2].every(y => lastCard.contains(document.elementFromPoint(center, y))),
   };
 }, lane);
 
 test('on mobile, the last card of a long swimlane is not cut off by the swimlane', async () => {
-  await expect.poll(() => lastCardOverhang('Busy')).toEqual({ shownCards: 14, rowTallerThanLimit: true, overhang: 0 });
+  await expect.poll(() => lastCardVisibility('Busy')).toEqual({ shownCards: 14, rowTallerThanLimit: true, reachable: true });
 });
 
 test('on mobile, the last card of a swimlane with many cards is not cut off', async () => {
   await expect(instance.page.locator(`${activeBoard} .kanban-view__tasks-container--virtual`)).toHaveCount(1);
-  await expect.poll(() => lastCardOverhang('Crowded')).toEqual({ shownCards: 24, rowTallerThanLimit: true, overhang: 0 });
+  await expect.poll(() => lastCardVisibility('Crowded')).toEqual({ shownCards: 24, rowTallerThanLimit: true, reachable: true });
 });
