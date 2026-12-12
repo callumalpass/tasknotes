@@ -170,9 +170,12 @@ test.describe('in the phone app', () => {
     }, { timeout: 60000 }).toEqual([on, true]);
   };
 
+  // The phone app picks its phone or tablet layout from the window size as it starts.
   test.beforeAll(async () => {
+    await setObsidianViewport(instance.page, { width: 420, height: 800 });
     await setPhoneApp(true);
-    await setObsidianViewport(instance.page, { width: 700, height: 800 });
+    await setObsidianViewport(instance.page, { width: 420, height: 800 });
+    await expect(instance.page.locator('body')).toHaveClass(/\bis-phone\b/);
   });
 
   test.afterAll(async () => {
@@ -205,9 +208,10 @@ test.describe('in the phone app', () => {
     await collapseColumn('open');
     const order = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell`).evaluateAll(cells => cells.map(cell => (cell as HTMLElement).dataset.columnKey));
     const before = await order();
-    expect(before.indexOf('open'), 'the collapsed column starts left of "done"').toBeLessThan(before.indexOf('done'));
+    const neighbour = before[before.indexOf('open') + 1];
+    expect(neighbour, 'a column to the right of the collapsed one').toBeTruthy();
     const start = await iconCentre('open');
-    const target = (await header('done').boundingBox())!;
+    const target = (await header(neighbour).boundingBox())!;
     await withTouch(async touch => {
       await touch('touchStart', start);
       await pickedUp('open');
@@ -218,8 +222,8 @@ test.describe('in the phone app', () => {
     });
     await expect.poll(async () => {
       const columns = await order();
-      return columns.indexOf('open') > columns.indexOf('done');
-    }, { message: 'the collapsed column moved past "done"' }).toBe(true);
+      return columns.indexOf('open') > columns.indexOf(neighbour);
+    }, { message: 'the collapsed column moved past its right-hand neighbour' }).toBe(true);
   });
 
   test('a long press on a collapsed column\'s header let go without moving leaves the column collapsed', async () => {
