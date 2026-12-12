@@ -61,6 +61,7 @@ const header = (key: string) => instance.page.locator(`${activeBoard} .kanban-vi
 const collapseButton = (key: string) => header(key).locator('.kanban-view__column-collapse-button');
 const toggleAndWaitForRender = async (key: string, toggle: () => Promise<void>) => {
   const beforeRender = await collapseButton(key).elementHandle();
+  if (!beforeRender) throw new Error("Missing column collapse button");
   try {
     await toggle();
     // The saved collapse state re-renders the board. A click on the old header is lost.
@@ -185,11 +186,12 @@ test.describe('in the phone app', () => {
     await setPhoneApp(false);
   });
 
-  const withTouch = async (drive: (touch: (type: string, point?: { x: number; y: number }) => Promise<void>) => Promise<void>) => {
+  type Touch = (...event: ['touchStart' | 'touchMove', { x: number; y: number }] | ['touchEnd']) => Promise<void>;
+  const withTouch = async (drive: (touch: Touch) => Promise<void>) => {
     const cdp = await instance.page.context().newCDPSession(instance.page);
     try {
       await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-      await drive(async (type, point) => {
+      await drive(async (...[type, point]) => {
         await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [{ ...point, id: 1 }] : [] });
       });
     } finally {
@@ -221,7 +223,7 @@ test.describe('in the phone app', () => {
     const order = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell`).evaluateAll(cells => cells.map(cell => (cell as HTMLElement).dataset.columnKey));
     const before = await order();
     const neighbour = before[before.indexOf('open') + 1];
-    expect(neighbour, 'a column to the right of the collapsed one').toBeTruthy();
+    if (!neighbour) throw new Error('Expected a column to the right of the collapsed one');
     const start = await iconCentre('open');
     const target = (await header(neighbour).boundingBox())!;
     await withTouch(async touch => {
