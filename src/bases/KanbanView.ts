@@ -4677,7 +4677,10 @@ export class KanbanView extends BasesViewBase {
 		container.setAttribute("aria-expanded", "false");
 		const reveal = () => {
 			if (container.getAttribute("aria-expanded") === "true") return;
-			const popover = openPopover({ anchor: container, app,
+			const popover = openPopover({
+				anchor: container,
+				app,
+				resolveAnchor: () => container.isConnected ? container : null,
 				onClose: () => container.setAttribute("aria-expanded", "false"),
 			});
 			popover.el.setAttribute("role", "dialog");
