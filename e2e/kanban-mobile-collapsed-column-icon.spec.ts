@@ -161,3 +161,58 @@ test('on phones, a collapsed column with no status icon keeps its full-size coll
   await expect.poll(() => collapseButton('Today').evaluate(button => button.getBoundingClientRect().width),
     { message: 'collapse button touch width (px)' }).toBeGreaterThanOrEqual(40);
 });
+
+test.describe('in the phone app', () => {
+  // Switching the phone app on or off reloads Obsidian into a new page.
+  const setPhoneApp = async (on: boolean) => {
+    const isOn = await instance.page.evaluate(() => document.body.classList.contains('emulate-mobile')).catch(() => null);
+    if (isOn !== on) await instance.page.evaluate(on => (window as any).app.emulateMobile(on), on).catch(() => undefined);
+    await expect.poll(async () => {
+      const page = instance.page.context().pages().find(candidate => !candidate.isClosed() && candidate.url().startsWith('app://'));
+      if (!page) return null;
+      instance.page = page;
+      return page.evaluate(() => [
+        document.body.classList.contains('emulate-mobile'),
+        (window as any).app?.plugins?.plugins?.tasknotes?.initializationComplete === true,
+      ]).catch(() => null);
+    }, { timeout: 60000 }).toEqual([on, true]);
+  };
+
+  test.beforeAll(async () => {
+    await setPhoneApp(true);
+    await setObsidianViewport(instance.page, { width: 700, height: 800 });
+  });
+
+  test.afterAll(async () => {
+    await setPhoneApp(false);
+    await instance.page.evaluate(() => document.body.classList.add('is-mobile'));
+  });
+
+  test('a long press on a collapsed column\'s header picks the column up to move it', async () => {
+    await showBase(basePath);
+    await collapseColumn('open');
+    const order = () => instance.page.locator(`${activeBoard} .kanban-view__column-header-cell`).evaluateAll(cells => cells.map(cell => (cell as HTMLElement).dataset.columnKey));
+    expect((await order()).indexOf('open'), 'the collapsed column starts left of "done"').toBeLessThan((await order()).indexOf('done'));
+    const press = (await header('open').locator('.kanban-view__column-icon').boundingBox())!;
+    const target = (await header('done').boundingBox())!;
+    const cdp = await instance.page.context().newCDPSession(instance.page);
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    try {
+      const start = { x: press.x + press.width / 2, y: press.y + press.height / 2, id: 1 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+      await instance.page.waitForTimeout(600);
+      for (let step = 1; step <= 8; step++) {
+        const x = start.x + ((target.x + target.width * 0.75 - start.x) * step) / 8;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...start, x }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally {
+      await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await cdp.detach();
+    }
+    await expect.poll(async () => {
+      const columns = await order();
+      return columns.indexOf('open') > columns.indexOf('done');
+    }, { message: 'the collapsed column moved past "done"' }).toBe(true);
+  });
+});
