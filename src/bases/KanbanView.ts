@@ -2247,10 +2247,10 @@ export class KanbanView extends BasesViewBase {
 			board.style.setProperty("--kanban-swimlane-board-width", `${contentWidth}px`);
 			const template = tracks.join(" ");
 			const columnStretches = [":scope > .kanban-view__swimlane-column", ":scope > .kanban-view__swimlane-label > .kanban-view__swimlane-label-slot"];
-			for (const row of Array.from(board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row"))) {
+			for (const row of board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row")) {
 				row.style.gridTemplateColumns = template;
 				for (const selector of columnStretches) {
-					Array.from(row.querySelectorAll<HTMLElement>(selector)).forEach((cell, index) => {
+					row.querySelectorAll<HTMLElement>(selector).forEach((cell, index) => {
 						cell.classList.toggle("kanban-view__column--collapsed", collapsed[index] ?? false);
 					});
 				}
