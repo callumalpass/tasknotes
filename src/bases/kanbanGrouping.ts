@@ -180,13 +180,13 @@ export function formatKanbanColumnCount(
 	const normalizedLimit = normalizeWipLimitValue(wipLimit);
 	if (normalizedLimit === null) {
 		return {
-			text: ` (${uiNumber(taskCount)})`,
+			text: uiNumber(taskCount),
 			isExceeded: false,
 		};
 	}
 
 	return {
-		text: ` (${uiNumber(taskCount)}/${uiNumber(normalizedLimit)})`,
+		text: `${uiNumber(taskCount)}/${uiNumber(normalizedLimit)}`,
 		isExceeded: taskCount > normalizedLimit,
 	};
 }

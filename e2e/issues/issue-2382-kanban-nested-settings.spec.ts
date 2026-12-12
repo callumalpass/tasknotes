@@ -46,7 +46,7 @@ async function renderBase(name: string, content: string, swimlanes = false) {
   await expect(columns).toHaveCount(4);
   expect(await columns.evaluateAll((elements, attribute) => elements.map(el => el.getAttribute(attribute)),
     swimlanes ? 'data-column-key' : 'data-group')).toEqual(shopping);
-  await expect(instance.page.locator('.workspace-leaf.mod-active .kanban-view__column-count').filter({ hasText: '(2)' })).toHaveCount(1);
+  await expect(instance.page.locator('.workspace-leaf.mod-active .kanban-view__column-count').filter({ hasText: /^2$/ })).toHaveCount(1);
   // Reading/rendering must not migrate or rewrite the existing YAML.
   expect(await instance.page.evaluate(async path => {
     const app = (window as any).app;
