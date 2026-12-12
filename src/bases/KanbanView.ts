@@ -2114,6 +2114,12 @@ export class KanbanView extends BasesViewBase {
 			const collapsed = !column.classList.contains("kanban-view__column--collapsed");
 			this.setColumnsCollapsed(new Map([[column, collapsed]]));
 		});
+		// Phones narrow this button, so the rest of the collapsed header takes the tap while a long press still moves the column
+		header.addEventListener("click", () => {
+			if (header.ownerDocument.body.classList.contains("is-mobile") && column.classList.contains("kanban-view__column--collapsed")) {
+				this.setColumnsCollapsed(new Map([[column, false]]));
+			}
+		});
 	}
 
 	private showColumnCollapseMenu(point: MenuPoint, column: HTMLElement): void {

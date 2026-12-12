@@ -731,12 +731,6 @@ body.is-mobile .tasknotes-plugin .kanban-view__column-header-cell.kanban-view__c
     min-width: var(--tn-control-sm);
 }
 
-body.is-mobile .tasknotes-plugin .kanban-view__column-header-cell.kanban-view__column--collapsed > .kanban-view__column-icon ~ .kanban-view__column-collapse-button::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-}
-
 body.is-mobile .tasknotes-plugin .kanban-view__board--swimlanes {
     --kanban-swimlane-label-width: 72px;
     --kanban-column-width: minmax(156px, 64vw);
