@@ -140,6 +140,31 @@ describe("Bases filter defaults", () => {
 		});
 	});
 
+	it("uses the current local day for equality on a mapped due field", () => {
+		jest.useFakeTimers().setSystemTime(new Date(2026, 4, 20, 23, 30));
+		try {
+			const options = {
+				config: {
+					filters: {
+						and: [
+							'note.deadline == today()',
+							'note.scheduled >= today()',
+							'note.title == today()',
+						],
+					},
+				},
+				fieldMapper: createFieldMapper({ due: "deadline" }),
+				taskTag: "task",
+			};
+			expect(extractBasesFilterDefaults(options)).toEqual({ deadline: "2026-05-20" });
+
+			jest.setSystemTime(new Date(2026, 4, 21, 0, 30));
+			expect(extractBasesFilterDefaults(options)).toEqual({ deadline: "2026-05-21" });
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	it("skips this.file.asLink defaults when no current file link is available", () => {
 		const defaults = extractBasesFilterDefaults({
 			config: {
