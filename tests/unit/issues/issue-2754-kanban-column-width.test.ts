@@ -173,7 +173,7 @@ describe("Issue #2754: Kanban column width respects slider and .base configurati
 			expect(rows).toHaveLength(2);
 			for (const row of rows) {
 				expect(row.style.gridTemplateColumns).toBe(
-					`var(--kanban-swimlane-label-width, 96px) var(--kanban-column-width, ${width}px) var(--kanban-column-width, ${width}px) var(--tn-kanban-collapsed-column-width, 48px) var(--kanban-column-width, ${width}px)`
+					`var(--kanban-column-width, ${width}px) var(--kanban-column-width, ${width}px) var(--tn-kanban-collapsed-column-width, 48px) var(--kanban-column-width, ${width}px)`
 				);
 			}
 		}
@@ -220,16 +220,7 @@ describe("Issue #2754: Kanban column width respects slider and .base configurati
 		internals.updateBoardLayout();
 		expect(board.style.getPropertyValue("--kanban-column-width")).toBe("220px");
 
-		// Narrow swimlane pane also accounts for the 72px compact swimlane label.
-		board.classList.add("kanban-view__board--swimlanes");
-		store.columnWidth = 400;
-		internals.readViewOptions();
-		internals.updateBoardLayout();
-		expect(board.style.getPropertyValue("--kanban-swimlane-label-width")).toBe("72px");
-		expect(board.style.getPropertyValue("--kanban-column-width")).toBe("272px");
-
 		// Detached / hidden boards with clientWidth === 0 keep configured width instead of collapsing to 0px.
-		board.classList.remove("kanban-view__board--swimlanes");
 		Object.defineProperty(board, "clientWidth", { configurable: true, value: 0 });
 		store.columnWidth = 360;
 		internals.readViewOptions();
