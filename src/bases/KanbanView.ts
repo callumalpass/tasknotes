@@ -13,7 +13,7 @@ import { uiText } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Legacy Bases view rendering narrows DOM references through lifecycle checks. */
 import { Menu, Notice, Platform, setIcon, setTooltip, TFile } from "obsidian";
-import { openPopover } from "../ui/kit/popover";
+import { isMobileLayout, openPopover } from "../ui/kit/popover";
 import type { BasesView, BasesViewFactory } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { BasesViewBase } from "./BasesViewBase";
@@ -1862,6 +1862,11 @@ export class KanbanView extends BasesViewBase {
 			headerCell.dataset.empty = String((columnTaskCounts.get(columnKey) ?? 0) === 0);
 			this.renderColumnCount(headerCell, columnKey, columnTaskCounts.get(columnKey) ?? 0);
 			this.createColumnCollapseButton(headerCell, headerCell, columnKey, groupByPropertyId);
+			headerCell.addEventListener("click", () => {
+				if (isMobileLayout(headerCell.ownerDocument) && headerCell.classList.contains("kanban-view__column--collapsed")) {
+					this.setColumnsCollapsed(new Map([[headerCell, false]]));
+				}
+			});
 			this.createAddTaskButton(headerCell, groupByPropertyId, columnKey);
 
 			// Setup column header drag handlers for swimlane mode
@@ -2677,14 +2682,15 @@ export class KanbanView extends BasesViewBase {
 		);
 
 		header.addEventListener("touchend", (e: TouchEvent) => {
+			if (this.longPressTimer) {
+				window.clearTimeout(this.longPressTimer);
+				this.longPressTimer = null;
+			}
+			if (!this.touchDragActive || this.touchDragType !== "column") return;
+
+			// A held press lifted in place would otherwise also click the header
+			e.preventDefault();
 			void (async () => {
-				if (this.longPressTimer) {
-					window.clearTimeout(this.longPressTimer);
-					this.longPressTimer = null;
-				}
-
-				if (!this.touchDragActive || this.touchDragType !== "column") return;
-
 				try {
 					const touch = e.changedTouches[0];
 					if (!touch) {
