@@ -113,7 +113,7 @@ test('should wrap the full name at the visible width in a narrow pane', async ()
   await expectTotalsBelowNames();
 });
 
-test.fail('should show the total and cards below a name taller than the lane height limit', async () => {
+test('should show the total and cards below a name taller than the lane height limit', async () => {
   await setObsidianViewport(instance.page, { width: 560, height: 700 });
   const renameLane = (name: string) => instance.page.evaluate(async ({ path, name }) => {
     const app = (window as any).app;
