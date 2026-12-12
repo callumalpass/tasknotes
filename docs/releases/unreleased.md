@@ -41,5 +41,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (Discussion #2837) New tasks created from a Bases view fill in Scheduled or Due when that date is filtered to equal today. Thanks to @Yefrem-K for suggesting this.
 - (#2812) In embedded Task Lists, Auto layout puts wrapped properties below the title so dates and other properties leave room for the task name. Thanks to @alentangzy-jpg for reporting.
 - (#2814) Fixed Kanban columns snapping back to a task when scrolling after an inline edit or modal save. Thanks to @Ender367 for reporting.
+- (#2822) In Calendar list view, overnight events and timed tasks show their end time on the last day and “All day” on days they cover in full. Thanks to @martin-forge for reporting.
 - (Discussion #2664) Narrow Agenda cards show the full time range and its badges on a line above attachments and other properties. Thanks to @dh-gh-1 for the suggestion.
 - (#2833) TaskNotes now compiles each mdbase validator only when it is first needed, reducing startup time. Thanks to @Alireza-RS for reporting and measuring the slowdown.
+- (#2237) Fixed jumps in long Kanban columns when scrolling, rescheduling, or moving cards between columns. Thanks to @3zra47 and @mccorkle for reporting.

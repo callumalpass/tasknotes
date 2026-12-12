@@ -71,6 +71,7 @@ import { buildExternalCalendarEvents, buildLinkedGoogleEventPredicate, setProvid
 import { acceptsExternalTaskDrop, getExternalTaskDropPath } from "./calendarExternalTaskDrop";
 import {
 	createCalendarListEventCard,
+	getCalendarListContinuationTimeText,
 	type BasesEntryWithGetValue,
 } from "./calendarEventMount";
 import {
@@ -2434,8 +2435,13 @@ export class CalendarView extends BasesViewBase {
 
 	/** List view rows render as the same cards the other TaskNotes views use. */
 	private renderListItem(arg: ItemArg<CalendarEventProps>, inDayPanel = false): Node | null {
+		const event = eventApiFromItem(arg.item);
+		const continuationTimeText = getCalendarListContinuationTimeText(
+			event, arg, this.plugin, this.viewOptions.timeFormat === "12" ? "12" : "24"
+		);
 		const card = createCalendarListEventCard({
-			event: eventApiFromItem(arg.item),
+			event,
+			continuationTimeText,
 			plugin: this.plugin,
 			config: this.config,
 			visibleProperties: this.getVisibleProperties(),
@@ -2462,6 +2468,7 @@ export class CalendarView extends BasesViewBase {
 		}
 		arg.el.classList.toggle("tn-calendar-list-card", card !== null);
 		if (card && task) {
+			const timeText = continuationTimeText ?? arg.timeText;
 			const entry = createElementInDocument(arg.el.ownerDocument, "div");
 			entry.className = "tn-calendar-list-entry";
 			const stamp = entry.createDiv({ cls: "tn-calendar-list-stamp" });
@@ -2473,14 +2480,14 @@ export class CalendarView extends BasesViewBase {
 				marker.setAttribute("aria-hidden", "true");
 				setIcon(marker, "calendar");
 				const scheduled = this.plugin.i18n.translate(messageForKey("ui.taskCard.labels.scheduled"));
-				stamp.setAttribute("aria-label", arg.timeText ? `${scheduled}: ${arg.timeText}` : scheduled);
+				stamp.setAttribute("aria-label", timeText ? `${scheduled}: ${timeText}` : scheduled);
 			}
 			if (arg.item.data?.eventType === "due") {
 				const deadline = this.plugin.i18n.translate(msg({ message: "Deadline", context: "calendar event marker" }));
 				const marker = stamp.createSpan({ cls: "tn-calendar-list-deadline" });
 				marker.setAttribute("aria-hidden", "true");
 				setIcon(marker.createSpan(), "flag-triangle-right");
-				stamp.setAttribute("aria-label", `${deadline}: ${arg.timeText}`);
+				stamp.setAttribute("aria-label", `${deadline}: ${timeText}`);
 			} else if (arg.item.data?.eventType === "timeEntry" && arg.item.end) {
 				const tracked = metadata?.createSpan({ cls: "tn-calendar-list-tracked" });
 				if (tracked && metadata) {
@@ -2492,9 +2499,9 @@ export class CalendarView extends BasesViewBase {
 					card.classList.remove("task-card--metadata-empty");
 				}
 			}
-			if (arg.timeText) {
+			if (timeText) {
 				const time = stamp.createSpan({ cls: "tn-calendar-list-time" });
-				time.textContent = arg.timeText;
+				time.textContent = timeText;
 				if (!inDayPanel) metadata?.classList.add("tn-calendar-list-metadata--timed");
 			}
 			// The card leaves out the date this row stands for (#2612), so the stamp edits it instead.

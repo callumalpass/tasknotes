@@ -1497,6 +1497,7 @@ msgctxt "suggest/FileSuggestHelper: suggest.run display"
 msgid "aliases: {value1}"
 msgstr "aliases: {value1}"
 
+#: src/bases/calendarEventMount.ts
 #: src/ui/ICSCard.ts
 msgctxt "ui.icsCard.allDay"
 msgid "All day"
@@ -13247,6 +13248,11 @@ msgstr "取消跳过实例"
 msgctxt "services/validation: validateOAuthProvider display"
 msgid "Unsupported OAuth provider: {provider}. Supported: {value2}"
 msgstr "不支持的 OAuth 提供方：{provider}。支持：{value2}"
+
+#: src/bases/calendarEventMount.ts
+msgctxt "calendar list event continuation"
+msgid "Until {time}"
+msgstr "截至 {time}"
 
 #: src/bases/helpers.ts
 msgctxt "bases/helpers: createTaskInfoFromProperties title"

@@ -26,7 +26,7 @@ import { renderGroupTitle } from "./groupTitleRenderer";
 import { groupKeyLabel, NONE_GROUP_KEY, TRUE_GROUP_KEY, FALSE_GROUP_KEY } from "./groupKeys";
 import { type LinkServices } from "../ui/renderers/linkRenderer";
 import { showConfirmationModal } from "../modals/ConfirmationModal";
-import { VirtualScroller } from "../utils/VirtualScroller";
+import type { VirtualScroller, VirtualScrollerLayout } from "../utils/VirtualScroller";
 import { getCurrentTimestamp } from "../utils/dateUtils";
 import { getProjectDisplayName } from "../utils/linkUtils";
 import { stringifyUnknown } from "../utils/stringUtils";
@@ -553,7 +553,10 @@ export class KanbanView extends BasesViewBase {
 	/**
 	 * Restore ephemeral state including scroll positions for all columns.
 	 */
-	setEphemeralState(state: unknown): void {
+	setEphemeralState(
+		state: unknown,
+		columnLayouts?: ReadonlyMap<string, VirtualScrollerLayout>
+	): void {
 		if (!isKanbanEphemeralState(state)) return;
 		super.setEphemeralState(state);
 		const columnScroll = getColumnScrollState(state);
@@ -583,6 +586,11 @@ export class KanbanView extends BasesViewBase {
 		// Restore column scroll positions after render completes
 		if (columnScroll) {
 			for (const [columnKey, scroller] of this.columnScrollers) {
+				const layout = columnLayouts?.get(columnKey);
+				if (layout) {
+					scroller.restoreLayout(layout);
+					continue;
+				}
 				const scrollTop = columnScroll[columnKey];
 				if (scrollTop !== undefined) {
 					const scrollContainer = (
@@ -689,6 +697,12 @@ export class KanbanView extends BasesViewBase {
 			// Saving a collapse toggle re-renders the board; keep keyboard focus on that toggle.
 			const focusedCollapseColumn = this.getFocusedCollapseColumn();
 			savedState = this.getEphemeralState();
+			const columnLayouts = new Map<string, VirtualScrollerLayout>();
+			if (!this.boardEl.classList.contains("kanban-view__board--swimlanes")) {
+				for (const [key, scroller] of this.columnScrollers) {
+					columnLayouts.set(key, scroller.captureLayout());
+				}
+			}
 			this.renderingBoard = true;
 
 			// Clear board and cleanup scrollers
@@ -752,7 +766,7 @@ export class KanbanView extends BasesViewBase {
 			if (revision !== this.renderRevision) return;
 			this.renderingBoard = false;
 			this.updateBoardLayout();
-			this.setEphemeralState(savedState);
+			this.setEphemeralState(savedState, this.swimLanePropertyId ? undefined : columnLayouts);
 			this.activeNavigatorColumn = navigatorColumn;
 			this.updateColumnNavigator();
 			this.restoreCollapseButtonFocus(focusedCollapseColumn);

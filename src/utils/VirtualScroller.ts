@@ -46,6 +46,14 @@ export interface VirtualScrollState {
 	offsetY: number;
 }
 
+export interface VirtualScrollerLayout {
+	width: number;
+	scrollTop: number;
+	heights: ReadonlyMap<string, number>;
+	/** Visible items in order, with their offsets from the top of the viewport. */
+	anchors: ReadonlyMap<string, number>;
+}
+
 export interface VirtualScrollerReorderOptions {
 	/** Stable keys for the items being moved, in the order they should be inserted. */
 	movedKeys: readonly string[];
@@ -527,8 +535,16 @@ export class VirtualScroller<T> {
 			});
 		}
 
-		// Use binary search to find visible range based on actual positions
-		const startIndex = Math.max(0, this.binarySearchPosition(scrollTop) - this.overscan);
+		// Use binary search to find visible range based on actual positions.
+		let startIndex = Math.max(0, this.binarySearchPosition(scrollTop) - this.overscan);
+		const renderedStart = this.state.startIndex;
+		if (renderedStart > startIndex && this.getItemPosition(renderedStart) <= scrollTop) {
+			// If mounted rows reach the viewport top, skip unknown heights in
+			// the leading buffer. Prepending them would move the visible rows.
+			for (let index = startIndex; index < renderedStart; index++) {
+				if (!this.itemHeights.has(index)) startIndex = index + 1;
+			}
+		}
 
 		// Find end index by searching from startIndex
 		let endIndex = startIndex;
@@ -727,6 +743,52 @@ export class VirtualScroller<T> {
 		this.scrollContainer.scrollTop = currentScrollTop;
 
 		this.updateVisibleRange();
+	}
+
+	/**
+	 * Capture measured heights and visible anchors before rebuilding a self-scrolling column.
+	 */
+	captureLayout(): VirtualScrollerLayout {
+		const scrollTop = this.scrollContainer.scrollTop;
+		const viewportBottom = scrollTop + this.scrollContainer.clientHeight;
+		const heights = new Map<string, number>();
+		const anchors = new Map<string, number>();
+		for (let index = 0; index < this.items.length; index++) {
+			const key = this.getItemKey(this.items[index], index);
+			const height = this.itemHeights.get(index);
+			if (height !== undefined) heights.set(key, height);
+			const top = this.getItemPosition(index);
+			if (scrollTop > 0 && top < viewportBottom && top + this.getItemHeight(index) > scrollTop) {
+				anchors.set(key, top - scrollTop);
+			}
+		}
+		return { width: this.container.clientWidth, scrollTop, heights, anchors };
+	}
+
+	/**
+	 * Restore a rebuilt column before the next paint. A surviving card anchors
+	 * the viewport when items above it have been inserted or removed.
+	 */
+	restoreLayout(layout: VirtualScrollerLayout): void {
+		const indices = new Map<string, number>();
+		const reuseHeights = layout.width === this.container.clientWidth;
+		this.items.forEach((item, index) => {
+			const key = this.getItemKey(item, index);
+			indices.set(key, index);
+			const height = reuseHeights ? layout.heights.get(key) : undefined;
+			if (height !== undefined) this.itemHeights.set(index, height);
+		});
+		this.rebuildPositionCache();
+
+		let scrollTop = layout.scrollTop;
+		for (const [key, offset] of layout.anchors) {
+			const index = indices.get(key);
+			if (index === undefined) continue;
+			scrollTop = this.getItemPosition(index) - offset;
+			break;
+		}
+		this.scrollContainer.scrollTop = scrollTop;
+		this.forceVisibleRangeUpdate();
 	}
 
 	/**
