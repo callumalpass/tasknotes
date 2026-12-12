@@ -11,6 +11,7 @@ import { findProviderCalendar } from "../services/CalendarProvider";
 export interface ICSCardOptions {
 	showDate: boolean;
 	relatedNoteCount?: number;
+	timeText?: string;
 }
 
 export const DEFAULT_ICS_CARD_OPTIONS: ICSCardOptions = {
@@ -104,10 +105,10 @@ function renderMetadata(
 	metadata: HTMLElement,
 	icsEvent: ICSEvent,
 	plugin: TaskNotesPlugin,
-	sourceName: string
+	sourceName: string,
+	timeText = formatTimeRange(icsEvent, plugin)
 ): void {
 	metadata.replaceChildren();
-	const timeText = formatTimeRange(icsEvent, plugin);
 	if (timeText) metadata.createSpan({ cls: "ics-card__time", text: timeText });
 	if (icsEvent.location) {
 		const location = metadata.createSpan({ cls: "ics-card__location" });
@@ -161,7 +162,7 @@ export function createICSEventCard(
 	const content = mainRow.createDiv({ cls: "task-card__content" });
 	const titleText = content.createDiv({ cls: "task-card__title" }).createSpan({ cls: "task-card__title-text" });
 	renderTitle(titleText, icsEvent, plugin, opts.relatedNoteCount);
-	renderMetadata(content.createDiv({ cls: "task-card__metadata" }), icsEvent, plugin, sourceName);
+	renderMetadata(content.createDiv({ cls: "task-card__metadata" }), icsEvent, plugin, sourceName, opts.timeText);
 
 	// Left-click to open detailed info modal
 	card.addEventListener("click", () => {
@@ -229,5 +230,5 @@ export function updateICSEventCard(
 	if (titleText) renderTitle(titleText, icsEvent, plugin, opts.relatedNoteCount);
 
 	const metadata = element.querySelector<HTMLElement>(".task-card__metadata");
-	if (metadata) renderMetadata(metadata, icsEvent, plugin, sourceName);
+	if (metadata) renderMetadata(metadata, icsEvent, plugin, sourceName, opts.timeText);
 }

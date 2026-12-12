@@ -4,6 +4,7 @@ import {
 	decorateCalendarIcsEventElement,
 	createCalendarListEventCard,
 	enrichCalendarListTaskInfo,
+	getCalendarListContinuationTimeText,
 } from "../../../src/bases/calendarEventMount";
 import type { CalendarEventApi } from "../../../src/bases/calendarEngine";
 import type { TaskInfo } from "../../../src/types";
@@ -268,12 +269,13 @@ describe("calendarEventMount", () => {
 		);
 	});
 
-	it("renders provider events as calendar event cards with related-note counts", () => {
+	it("renders provider events with the row's time label and related-note count", () => {
 		const icsEvent = { id: "event-1", title: "Event", start: "2026-05-19" };
 		const createICSEventCard = jest.fn(() => document.createElement("div"));
 
 		createCalendarListEventCard({
 			event: createEvent({ eventType: "ics", icsEvent, relatedNoteCount: 2 }),
+			continuationTimeText: "Until 08:30",
 			plugin: createPlugin(),
 			visibleProperties: [],
 			basesEntryByPath: new Map(),
@@ -283,7 +285,22 @@ describe("calendarEventMount", () => {
 
 		expect(createICSEventCard).toHaveBeenCalledWith(icsEvent, expect.anything(), {
 			relatedNoteCount: 2,
+			timeText: "Until 08:30",
 		});
+	});
+
+	it.each([
+		["the first row", "2026-05-20T08:30", true, false, false, "24", undefined],
+		["a single-day row", "2026-05-19T21:30", true, true, false, "24", undefined],
+		["an intermediate row", "2026-05-21T08:30", false, false, false, "24", "All day"],
+		["the final morning row", "2026-05-20T08:30", false, true, false, "24", "Until 08:30"],
+		["the final row in 12-hour format", "2026-05-20T20:30", false, true, false, "12", "Until 8:30 PM"],
+		["the last full day before midnight", "2026-05-21T00:00", false, true, false, "24", "All day"],
+		["a later all-day row", "2026-05-21T00:00", false, true, true, "24", undefined],
+	])("formats the continuation label for %s", (_, end, isStart, isEnd, allDay, timeFormat, expected) => {
+		expect(getCalendarListContinuationTimeText(
+			{ end: new Date(end), allDay }, { isStart, isEnd }, createPlugin(), timeFormat
+		)).toBe(expected);
 	});
 
 	it("keeps the calendar's default row for unknown list events", () => {

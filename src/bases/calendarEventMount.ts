@@ -11,6 +11,8 @@ import { createPropertyEventCard } from "../ui/PropertyEventCard";
 import { createTimeBlockCard } from "../ui/TimeBlockCard";
 import { getOccurrenceDateForEvent, getTargetDateForEvent } from "./calendar-core";
 import { createElementInDocument } from "../utils/documentDom";
+import { formatTime } from "../utils/dateUtils";
+import { vaultDay } from "../utils/vaultTime";
 import type { CalendarEventApi } from "./calendarEngine";
 import { isPropertyForField } from "../utils/propertyMapping";
 
@@ -31,6 +33,7 @@ type CalendarListCardFactories = {
 
 export type CalendarListEventCardInput = {
 	event: CalendarEventApi;
+	continuationTimeText?: string;
 	plugin: TaskNotesPlugin;
 	config?: BasesViewConfig;
 	visibleProperties: string[];
@@ -215,9 +218,28 @@ function getOccurrenceScheduled({ extendedProps }: CalendarEventApi): string | u
 		: instanceDate;
 }
 
+/** The time label for a later day of a timed event. */
+export function getCalendarListContinuationTimeText(
+	{ allDay, end }: Pick<CalendarEventApi, "allDay" | "end">,
+	{ isStart, isEnd }: { isStart: boolean; isEnd: boolean },
+	plugin: TaskNotesPlugin,
+	timeFormat: "12" | "24"
+): string | undefined {
+	if (isStart || allDay || !end) return undefined;
+	// An exclusive midnight end leaves the preceding day fully occupied.
+	if (!isEnd || vaultDay(end) !== vaultDay(end.getTime() - 1)) {
+		return plugin.i18n.translate(msg({ message: "All day", context: "ui.icsCard.allDay" }));
+	}
+	return plugin.i18n.translate(
+		msg({ message: "Until {time}", context: "calendar list event continuation" }),
+		{ time: formatTime(end, timeFormat) }
+	);
+}
+
 /** The card shown for an event in the list view, or null to keep the calendar's default row. */
 export function createCalendarListEventCard({
 	event,
+	continuationTimeText,
 	plugin,
 	config,
 	visibleProperties,
@@ -259,6 +281,7 @@ export function createCalendarListEventCard({
 	if (icsEvent && eventType === "ics") {
 		return (factories.createICSEventCard ?? createICSEventCard)(icsEvent, plugin, {
 			relatedNoteCount: relatedNoteTotal,
+			timeText: continuationTimeText,
 		});
 	}
 	if (eventType === "property-based" && basesEntry) {
