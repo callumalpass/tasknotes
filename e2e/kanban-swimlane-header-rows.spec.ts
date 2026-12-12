@@ -321,13 +321,16 @@ test.describe('with a column collapsed', () => {
     try {
       for (const column of columns) await toggleCollapsed(column);
       await expect.poll(async () => (await nameBox()).width).toBeCloseTo(width, 0);
-      await expectTotalsBelowNames();
+      await expect(total()).toBeInViewport();
+      const counts = instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-column-count`);
+      const rightEdge = await counts.evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().right)));
+      expect((await total().boundingBox())!.x).toBeGreaterThan(rightEdge);
     } finally {
       for (const column of columns) await toggleCollapsed(column);
     }
   });
 
-  test.fail('should leave every leading collapsed column count uncovered', async () => {
+  test('should leave every leading collapsed column count uncovered', async () => {
     await toggleCollapsed('open');
     try {
       await expect.poll(() => columnCount('Busy', 'open').evaluate(el => {
