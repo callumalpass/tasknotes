@@ -126,6 +126,45 @@ describe("Kanban column collapse state", () => {
 		expect(board.querySelector(".kanban-view__swimlane-column")?.classList.contains("kanban-view__column--collapsed")).toBe(false);
 	});
 
+	describe("a tap on a collapsed column's header away from its button", () => {
+		afterEach(() => document.body.classList.remove("is-mobile"));
+
+		async function collapsedSwimlaneHeader(): Promise<HTMLElement> {
+			const view = makeView();
+			const board = document.createElement("div");
+			(view as any).boardEl = board;
+			(view as any).setupColumnHeaderDragHandlers = jest.fn();
+			(view as any).setupSwimLaneCellDragDrop = jest.fn();
+			(view as any).renderEmptyCellHint = jest.fn();
+			(view as any).createAddTaskButton = jest.fn();
+			await (view as any).renderSwimLaneTable(new Map([["todo", new Map([["open", []]])]]), ["open"], new Map(), "status");
+			return board.querySelector<HTMLElement>(".kanban-view__column-header-cell")!;
+		}
+
+		const expanded = (header: HTMLElement) =>
+			header.querySelector(".kanban-view__column-collapse-button")!.getAttribute("aria-expanded");
+
+		it("expands a swimlane column on phones", async () => {
+			document.body.classList.add("is-mobile");
+			const header = await collapsedSwimlaneHeader();
+			header.click();
+			expect(expanded(header)).toBe("true");
+		});
+
+		it("leaves a swimlane column collapsed on desktop", async () => {
+			const header = await collapsedSwimlaneHeader();
+			header.click();
+			expect(expanded(header)).toBe("false");
+		});
+
+		it("leaves a flat column collapsed on phones, where its button keeps its full size", async () => {
+			document.body.classList.add("is-mobile");
+			const column = await (makeView() as any).createColumn("open", [], [], "status");
+			column.querySelector(".kanban-view__column-header").click();
+			expect(column.dataset.collapsed).toBe("true");
+		});
+	});
+
 	it("saves collapsed columns in the view config so a reloaded view restores them (#2484)", async () => {
 		const store: Record<string, unknown> = {};
 		const sourceView = makeView(store);
