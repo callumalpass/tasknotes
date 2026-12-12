@@ -355,7 +355,7 @@ test('should open the full name from the total without toggling the lane', async
   await expect(laneToggle()).toHaveAttribute('aria-expanded', 'true');
 });
 
-test.fail('should close the name popover when a board update replaces its anchor', async () => {
+test('should close the name popover when a board update replaces its anchor', async () => {
   await total().click();
   const dialog = instance.page.getByRole('dialog', { name: 'Busy', exact: true });
   await expect(dialog).toBeVisible();
