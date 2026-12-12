@@ -13,7 +13,7 @@ import { uiText } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Legacy Bases view rendering narrows DOM references through lifecycle checks. */
 import { Menu, Notice, Platform, setIcon, setTooltip, TFile } from "obsidian";
-import { openPopover } from "../ui/kit/popover";
+import { isMobileLayout, openPopover } from "../ui/kit/popover";
 import type { BasesView, BasesViewFactory } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { BasesViewBase } from "./BasesViewBase";
@@ -2114,12 +2114,14 @@ export class KanbanView extends BasesViewBase {
 			const collapsed = !column.classList.contains("kanban-view__column--collapsed");
 			this.setColumnsCollapsed(new Map([[column, collapsed]]));
 		});
-		// Phones narrow this button, so the rest of the collapsed header takes the tap while a long press still moves the column
-		header.addEventListener("click", () => {
-			if (header.ownerDocument.body.classList.contains("is-mobile") && column.classList.contains("kanban-view__column--collapsed")) {
-				this.setColumnsCollapsed(new Map([[column, false]]));
-			}
-		});
+		if (header.classList.contains("kanban-view__column-header-cell")) {
+			// Phones narrow a collapsed swimlane header's button to fit its icon, so the whole header expands the column
+			header.addEventListener("click", () => {
+				if (isMobileLayout(header.ownerDocument) && column.classList.contains("kanban-view__column--collapsed")) {
+					this.setColumnsCollapsed(new Map([[column, false]]));
+				}
+			});
+		}
 	}
 
 	private showColumnCollapseMenu(point: MenuPoint, column: HTMLElement): void {
