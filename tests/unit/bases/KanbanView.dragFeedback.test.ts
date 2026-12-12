@@ -134,6 +134,19 @@ describe("Kanban drag feedback", () => {
 		view.unload();
 	});
 
+	it("accepts a card dragged over a column of a swimlane's name bar", () => {
+		const view = makeView();
+		const { board } = startNativeDrag(view);
+		jest.spyOn(view, "getGroupByPropertyId").mockReturnValue("note.status");
+		const slot = board.createDiv("kanban-view__swimlane-label").createDiv("kanban-view__swimlane-label-slot");
+
+		const { event, dataTransfer } = dispatchDrag(slot, "dragover");
+
+		expect(event.defaultPrevented).toBe(true);
+		expect(dataTransfer.dropEffect).toBe("move");
+		view.unload();
+	});
+
 	it("uses only the last dragover in a frame while accepting every valid event immediately", () => {
 		const view = makeView();
 		const { board, autoScroll } = startNativeDrag(view);
