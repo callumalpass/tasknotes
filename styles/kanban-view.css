@@ -228,7 +228,8 @@
 }
 
 .tasknotes-plugin .kanban-view__column-header > .kanban-view__add-task-footer,
-.tasknotes-plugin .kanban-view__column-header-cell > .kanban-view__add-task-footer {
+.tasknotes-plugin .kanban-view__column-header-cell > .kanban-view__add-task-footer,
+.tasknotes-plugin .kanban-view__swimlane-label-slot > .kanban-view__add-task-footer {
     position: static;
     width: var(--tn-control-sm);
     transform: none;
@@ -571,7 +572,7 @@ body.is-mobile .tasknotes-plugin .kanban-view__card-wrapper--selected > .task-ca
 @media (hover: hover) {
     .tasknotes-plugin .kanban-view__add-task-button:hover,
     .tasknotes-plugin .kanban-view__column:hover > .kanban-view__add-task-footer .kanban-view__add-task-button,
-    .tasknotes-plugin .kanban-view__swimlane-column:hover > .kanban-view__add-task-footer .kanban-view__add-task-button {
+    .tasknotes-plugin .kanban-view__swimlane-label-slot:hover > .kanban-view__add-task-footer .kanban-view__add-task-button {
         color: var(--tn-text-normal);
         background: var(--tn-interactive-hover);
         opacity: 1;
@@ -726,37 +727,34 @@ body.is-mobile .tasknotes-plugin .kanban-view__column--collapsed {
     max-width: var(--tn-kanban-collapsed-column-width, 48px);
 }
 
-body.is-mobile .tasknotes-plugin .kanban-view__board--swimlanes {
-    --kanban-swimlane-label-width: 72px;
-    --kanban-column-width: minmax(156px, 64vw);
+body.is-phone .tasknotes-plugin .kanban-view__board--swimlanes {
+    --kanban-phone-column-width: min(var(--kanban-column-width), max(156px, 64vw));
+}
+
+body.is-phone .tasknotes-plugin .kanban-view__swimlane-row {
+    --kanban-column-width: var(--kanban-phone-column-width);
 }
 
 body.is-mobile .tasknotes-plugin .kanban-view__swimlane-row {
-    grid-template-columns: var(--kanban-swimlane-label-width);
     grid-auto-columns: var(--kanban-column-width);
     align-items: start;
 }
 
-body.is-mobile .tasknotes-plugin .kanban-view__swimlane-row > .kanban-view__swimlane-label {
-    width: var(--kanban-swimlane-label-width);
-    min-width: var(--kanban-swimlane-label-width);
-    max-width: var(--kanban-swimlane-label-width);
-}
-
 body.is-mobile .tasknotes-plugin .kanban-view__swimlane-label {
-    position: static;
-    z-index: auto;
-    overflow: hidden;
+    --kanban-bar-control: var(--tn-touch-target);
+    --kanban-bar-header-inset: var(--tn-space-half);
 }
 
-body.is-mobile .tasknotes-plugin .kanban-view__swimlane-title {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+body.is-mobile .tasknotes-plugin .kanban-view__column-header-cell > .kanban-view__add-task-footer,
+body.is-mobile .tasknotes-plugin .kanban-view__swimlane-label-slot > .kanban-view__add-task-footer {
+    width: var(--tn-touch-target);
 }
 
-body.is-mobile .tasknotes-plugin .kanban-view__swimlane-label,
+body.is-mobile .tasknotes-plugin .kanban-view__swimlane-label-slot .kanban-view__add-task-button {
+    opacity: 1;
+    color: var(--tn-text-muted);
+}
+
 body.is-mobile .tasknotes-plugin .kanban-view__column-header-cell,
 body.is-mobile .tasknotes-plugin .kanban-view__swimlane-column {
     padding: var(--tn-space-half);
