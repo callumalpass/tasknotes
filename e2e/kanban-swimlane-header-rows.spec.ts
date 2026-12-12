@@ -345,6 +345,16 @@ test('should keep the configured column width on tablets', async () => {
 const laneToggle = () => instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-toggle`);
 const laneName = () => instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-title`);
 
+test.fail('should open the full name from the total without toggling the lane', async () => {
+  await expect(laneName()).not.toHaveAttribute('aria-haspopup', 'dialog');
+  await total().click();
+  const dialog = instance.page.getByRole('dialog', { name: 'Busy', exact: true });
+  await expect(dialog).toBeVisible();
+  await instance.page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(laneToggle()).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('should close a lane from the name and reopen it from the grip', async () => {
   await laneName().click();
   await expect(laneToggle()).toHaveAttribute('aria-expanded', 'false');

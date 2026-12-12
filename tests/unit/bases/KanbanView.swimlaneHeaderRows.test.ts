@@ -272,6 +272,16 @@ describe("Opening a swimlane from its heading", () => {
 		expect(expanded()).toBe("true");
 	});
 
+	it("should open links in the name without opening the lane", async () => {
+		const { name, expanded } = await collapsedLane();
+		const link = name.createEl("a", { href: "#note", text: "Note" });
+		const open = jest.fn((event: Event) => event.preventDefault());
+		link.addEventListener("click", open);
+		link.click();
+		expect(open).toHaveBeenCalledTimes(1);
+		expect(expanded()).toBe("false");
+	});
+
 	it("should leave the lane closed when clicking below its name", async () => {
 		const { label, expanded } = await collapsedLane();
 		label.querySelector<HTMLElement>(".kanban-view__swimlane-label-slot")!.click();
@@ -287,5 +297,7 @@ describe("Opening a swimlane from its heading", () => {
 		label.dispatchEvent(new Event("dragend", { bubbles: true }));
 		grip.click();
 		expect(expanded()).toBe("false");
+		label.querySelector("button")!.click();
+		expect(expanded()).toBe("true");
 	});
 });
