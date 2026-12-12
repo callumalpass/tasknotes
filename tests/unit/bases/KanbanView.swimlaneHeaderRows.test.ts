@@ -260,13 +260,13 @@ describe("Task counts by column in each swimlane", () => {
 	const counts = (bar: HTMLElement) =>
 		Array.from(bar.querySelectorAll(".kanban-view__swimlane-column-count"), count => count.textContent);
 
-	it.failing("should include empty columns and collapsed lanes", async () => {
+	it("should include empty columns and collapsed lanes", async () => {
 		const { bar } = await openBoard();
 		expect(counts(bar("Waiting on the quarterly release review"))).toEqual(["2", "1"]);
 		expect(counts(bar("Later"))).toEqual(["0", "0"]);
 	});
 
-	it.failing("should refresh the destination count when a card arrives", async () => {
+	it("should refresh the destination count when a card arrives", async () => {
 		const { bar, internals } = await openBoard();
 		internals.setSortScopePathsForScope("done", "Later", ["a.md"]);
 		internals.updateCountDisplaysForScope("done", "Later");

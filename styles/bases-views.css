@@ -415,6 +415,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 
 /* Each swimlane row */
 .kanban-view__swimlane-row {
+    --kanban-count-width: calc(2.5 * var(--tn-ui-type-xs));
     display: grid;
     flex: 0 0 auto;
     grid-auto-columns: var(--kanban-column-width, 280px);
@@ -535,6 +536,40 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     padding-inline-end: var(--kanban-bar-header-inset);
 }
 
+.kanban-view__column-header-cell .kanban-view__column-count {
+    min-width: var(--kanban-count-width);
+    text-align: center;
+}
+
+.kanban-view__swimlane-column-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--kanban-count-width);
+    height: 20px;
+    margin-block-end: calc((var(--kanban-bar-control) - 20px) / 2);
+    margin-inline-end: calc(var(--kanban-bar-control) + 2 * var(--tn-space-half));
+    padding-inline: var(--tn-space-1);
+    border-radius: var(--tn-radius-full);
+    background: var(--background-modifier-border);
+    color: var(--tn-text-muted);
+    font-size: var(--tn-ui-type-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.kanban-view__swimlane-label-slot.kanban-view__column--collapsed {
+    justify-content: center;
+    padding-inline-end: 0;
+}
+
+.kanban-view__swimlane-label-slot.kanban-view__column--collapsed .kanban-view__swimlane-column-count {
+    margin-inline-end: 0;
+}
+
+.tasknotes-plugin .kanban-view__swimlane-label-slot.kanban-view__column--collapsed > .kanban-view__add-task-footer {
+    display: none;
+}
+
 .tasknotes-plugin .kanban-view__swimlane-label-slot .kanban-view__add-task-button {
     min-height: var(--kanban-bar-control);
     height: var(--kanban-bar-control);
@@ -548,11 +583,12 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 .kanban-view__swimlane-count {
     grid-area: 2 / 1 / 3 / -1;
     position: sticky;
-    inset-inline-start: 0;
+    --kanban-total-inset: calc(var(--kanban-bar-grip) + var(--kanban-bar-toggle) + 3 * var(--kanban-bar-gap));
+    inset-inline-start: var(--kanban-total-inset);
     justify-self: start;
     z-index: 1;
     background: inherit;
-    padding-inline-start: calc(var(--kanban-bar-grip) + var(--kanban-bar-toggle) + 3 * var(--kanban-bar-gap));
+    margin-inline-start: var(--kanban-total-inset);
     padding-inline-end: var(--tn-space-1);
     line-height: var(--kanban-bar-control);
     font-weight: var(--tn-font-weight-medium);

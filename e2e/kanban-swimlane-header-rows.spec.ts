@@ -266,6 +266,35 @@ for (const width of [1100, 600]) {
   });
 }
 
+const columnCount = (lane: string, column: string) =>
+  barSlot(lane, column).locator('.kanban-view__swimlane-column-count');
+
+const expectAlignedCounts = async () => {
+  const columns = await expandedColumns();
+  expect(columns).toContain('open');
+  for (const column of columns) {
+    const count = columnCount('Busy', column);
+    await expect(count).toHaveText(column === 'open' ? '24' : '0');
+    const heading = instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="${column}"] .kanban-view__column-count`);
+    await expect.poll(async () => {
+      const pill = (await count.boundingBox())!;
+      const header = (await heading.boundingBox())!;
+      return Math.abs(pill.x + pill.width / 2 - header.x - header.width / 2);
+    }).toBeLessThanOrEqual(2);
+  }
+};
+
+test('should show the count when the first column starts collapsed', async () => {
+  const first = columnCount('Busy', 'none');
+  await expect(first).toHaveText('0');
+  await expect.poll(() => first.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === el;
+  })).toBe(true);
+});
+
+test('should line up the task counts with the column totals', expectAlignedCounts);
+
 test.describe('with a column collapsed', () => {
   const toggleCollapsed = async (column: string) => {
     const headers = instance.page.locator(`${activeBoard} .kanban-view__swimlane-row--header`);
@@ -296,6 +325,14 @@ test.describe('with a column collapsed', () => {
     } finally {
       for (const column of columns) await toggleCollapsed(column);
     }
+  });
+
+  test('should centre counts in a collapsed column', async () => {
+    const count = columnCount('Quiet', 'done');
+    await expect(count).toHaveText('1');
+    const pill = (await count.boundingBox())!;
+    const column = (await barSlot('Quiet', 'done').boundingBox())!;
+    expect(pill.x + pill.width / 2).toBeCloseTo(column.x + column.width / 2, 0);
   });
 
   test('should hide only the collapsed column’s add button', async () => {
@@ -378,6 +415,8 @@ test.describe('on phones', () => {
     test.setTimeout(180000);
     await setPhoneApp(false);
   });
+
+  test('should line up counts on a phone', expectAlignedCounts);
 
   test('should wrap long names above the task totals', async () => {
     await expectFullName(true);
@@ -492,6 +531,8 @@ test.describe('with a swimlane collapsed', () => {
     const card = await busyCard('Dropped on a column', 'in-progress');
     await dropOnQuietBar(card, 'open');
     await expect.poll(() => statusAndLane(card)).toBe('open / Quiet');
+    await expect(columnCount('Quiet', 'open')).toHaveText('1');
+    await expect(columnCount('Busy', 'in-progress')).toHaveText('0');
   });
 
   test('a card dropped on the collapsed bar\'s count moves into the column under the count', async () => {

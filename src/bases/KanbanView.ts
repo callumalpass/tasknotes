@@ -10,6 +10,7 @@ import { createKanbanCardScroller } from "./kanbanCardScroller";
 import { displayError } from "../i18n/runtime";
 import { configLabel } from "../i18n/configLabels";
 import { uiText } from "../i18n/runtime";
+import { uiNumber } from "../i18n/formatters";
 import { msg } from "@lingui/core/macro";
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- Legacy Bases view rendering narrows DOM references through lifecycle checks. */
 import { Menu, Notice, Platform, setIcon, setTooltip, TFile } from "obsidian";
@@ -1389,6 +1390,13 @@ export class KanbanView extends BasesViewBase {
 			}
 		}
 		countEl.textContent = formatKanbanSwimLaneCount(count);
+		row?.querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot").forEach(slot => {
+			const pill = slot.querySelector(".kanban-view__swimlane-column-count");
+			const column = slot.dataset.barColumn;
+			if (pill && column !== undefined) {
+				pill.textContent = uiNumber(this.getVisibleSortScopePaths(column, swimLaneKey)?.length ?? 0);
+			}
+		});
 		row?.classList.toggle("kanban-view__swimlane-row--empty", count === 0);
 	}
 
@@ -1912,6 +1920,10 @@ export class KanbanView extends BasesViewBase {
 				});
 				slot.style.gridColumn = String(index + 1);
 				this.setupSwimLaneCellDragDrop(slot, columnKey, swimLaneKey);
+				slot.createSpan({
+					cls: "kanban-view__swimlane-column-count",
+					text: uiNumber(columns.get(columnKey)?.length ?? 0),
+				});
 				this.createAddTaskButton(slot, groupByPropertyId, columnKey, swimLaneKey);
 			});
 
