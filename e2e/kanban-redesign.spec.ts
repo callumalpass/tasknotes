@@ -22,7 +22,6 @@ function cell(column: string, lane: string): Locator {
   return instance.page.locator(`.kanban-view__swimlane-column[data-column="${column}"][data-swimlane="${lane}"]`);
 }
 
-// An empty swimlane starts collapsed to its name bar, which takes the drops for each column
 async function dropTarget(column: string, lane: string): Promise<Locator> {
   const target = cell(column, lane);
   if (await target.isVisible()) return target;
