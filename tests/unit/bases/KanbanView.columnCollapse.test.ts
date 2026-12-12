@@ -140,7 +140,10 @@ describe("Kanban column collapse state", () => {
 	}
 
 	describe("a tap on a collapsed column's header away from its button", () => {
-		afterEach(() => document.body.classList.remove("is-mobile"));
+		afterEach(() => {
+			document.body.classList.remove("is-mobile");
+			document.body.empty();
+		});
 
 		const expanded = (header: HTMLElement) =>
 			header.querySelector(".kanban-view__column-collapse-button")!.getAttribute("aria-expanded");
