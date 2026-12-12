@@ -162,6 +162,20 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 		]);
 	});
 
+	it.failing("should forget the last hovered card when dropping on its own column's header", async () => {
+		const { bar, internals } = await openBoard({ realDropHandlers: true });
+		const lane = "Waiting on the quarterly release review";
+		internals.handleTaskDrop = jest.fn();
+		internals.performOptimisticReorder = jest.fn(() => false);
+		internals.draggedTaskPath = "a.md";
+		internals.draggedFromColumn = "open";
+		internals.draggedFromSwimlane = lane;
+		internals.dropTargetPath = "b.md";
+		bar(lane).querySelector('[data-bar-column="open"]')!.dispatchEvent(new Event("drop", { bubbles: true }));
+
+		expect(internals.handleTaskDrop.mock.calls[0].slice(0, 4)).toEqual(["a.md", "open", lane, undefined]);
+	});
+
 	it("should target the column and lane under a dragged card on touch", async () => {
 		const wasMobile = Platform.isMobile;
 		Platform.isMobile = true;
