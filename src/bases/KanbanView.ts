@@ -1862,6 +1862,11 @@ export class KanbanView extends BasesViewBase {
 			headerCell.dataset.empty = String((columnTaskCounts.get(columnKey) ?? 0) === 0);
 			this.renderColumnCount(headerCell, columnKey, columnTaskCounts.get(columnKey) ?? 0);
 			this.createColumnCollapseButton(headerCell, headerCell, columnKey, groupByPropertyId);
+			headerCell.addEventListener("click", () => {
+				if (isMobileLayout(headerCell.ownerDocument) && headerCell.classList.contains("kanban-view__column--collapsed")) {
+					this.setColumnsCollapsed(new Map([[headerCell, false]]));
+				}
+			});
 			this.createAddTaskButton(headerCell, groupByPropertyId, columnKey);
 
 			// Setup column header drag handlers for swimlane mode
@@ -2114,14 +2119,6 @@ export class KanbanView extends BasesViewBase {
 			const collapsed = !column.classList.contains("kanban-view__column--collapsed");
 			this.setColumnsCollapsed(new Map([[column, collapsed]]));
 		});
-		if (header.classList.contains("kanban-view__column-header-cell")) {
-			// Phones narrow a collapsed swimlane header's button to fit its icon, so the whole header expands the column
-			header.addEventListener("click", () => {
-				if (isMobileLayout(header.ownerDocument) && column.classList.contains("kanban-view__column--collapsed")) {
-					this.setColumnsCollapsed(new Map([[column, false]]));
-				}
-			});
-		}
 	}
 
 	private showColumnCollapseMenu(point: MenuPoint, column: HTMLElement): void {
