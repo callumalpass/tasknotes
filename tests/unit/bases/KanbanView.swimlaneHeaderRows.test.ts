@@ -1,3 +1,4 @@
+import { Platform } from "obsidian";
 import { KanbanView } from "../../../src/bases/KanbanView";
 import { StatusManager } from "../../../src/services/StatusManager";
 import type { StatusConfig, TaskInfo } from "../../../src/types";
@@ -27,7 +28,7 @@ async function openBoard({ boardWidth = 1200, columnWidth = 280, realDropHandler
 		},
 		fieldMapper: {
 			toUserField: (field: string) => field,
-			isRecognizedProperty: () => true,
+			isRecognizedProperty: (field: string) => field === "status",
 			getMapping: () => ({ sortOrder: "sort_order" }),
 		},
 		statusManager: new StatusManager(STATUSES, "open"),
@@ -40,7 +41,7 @@ async function openBoard({ boardWidth = 1200, columnWidth = 280, realDropHandler
 		projectSubtasksService: { isTaskUsedAsProjectSync: () => false },
 		getActiveTimeSession: () => null,
 		i18n: { translate: (descriptor: { message: string }) => descriptor.message },
-		settings: { customStatuses: STATUSES, fieldMapping: { sortOrder: "sort_order" } },
+		settings: { customStatuses: STATUSES, userFields: [{ key: "day", type: "text" }], fieldMapping: { sortOrder: "sort_order" } },
 	};
 	const view = new KanbanView({}, document.createElement("div"), plugin as any);
 	const internals = view as any;
@@ -162,15 +163,26 @@ describe("Kanban swimlane names in a bar above each lane", () => {
 	});
 
 	it("should target the column and lane under a dragged card on touch", async () => {
-		const { board, bar, internals } = await openBoard();
-		const doneSlot = bar("Later").querySelectorAll<HTMLElement>(".kanban-view__swimlane-label-slot")[1];
-		const card = board.querySelector<HTMLElement>(".kanban-view__card-wrapper")!;
-		internals.initiateTouchDrag(card, makeTask("a.md", "open"), 0, 0);
-		document.elementFromPoint = () => doneSlot;
-
-		const boardMarkedAsDragging = board.classList.contains("kanban-view__board--task-dragging");
-		expect(boardMarkedAsDragging).toBe(true);
-		expect(internals.findDropTargetAt(0, 0)).toMatchObject({ groupKey: "done", swimLaneKey: "Later" });
+		const wasMobile = Platform.isMobile;
+		Platform.isMobile = true;
+		try {
+			const { board, bar, internals } = await openBoard();
+			const card = board.querySelector<HTMLElement>(".kanban-view__card-wrapper")!;
+			document.elementFromPoint = () => bar("Later").querySelector('[data-bar-column="done"]');
+			internals.handleTaskDrop = jest.fn();
+			jest.useFakeTimers();
+			const touch = { clientX: 20, clientY: 40 } as Touch;
+			card.dispatchEvent(new TouchEvent("touchstart", { touches: [touch] }));
+			jest.advanceTimersByTime(internals.LONG_PRESS_DELAY);
+			expect(board.classList.contains("kanban-view__board--task-dragging")).toBe(true);
+			card.dispatchEvent(new TouchEvent("touchend", { changedTouches: [touch] }));
+			await jest.advanceTimersByTimeAsync(0);
+			expect(internals.handleTaskDrop.mock.calls[0].slice(0, 3)).toEqual(["a.md", "done", "Later"]);
+			expect(board.classList.contains("kanban-view__board--task-dragging")).toBe(false);
+		} finally {
+			jest.useRealTimers();
+			Platform.isMobile = wasMobile;
+		}
 	});
 
 	it("should pin the bar below the measured headers and fit the visible board", async () => {
@@ -206,11 +218,13 @@ describe("Kanban swimlane add buttons in the name bar", () => {
 
 	it("opens a new task for the button's own column and swimlane", async () => {
 		const { bar, internals } = await openBoard({ realAddButtons: true });
-		internals.openTaskCreationForKanbanCell = jest.fn();
+		internals.createFileForView = jest.fn();
 
 		bar("Later").querySelector<HTMLButtonElement>('[data-bar-column="done"] .kanban-view__add-task-button')!.click();
 
-		expect(internals.openTaskCreationForKanbanCell).toHaveBeenCalledWith("status", "done", "Later");
+		const defaults = {};
+		internals.createFileForView.mock.calls[0][1](defaults);
+		expect(defaults).toEqual({ status: "done", day: "Later" });
 	});
 
 	it("marks a collapsed column's stretch of every bar as collapsed", async () => {

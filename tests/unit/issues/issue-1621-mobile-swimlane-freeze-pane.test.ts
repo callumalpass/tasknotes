@@ -13,9 +13,10 @@ function extractCssBlock(css: string, selector: string): string {
 
 describe("Issue #1621: mobile Kanban swimlane label", () => {
 	it("keeps the swimlane name bar pinned on mobile", () => {
-		const bar = extractCssBlock(readCss("bases-views.css"), ".kanban-view__swimlane-label");
-		const mobileBarRulesSettingPosition = ["bases-views.css", "kanban-view.css"].flatMap(file =>
-			Array.from(readCss(file).matchAll(/([^{}]+)\{([^{}]*)\}/g))
+		const bases = readCss("bases-views.css");
+		const bar = extractCssBlock(bases, ".kanban-view__swimlane-label");
+		const mobileBarRulesSettingPosition = [bases, readCss("kanban-view.css")].flatMap(css =>
+			Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
 				.filter(([, selector, body]) => /is-mobile/.test(selector) && /kanban-view__swimlane-label(?![\w-])/.test(selector) && /position\s*:/.test(body))
 				.map(([, selector]) => selector.trim())
 		);
