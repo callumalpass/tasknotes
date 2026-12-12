@@ -2259,6 +2259,8 @@ export class KanbanView extends BasesViewBase {
 			board.style.setProperty("--kanban-swimlane-board-width", `${contentWidth}px`);
 			const firstOpen = collapsed.indexOf(false);
 			board.style.setProperty("--kanban-leading-collapsed", String(firstOpen < 0 ? collapsed.length : firstOpen));
+			// With every column collapsed, leave enough scroll range to uncover the last pill.
+			if (firstOpen === -1) tracks.push("var(--kanban-total-room)");
 			const template = tracks.join(" ");
 			const columnStretches = [":scope > .kanban-view__swimlane-column", ":scope > .kanban-view__swimlane-label > .kanban-view__swimlane-label-slot"];
 			for (const row of board.querySelectorAll<HTMLElement>(".kanban-view__swimlane-row")) {

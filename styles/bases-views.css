@@ -416,6 +416,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 /* Each swimlane row */
 .kanban-view__swimlane-row {
     --kanban-count-width: calc(2.5 * var(--tn-ui-type-xs));
+    --kanban-total-room: calc(8 * var(--tn-ui-type-xs));
     display: grid;
     flex: 0 0 auto;
     grid-auto-columns: var(--kanban-column-width, 280px);
@@ -585,7 +586,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
     position: sticky;
     --kanban-total-inset: calc(var(--kanban-bar-grip) + var(--kanban-bar-toggle) + 3 * var(--kanban-bar-gap));
     --kanban-leading-width: calc(var(--kanban-leading-collapsed, 0) * var(--tn-kanban-collapsed-column-width, 48px));
-    --kanban-total-start: clamp(var(--kanban-total-inset), var(--kanban-leading-width), var(--kanban-swimlane-board-width) - 8em);
+    --kanban-total-start: clamp(var(--kanban-total-inset), var(--kanban-leading-width), var(--kanban-swimlane-board-width, 100%) - var(--kanban-total-room));
     inset-inline-start: var(--kanban-total-start);
     justify-self: start;
     z-index: 1;
