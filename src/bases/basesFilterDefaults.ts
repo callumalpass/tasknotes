@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import type { FieldMappingKey } from "../types";
 import { formatProjectEntryLinkExpression } from "../templates/defaultBasesFiles";
 import type { UserMappedField } from "../types/settings";
@@ -115,6 +116,25 @@ function applyFilterRuleDefault(
 		const tag = decodeQuotedValue(tagMatch[1]);
 		if (tag !== options.taskTag) {
 			addFrontmatterDefault(defaults, "tags", tag, options.fieldMapper);
+		}
+		return;
+	}
+
+	const todayMatch = trimmedRule.match(
+		/^([^()]+?|date\([^()]+\))\s*==\s*(?:today\(\s*\)|date\(\s*today\(\s*\)\s*\))$/
+	);
+	if (todayMatch) {
+		const expression = todayMatch[1];
+		const property = normalizeFilterProperty(
+			expression.match(/^date\((.+)\)$/)?.[1] ?? expression,
+			options
+		);
+		if (
+			property === options.fieldMapper.toUserField("scheduled") ||
+			property === options.fieldMapper.toUserField("due")
+		) {
+			// Bases evaluates today() in Obsidian's local timezone.
+			addFrontmatterDefault(defaults, property, format(new Date(), "yyyy-MM-dd"), options.fieldMapper);
 		}
 		return;
 	}
