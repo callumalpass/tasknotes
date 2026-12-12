@@ -4612,12 +4612,18 @@ export class KanbanView extends BasesViewBase {
 		};
 
 		applyState(this.swimLaneCollapseOverrides.get(swimLaneKey) ?? totalTasks === 0);
-		toggle.addEventListener("click", (event) => {
+		let dragged = false;
+		labelCell.addEventListener("pointerdown", () => { dragged = false; });
+		labelCell.parentElement?.addEventListener("dragstart", () => { dragged = true; });
+		labelCell.addEventListener("click", (event) => {
+			const target = event.target as HTMLElement;
+			if (target.closest("a")) return;
 			event.stopPropagation();
+			if (dragged && !toggle.contains(target)) return;
 			const collapsed = !row.hasClass("is-collapsed");
 			this.swimLaneCollapseOverrides.set(swimLaneKey, collapsed);
 			applyState(collapsed);
-		});
+		}, { capture: true });
 	}
 
 	private renderGroupTitleWrapper(

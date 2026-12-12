@@ -342,6 +342,16 @@ test('should keep the configured column width on tablets', async () => {
   }
 });
 
+const laneToggle = () => instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-toggle`);
+const laneName = () => instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-title`);
+
+test('should close a lane from the name and reopen it from the grip', async () => {
+  await laneName().click();
+  await expect(laneToggle()).toHaveAttribute('aria-expanded', 'false');
+  await instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-drag-handle`).click();
+  await expect(laneToggle()).toHaveAttribute('aria-expanded', 'true');
+});
+
 test.describe('on phones', () => {
   // Switching the phone app on or off reloads Obsidian into a new page.
   const setPhoneApp = async (on: boolean) => {
@@ -377,6 +387,26 @@ test.describe('on phones', () => {
   test.afterAll(async () => {
     test.setTimeout(180000);
     await setPhoneApp(false);
+  });
+
+  const tapName = async () => {
+    const session = await instance.page.context().newCDPSession(instance.page);
+    await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    try {
+      const box = (await laneName().boundingBox())!;
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 10, y: box.y + 8 }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally {
+      await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await session.detach();
+    }
+  };
+
+  test('should toggle a lane with a finger tap on its name', async () => {
+    await tapName();
+    await expect(laneToggle()).toHaveAttribute('aria-expanded', 'false');
+    await tapName();
+    await expect(laneToggle()).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('should wrap long names above the task totals', async () => {

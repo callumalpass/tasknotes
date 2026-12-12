@@ -471,6 +471,7 @@ body.is-popout-window .markdown-embed .tn-tasknotesTaskList .tn-bases-items-cont
 }
 
 .kanban-view__swimlane-label-content {
+    cursor: pointer;
     grid-row: 1;
     grid-column: 1 / -1;
     z-index: 1;
