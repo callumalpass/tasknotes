@@ -345,7 +345,7 @@ test('should keep the configured column width on tablets', async () => {
 const laneToggle = () => instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-toggle`);
 const laneName = () => instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-title`);
 
-test.fail('should identify the lane and its total on the name popover button', async () => {
+test('should identify the lane and its total on the name popover button', async () => {
   await expect(total()).toHaveAccessibleName('Busy 24 tasks');
   await expect(total('Quiet')).toHaveAccessibleName('Quiet 1 task');
 });

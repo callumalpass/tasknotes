@@ -1908,7 +1908,7 @@ export class KanbanView extends BasesViewBase {
 				(sum, tasks) => sum + tasks.length,
 				0
 			);
-			this.renderSwimLaneToggle(row, labelContent, swimLaneKey, totalTasks);
+			this.renderSwimLaneToggle(row, labelCell, labelContent, swimLaneKey, totalTasks);
 
 			// Add swimlane title and count
 			const titleEl = labelContent.createDiv({ cls: "kanban-view__swimlane-title" });
@@ -1919,6 +1919,9 @@ export class KanbanView extends BasesViewBase {
 				cls: "kanban-view__swimlane-count",
 				text: formatKanbanSwimLaneCount(totalTasks),
 			});
+			titleEl.id = `kanban-lane-${crypto.randomUUID()}`;
+			total.id = `${titleEl.id}-total`;
+			total.setAttribute("aria-labelledby", `${titleEl.id} ${total.id}`);
 			this.setupTitlePopover(total, titleEl.textContent || swimLaneKey);
 			columnKeys.forEach((columnKey, index) => {
 				const slot = labelCell.createDiv({
@@ -4606,10 +4609,11 @@ export class KanbanView extends BasesViewBase {
 	private renderSwimLaneToggle(
 		row: HTMLElement,
 		labelCell: HTMLElement,
+		labelContent: HTMLElement,
 		swimLaneKey: string,
 		totalTasks: number
 	): void {
-		const toggle = labelCell.createEl("button", {
+		const toggle = labelContent.createEl("button", {
 			cls: "kanban-view__swimlane-toggle clickable-icon",
 			attr: { type: "button" },
 		});
@@ -4628,9 +4632,9 @@ export class KanbanView extends BasesViewBase {
 
 		applyState(this.swimLaneCollapseOverrides.get(swimLaneKey) ?? totalTasks === 0);
 		let dragged = false;
-		labelCell.addEventListener("pointerdown", () => { dragged = false; });
-		labelCell.parentElement?.addEventListener("dragstart", () => { dragged = true; });
-		labelCell.addEventListener("click", (event) => {
+		labelContent.addEventListener("pointerdown", () => { dragged = false; });
+		labelCell.addEventListener("dragstart", () => { dragged = true; });
+		labelContent.addEventListener("click", (event) => {
 			const target = event.target as HTMLElement;
 			if (target.closest("a")) return;
 			event.stopPropagation();
@@ -4658,7 +4662,7 @@ export class KanbanView extends BasesViewBase {
 					iconEl.style.color = statusConfig.color;
 					setIcon(iconEl, statusConfig.icon);
 				}
-				this.renderLinkAwareGroupTitle(container, configLabel(statusConfig));
+				this.renderLinkAwareGroupTitle(container, configLabel(statusConfig), isSwimLane);
 				return;
 			}
 		}
@@ -4666,10 +4670,10 @@ export class KanbanView extends BasesViewBase {
 		// Default: use link-aware title rendering
 		const propertyId = isSwimLane ? this.swimLanePropertyId : this.getGroupByPropertyId();
 		const linkTitle = isSwimLane ? null : this.dataAdapter?.getGroupLinkTitle(title);
-		this.renderLinkAwareGroupTitle(container, linkTitle ?? this.getGroupDisplayTitle(title, propertyId));
+		this.renderLinkAwareGroupTitle(container, linkTitle ?? this.getGroupDisplayTitle(title, propertyId), isSwimLane);
 	}
 
-	private renderLinkAwareGroupTitle(container: HTMLElement, title: string): void {
+	private renderLinkAwareGroupTitle(container: HTMLElement, title: string, isSwimLane: boolean): void {
 		const app = this.app || this.plugin.app;
 		const linkServices: LinkServices = {
 			translate: this.plugin.i18n.translate.bind(this.plugin.i18n),
@@ -4677,10 +4681,9 @@ export class KanbanView extends BasesViewBase {
 			workspace: app.workspace,
 		};
 		renderGroupTitle(container, title, linkServices);
-		container.setAttribute("aria-label", container.textContent || title);
-		if (!container.hasClass("kanban-view__swimlane-title")) {
-			this.setupTitlePopover(container, container.textContent || title);
-		}
+		const label = container.textContent || title;
+		container.setAttribute("aria-label", label);
+		if (!isSwimLane) this.setupTitlePopover(container, label);
 	}
 
 	private setupTitlePopover(container: HTMLElement, title: string): void {
