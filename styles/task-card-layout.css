@@ -150,6 +150,8 @@ body.is-mobile :is(.tasknotes-plugin .kanban-view__card-wrapper, .tasknotes-plug
 }
 
 body.is-mobile .tasknotes-plugin :is(.kanban-view__column-collapse-button, .kanban-view__column-header .kanban-view__add-task-button, .kanban-view__column-header-cell .kanban-view__add-task-button) {
+    padding: 0;
+    opacity: 1;
     min-width: var(--tn-touch-target);
     min-height: var(--tn-touch-target);
 }
