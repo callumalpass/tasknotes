@@ -17,6 +17,22 @@ export const DEFAULT_PROPERTY_EVENT_CARD_OPTIONS: PropertyEventCardOptions = {
 	showProperties: true,
 };
 
+/** The configured values that appear on a property event card. */
+export function* getPropertyEventCardProperties(entry: BasesEntry, viewConfig: BasesViewConfig) {
+	const startDatePropertyId =
+		viewConfig.getAsPropertyId?.("startDateProperty") ?? viewConfig.get("startDateProperty");
+	const endDatePropertyId =
+		viewConfig.getAsPropertyId?.("endDateProperty") ?? viewConfig.get("endDateProperty");
+
+	for (const propertyId of viewConfig.getOrder?.() ?? []) {
+		if (propertyId === startDatePropertyId || propertyId === endDatePropertyId) continue;
+		const value = entry.getValue(propertyId);
+		if (!isEmptyCardDisplayValue(value)) {
+			yield { displayName: viewConfig.getDisplayName(propertyId) || propertyId, value };
+		}
+	}
+}
+
 /**
  * Create a property-based event card for Bases calendar list view
  * Shows file title and Bases properties configured as visible in the view
@@ -65,50 +81,25 @@ export function createPropertyEventCard(
 		let renderedProperties = 0;
 
 		try {
-			// Get visible properties from Bases view configuration
-			const visibleProperties = viewConfig.getOrder?.() || [];
+			for (const { displayName, value } of getPropertyEventCardProperties(entry, viewConfig)) {
+				const propertyEl = values.createSpan({
+					cls: "property-event-card__metadata-property task-card__metadata-property",
+				});
+				propertyEl.createSpan({
+					text: uiText(
+						msg({
+							message: "{displayName}: ",
+							context: "ui/PropertyEventCard: createPropertyEventCard text",
+						}),
+						{ displayName }
+					),
+				});
+				const valueEl = propertyEl.createSpan({
+					cls: "property-event-card__metadata-value",
+				});
+				renderBasesValue(valueEl, value, plugin.app.renderContext, plugin.settings);
 
-			// Get date property IDs to skip
-			const startDatePropertyId =
-				viewConfig.getAsPropertyId?.("startDateProperty") ??
-				viewConfig.get("startDateProperty");
-			const endDatePropertyId =
-				viewConfig.getAsPropertyId?.("endDateProperty") ??
-				viewConfig.get("endDateProperty");
-
-			// Show all non-date visible properties
-			for (const propertyId of visibleProperties) {
-				// Skip the properties used for calendar dates (start/end)
-				if (propertyId === startDatePropertyId || propertyId === endDatePropertyId) {
-					continue;
-				}
-
-				// Get property value from Bases entry
-				const value = entry.getValue(propertyId);
-
-				if (!isEmptyCardDisplayValue(value)) {
-					// Get user-friendly property name
-					const displayName = viewConfig.getDisplayName(propertyId) || propertyId;
-
-					const propertyEl = values.createSpan({
-						cls: "property-event-card__metadata-property task-card__metadata-property",
-					});
-					propertyEl.createSpan({
-						text: uiText(
-							msg({
-								message: "{displayName}: ",
-								context: "ui/PropertyEventCard: createPropertyEventCard text",
-							}),
-							{ displayName: displayName }
-						),
-					});
-					const valueEl = propertyEl.createSpan({
-						cls: "property-event-card__metadata-value",
-					});
-					renderBasesValue(valueEl, value, plugin.app.renderContext, plugin.settings);
-
-					renderedProperties++;
-				}
+				renderedProperties++;
 			}
 		} catch (error) {
 			tasknotesLogger.debug("[TaskNotes][PropertyEventCard] Error reading properties:", {

@@ -67,6 +67,8 @@ import {
 } from "./calendarConfigSnapshot";
 import { buildCalendarPropertyEvent } from "./calendarPropertyEvents";
 import { filterListTopLevelSubtasks } from "./calendarListSubtasks";
+import { getPropertyEventCardProperties } from "../ui/PropertyEventCard";
+import { normalizeTaskSignatureValue } from "./taskSignatureValue";
 import { buildTaskListTaskSignature } from "./taskListRenderSignatures";
 import { buildExternalCalendarEvents, buildLinkedGoogleEventPredicate, setProviderCalendarToggle } from "./calendarExternalEvents";
 import { acceptsExternalTaskDrop, getExternalTaskDropPath } from "./calendarExternalTaskDrop";
@@ -1244,6 +1246,9 @@ export class CalendarView extends BasesViewBase {
 		const taskRevisions = new Map<TaskInfo, string>();
 		return items.map(item => {
 			const props = item.data;
+			if (props?.eventType === "property-based" && props.basesEntry) {
+				return this.withPropertyListItemRevision(item, props);
+			}
 			const task = props?.taskInfo;
 			if (!task) return item;
 
@@ -1261,6 +1266,27 @@ export class CalendarView extends BasesViewBase {
 			// the rendered values plus the event's placement, appearance and sort rank.
 			return { ...item, rev: JSON.stringify({ ...item, data: { ...props, taskInfo: revision } }) };
 		});
+	}
+
+	private withPropertyListItemRevision(item: CalendarEventItem, props: CalendarEventProps): CalendarEventItem {
+		const entry = props.basesEntry as BasesEntry;
+		try {
+			const properties = [...getPropertyEventCardProperties(entry, this.config)];
+			// The card and event handlers still need the live file and Bases entry.
+			const rev = JSON.stringify({
+				...item,
+				data: { ...props, file: undefined, basesEntry: undefined },
+				cardTitle: entry.file?.basename || entry.file?.name,
+				properties: normalizeTaskSignatureValue(properties),
+				wrapProperties: this.plugin.settings.wrapTaskCardProperties === true,
+				dateDisplayFormat: this.plugin.settings.dateDisplayFormat,
+				timeFormat: this.plugin.settings.calendarViewSettings.timeFormat,
+			});
+			return { ...item, rev };
+		} catch {
+			// Let the engine refresh this row if a Bases property cannot be read.
+			return item;
+		}
 	}
 
 	private getMainCalendarItems(viewType: string | undefined = this.calendar?.getView().type): CalendarEventItem[] {
