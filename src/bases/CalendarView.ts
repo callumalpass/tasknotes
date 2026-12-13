@@ -1129,6 +1129,7 @@ export class CalendarView extends BasesViewBase {
 				this._configChangedNeedsRecreate = false;
 				const previousNavigationState = this.getNavigationConfigState();
 				this.readViewOptions();
+				this.listItemsCache = null;
 				if (this.calendar) {
 					const nextNavigationState = this.getNavigationConfigState();
 					this._navigateToInitialDate = !shouldPreserveVisibleDateOnCalendarRecreate(
