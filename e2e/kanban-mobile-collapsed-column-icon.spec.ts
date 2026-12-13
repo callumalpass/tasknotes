@@ -5,11 +5,12 @@ import { launchObsidian, closeObsidian, setObsidianViewport, type ObsidianApp } 
 const folder = `MobileCollapsedIcon-${Date.now()}`;
 const basePath = `${folder}/Board.base`;
 const activeBoard = '.workspace-leaf.mod-active .kanban-view__board';
+const phoneViewport = { width: 700, height: 800 };
 let instance: ObsidianApp;
 
 test.beforeAll(async () => {
   instance = await launchObsidian();
-  await setObsidianViewport(instance.page, { width: 700, height: 800 });
+  await setObsidianViewport(instance.page, phoneViewport);
   await instance.page.evaluate(() => document.body.classList.add('is-mobile'));
   await instance.page.evaluate(async ({ folder, basePath, content }) => {
     const app = (window as any).app;
@@ -84,6 +85,19 @@ const expandColumn = async (key: string) => {
   await setColumnCollapsed(key, false);
   await expect(header(key)).not.toHaveClass(/kanban-view__column--collapsed/);
 };
+
+test('on tablets, the column chevron is visible without hovering even with a mouse attached', async () => {
+  const { page } = instance;
+  await setObsidianViewport(page, { width: 1280, height: 800 });
+  try {
+    await page.mouse.move(0, 0);
+    await expect(collapseButton('open')).toHaveAttribute('aria-expanded', 'true');
+    await expect(collapseButton('open')).toBeVisible();
+    await expect(collapseButton('open')).toHaveCSS('opacity', '1');
+  } finally {
+    await setObsidianViewport(page, phoneViewport);
+  }
+});
 
 test('on phones, a collapsed column shows its whole status icon', async () => {
   await showBase(basePath);
