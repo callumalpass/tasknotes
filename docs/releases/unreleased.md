@@ -43,6 +43,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2814) Fixed Kanban columns snapping back to a task when scrolling after an inline edit or modal save. Thanks to @Ender367 for reporting.
 - Fixed Kanban cells sharing manual order, task counts or scroll positions when column or swimlane names contain colons. Thanks to @renatomen for the fix.
 - (#2822) In Calendar list view, overnight events and timed tasks show their end time on the last day and “All day” on days they cover in full. Thanks to @martin-forge for reporting.
+- (#2845) Calendar list view keeps your place when tasks above it are completed or reopened. Unrelated task edits reuse the existing rows. Thanks to @martin-forge for reporting.
 - (#2827) Fixed Kanban swimlanes showing through a thin strip above the pinned column headers while scrolling. Thanks to @renatomen for the fix.
 - (Discussion #2664) Narrow Agenda cards show the full time range and its badges on a line above attachments and other properties. Thanks to @dh-gh-1 for the suggestion.
 - (#2828) Fixed long Kanban swimlanes on phones and tablets cutting off cards past the swimlane height limit. See [Kanban View](https://tasknotes.dev/views/kanban-view/#kanban-specific-options). Thanks to @renatomen for the fix.

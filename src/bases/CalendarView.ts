@@ -67,10 +67,12 @@ import {
 } from "./calendarConfigSnapshot";
 import { buildCalendarPropertyEvent } from "./calendarPropertyEvents";
 import { filterListTopLevelSubtasks } from "./calendarListSubtasks";
+import { buildTaskListTaskSignature } from "./taskListRenderSignatures";
 import { buildExternalCalendarEvents, buildLinkedGoogleEventPredicate, setProviderCalendarToggle } from "./calendarExternalEvents";
 import { acceptsExternalTaskDrop, getExternalTaskDropPath } from "./calendarExternalTaskDrop";
 import {
 	createCalendarListEventCard,
+	enrichCalendarListTaskInfo,
 	getCalendarListContinuationTimeText,
 	type BasesEntryWithGetValue,
 } from "./calendarEventMount";
@@ -1224,15 +1226,40 @@ export class CalendarView extends BasesViewBase {
 
 	/** Items for list rows (agenda, month day panel), without subtasks shown under their parent that day. */
 	private getListItems(): CalendarEventItem[] {
-		if (!this.viewOptions.hideTopLevelSubtasks) return this.calendarItems;
 		if (this.listItemsCache?.source !== this.calendarItems) {
-			this.listItemsCache = {
-				source: this.calendarItems,
-				items: filterListTopLevelSubtasks(this.calendarItems, (linkPath, sourcePath) =>
-					this.plugin.app.metadataCache.getFirstLinkpathDest(linkPath, sourcePath)),
-			};
+			const items = this.viewOptions.hideTopLevelSubtasks
+				? filterListTopLevelSubtasks(this.calendarItems, (linkPath, sourcePath) =>
+					this.plugin.app.metadataCache.getFirstLinkpathDest(linkPath, sourcePath))
+				: this.calendarItems;
+			this.listItemsCache = { source: this.calendarItems, items: this.withListItemRevisions(items) };
 		}
 		return this.listItemsCache.items;
+	}
+
+	private withListItemRevisions(items: CalendarEventItem[]): CalendarEventItem[] {
+		if (!items.length) return items;
+
+		const visibleProperties = this.getVisibleProperties();
+		const taskRevisions = new Map<TaskInfo, string>();
+		return items.map(item => {
+			const props = item.data;
+			const task = props?.taskInfo;
+			if (!task) return item;
+
+			let revision = taskRevisions.get(task);
+			if (revision === undefined) {
+				const cardTask = enrichCalendarListTaskInfo({
+					taskInfo: task,
+					basesEntry: this.basesEntryByPath.get(task.path),
+					visibleProperties,
+				});
+				revision = buildTaskListTaskSignature(cardTask, this.plugin, visibleProperties);
+				taskRevisions.set(task, revision);
+			}
+			// Keep the live Bases entry for cards and gestures. The revision compares
+			// the rendered values plus the event's placement, appearance and sort rank.
+			return { ...item, rev: JSON.stringify({ ...item, data: { ...props, taskInfo: revision } }) };
+		});
 	}
 
 	private getMainCalendarItems(viewType: string | undefined = this.calendar?.getView().type): CalendarEventItem[] {
@@ -2603,6 +2630,8 @@ export class CalendarView extends BasesViewBase {
 
 	private renderPreservingEphemeralState(): void {
 		const savedState = this.getEphemeralState();
+		const calendar = this.calendar;
+		const updatingLiveList = calendar?.getView().type === "list" && !this._configChangedNeedsRecreate;
 		void this.render()
 			.catch((error: unknown) => {
 				tasknotesLogger.error("[TaskNotes][CalendarView] Render error:", {
@@ -2612,7 +2641,17 @@ export class CalendarView extends BasesViewBase {
 				});
 				this.renderError(error instanceof Error ? error : new Error(String(error)));
 			})
-			.finally(() => this.setEphemeralState(savedState));
+			.finally(() => {
+				if (
+					updatingLiveList && this.calendar === calendar && calendar.getView().type === "list" &&
+					isCalendarEphemeralState(savedState)
+				) {
+					// Restoring the old pixel offset overrides the live list's scroll anchoring.
+					this.setEphemeralState({ ...savedState, calendarScroll: undefined });
+				} else {
+					this.setEphemeralState(savedState);
+				}
+			});
 	}
 
 	renderError(error: Error): void {
