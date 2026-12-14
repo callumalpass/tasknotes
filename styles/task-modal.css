@@ -108,6 +108,30 @@
     background: transparent;
 }
 
+.tn-task-modal__markdown-editor--nlp {
+    display: grid;
+}
+
+.tn-task-modal__markdown-editor--nlp > * {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+}
+
+.tn-task-modal__nlp-placeholder {
+    z-index: 1;
+    align-self: start;
+    max-height: calc(var(--tn-title-line) * 4);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    color: var(--tn-text-placeholder);
+    font-family: var(--font-interface);
+    font-size: var(--tn-type-lg);
+    font-weight: var(--tn-font-weight-normal);
+    line-height: 1.4;
+    pointer-events: none;
+    user-select: none;
+}
+
 .tn-task-modal__markdown-editor:is(.tn-task-modal__markdown-editor--nlp, .tn-task-modal__markdown-editor--title) .cm-editor {
     min-height: var(--tn-title-line);
     background: transparent;

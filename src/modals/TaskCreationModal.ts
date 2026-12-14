@@ -2,6 +2,7 @@ import { showToast } from "../ui/kit/toast";
 import { displayError } from "../i18n/runtime";
 import { msg } from "@lingui/core/macro";
 import type { EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { App, Notice, TAbstractFile, TFile } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { TaskModal, type TaskSubmitOptions } from "./TaskModal";
@@ -177,20 +178,28 @@ export class TaskCreationModal extends TaskModal {
 			// Create NLP autocomplete extension for @, #, +, and status triggers.
 			const nlpAutocomplete = createNLPAutocomplete(this.plugin);
 
+			const example = this.t(
+				msg({
+					message: "Buy groceries tomorrow at 3pm @home #errands",
+					context: "modals.taskCreation.nlPlaceholder",
+				})
+			);
+			// Keep the example outside the editor so an IME cannot treat it as draft text.
+			const placeholder = editorContainer.createDiv({
+				cls: "tn-task-modal__nlp-placeholder",
+				text: example,
+				attr: { "aria-hidden": "true" },
+			});
+
 			// Create embeddable markdown editor with autocomplete
 			this.nlMarkdownEditor = createEmbeddableMarkdownEditor(this.app, editorContainer, {
 				value: "",
-				placeholder: this.t(
-					msg({
-						message: "Buy groceries tomorrow at 3pm @home #errands",
-						context: "modals.taskCreation.nlPlaceholder",
-					})
-				),
 				cls: "nlp-editor",
 				// A workspace autocomplete override can conflict with our task completion sources.
 				includeWorkspaceExtensions: false,
 				extensions: [
 					...nlpAutocomplete,
+					EditorView.contentAttributes.of({ "aria-placeholder": example }),
 					// Links stay plain on the input line instead of drawing task cards (#2744).
 					disableTaskLinkOverlay(),
 					createNLPHighlight(
@@ -198,6 +207,9 @@ export class TaskCreationModal extends TaskModal {
 						(state) => this.syncNaturalLanguageInput(state)
 					),
 				],
+				onChange: (value) => {
+					placeholder.hidden = value.length > 0;
+				},
 				enterVimInsertMode: true, // Auto-enter insert mode when vim is enabled (#1410)
 				onSubmit: (_editor, shift) => {
 					// Ctrl+Enter - save the task
