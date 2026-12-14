@@ -8,6 +8,7 @@ import type {
 } from "../../../src/editor/EmbeddableMarkdownEditor";
 import { TaskCreationModal } from "../../../src/modals/TaskCreationModal";
 import { MockObsidian } from "../../helpers/obsidian-runtime";
+import { englishText } from "../../helpers/real-i18n";
 
 const mockEditorInstances: Array<{ container: HTMLElement; options: MarkdownEditorProps }> = [];
 
@@ -56,7 +57,7 @@ function createPlugin(app: App, nlpEnterToSubmit: boolean): any {
 			userFields: [],
 			calendarViewSettings: {},
 		},
-		i18n: { translate: (key: string) => key },
+		i18n: { translate: englishText },
 	};
 }
 
