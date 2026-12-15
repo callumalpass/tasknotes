@@ -1,7 +1,7 @@
 import { StatusBarService } from "../../../src/ui/StatusBarService";
 
 describe("Issue #1880: status bar with dash titles", () => {
-	it("renders the tracked task status when the title contains a dash", async () => {
+	it("renders the tracked task status when the title contains a dash", () => {
 		const statusBarElement = document.createElement("div");
 		const obsidianStatusBarElement = statusBarElement as HTMLElement & {
 			empty: () => void;
@@ -34,7 +34,6 @@ describe("Issue #1880: status bar with dash titles", () => {
 
 		const service = new StatusBarService(plugin as never);
 		service.initialize();
-		await (service as unknown as { updateStatusBar: () => Promise<void> }).updateStatusBar();
 
 		expect(statusBarElement.textContent).toContain("Tracking: Planning - review");
 		expect(statusBarElement.classList.contains("tn-static-display-none-6b99de8b")).toBe(false);
