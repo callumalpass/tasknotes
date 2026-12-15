@@ -45,7 +45,7 @@ describe("Issue #1655: time tracking status widget", () => {
 		jest.useRealTimers();
 	});
 
-	it("shows a live elapsed timer for a tracked task", async () => {
+	it("shows a live elapsed timer for a tracked task", () => {
 		jest.useFakeTimers();
 		jest.setSystemTime(new Date("2026-02-28T20:02:05.000Z"));
 
@@ -61,7 +61,6 @@ describe("Issue #1655: time tracking status widget", () => {
 
 		const service = new StatusBarService(plugin as never);
 		service.initialize();
-		await (service as unknown as { updateStatusBar: () => Promise<void> }).updateStatusBar();
 
 		expect(statusBarElement.textContent).toContain("Tracking: Timer task (2:05)");
 		expect(
@@ -83,7 +82,6 @@ describe("Issue #1655: time tracking status widget", () => {
 		document.body.appendChild(statusBarElement);
 		const service = new StatusBarService(plugin as never);
 		service.initialize();
-		await (service as any).updateStatusBar();
 		const button = statusBarElement.querySelector<HTMLButtonElement>(".tasknotes-status-stop")!;
 		expect(button.getAttribute("aria-label")).toBe("Stop active time tracking");
 		button.focus();
@@ -105,7 +103,6 @@ describe("Issue #1655: time tracking status widget", () => {
 		plugin.stopActiveTimeTracking.mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
 		const service = new StatusBarService(plugin as never);
 		service.initialize();
-		await (service as any).updateStatusBar();
 		const button = statusBarElement.querySelector<HTMLButtonElement>(".tasknotes-status-stop")!;
 		button.click();
 		expect(button.disabled).toBe(true);
@@ -119,7 +116,7 @@ describe("Issue #1655: time tracking status widget", () => {
 		service.destroy();
 	});
 
-	it("shows a total elapsed timer when multiple tasks are tracked", async () => {
+	it("shows a total elapsed timer when multiple tasks are tracked", () => {
 		jest.useFakeTimers();
 		jest.setSystemTime(new Date("2026-02-28T20:05:00.000Z"));
 
@@ -142,7 +139,6 @@ describe("Issue #1655: time tracking status widget", () => {
 
 		const service = new StatusBarService(plugin as never);
 		service.initialize();
-		await (service as unknown as { updateStatusBar: () => Promise<void> }).updateStatusBar();
 
 		expect(statusBarElement.textContent).toContain("Tracking 2 tasks (6:30 total)");
 		expect(statusBarElement.getAttribute("data-tooltip")).toContain("First task - 5:00");

@@ -9,7 +9,6 @@ import {
 	PomodoroState,
 	TaskInfo,
 } from "../types";
-import { RequestDeduplicator } from "../utils/RequestDeduplicator";
 import { EventRef, setIcon, setTooltip, TFile } from "obsidian";
 import { openTaskSelector } from "../modals/TaskSelectorWithCreateModal";
 import { formatPomodoroTime } from "../utils/pomodoroTime";
@@ -21,7 +20,6 @@ export class StatusBarService {
 	private plugin: import("../main").default;
 	private statusBarElement: HTMLElement | null = null;
 	private pomodoroStatusBarElement: HTMLElement | null = null;
-	private requestDeduplicator: RequestDeduplicator;
 	private updateTimeout: number | null = null;
 	private pomodoroUpdateTimeout: number | null = null;
 	private elapsedUpdateInterval: number | null = null;
@@ -31,7 +29,6 @@ export class StatusBarService {
 
 	constructor(plugin: import("../main").default) {
 		this.plugin = plugin;
-		this.requestDeduplicator = new RequestDeduplicator();
 	}
 
 	/**
@@ -43,7 +40,7 @@ export class StatusBarService {
 		this.registerPomodoroEvents();
 
 		// Initial update
-		void this.updateStatusBar();
+		this.updateStatusBar();
 		this.updatePomodoroStatusBar();
 	}
 
@@ -105,7 +102,7 @@ export class StatusBarService {
 	/**
 	 * Update the status bar display
 	 */
-	private async updateStatusBar(): Promise<void> {
+	private updateStatusBar(): void {
 		if (!this.statusBarElement) {
 			this.stopElapsedTicker();
 			return;
@@ -117,12 +114,8 @@ export class StatusBarService {
 		}
 
 		try {
-			// Use request deduplicator to prevent excessive updates
-			const trackedTasks = await this.requestDeduplicator.execute("update-status-bar", () =>
-				this.getTrackedTasks()
-			);
-
-			this.renderStatusBar(trackedTasks);
+			// Read current task state on each refresh. Only elapsed ticks reuse the last list.
+			this.renderStatusBar(this.getTrackedTasks());
 		} catch (error) {
 			tasknotesLogger.error("Error updating status bar:", {
 				category: "internal",
@@ -156,7 +149,7 @@ export class StatusBarService {
 	/**
 	 * Get all currently tracked tasks (tasks with active time sessions)
 	 */
-	private async getTrackedTasks(): Promise<TaskInfo[]> {
+	private getTrackedTasks(): TaskInfo[] {
 		// Status-bar refreshes are frequent, so keep this scan in memory. File events
 		// schedule another refresh after Obsidian updates its metadata cache.
 		const allTasks = this.plugin.cacheManager.getAllCachedTasks();
@@ -407,7 +400,7 @@ export class StatusBarService {
 	private async handleStatusBarClick(): Promise<void> {
 		try {
 			// Get tracked tasks
-			const trackedTasks = await this.getTrackedTasks();
+			const trackedTasks = this.getTrackedTasks();
 
 			if (trackedTasks.length === 0) {
 				return;
@@ -455,7 +448,7 @@ export class StatusBarService {
 
 		// Debounce updates to prevent excessive re-renders
 		this.updateTimeout = window.setTimeout(() => {
-			void this.updateStatusBar();
+			this.updateStatusBar();
 		}, 100);
 	}
 
@@ -477,7 +470,7 @@ export class StatusBarService {
 			if (!this.statusBarElement) {
 				this.ensureTrackedStatusBarElement();
 			} else {
-				void this.updateStatusBar();
+				this.updateStatusBar();
 			}
 		} else {
 			this.hide();
@@ -544,10 +537,6 @@ export class StatusBarService {
 			this.pomodoroEventRefs.forEach((ref) => this.plugin.emitter.offref(ref));
 		}
 		this.pomodoroEventRefs = [];
-
-		if (this.requestDeduplicator) {
-			this.requestDeduplicator.cancelAll();
-		}
 
 		// Status bar element is automatically cleaned up by Obsidian when plugin unloads
 		this.statusBarElement = null;
