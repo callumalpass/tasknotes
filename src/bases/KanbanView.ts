@@ -150,10 +150,16 @@ type VirtualScrollerWithContainer = {
 	scrollContainer?: HTMLElement;
 };
 
+type SwimlaneScrollAnchor = {
+	key: string;
+	offset: number;
+};
+
 type KanbanEphemeralState = {
 	boardScrollLeft?: unknown;
 	boardScrollTop?: unknown;
 	scrollTop?: unknown;
+	swimlaneAnchor?: unknown;
 	columnScroll?: unknown;
 };
 
@@ -200,6 +206,17 @@ function getColumnScrollState(state: KanbanEphemeralState): Record<string, numbe
 		}
 	}
 	return result;
+}
+
+function getSwimlaneScrollAnchor(state: KanbanEphemeralState): SwimlaneScrollAnchor | null {
+	if (!isRecord(state.swimlaneAnchor)) {
+		return null;
+	}
+	const { key, offset } = state.swimlaneAnchor;
+	if (typeof key !== "string" || typeof offset !== "number" || !Number.isFinite(offset)) {
+		return null;
+	}
+	return { key, offset };
 }
 
 function normalizeExpandedRelationshipFilterMode(value: unknown): "inherit" | "show-all" {
@@ -347,6 +364,8 @@ export class KanbanView extends BasesViewBase {
 	private cardLayout: TaskCardOptions["layout"] = "default";
 	private configLoaded = false; // Track if we've successfully loaded config
 	private restoreDragScroll: (() => void) | null = null;
+	private scrollRestoreFrame: number | null = null;
+	private cleanupScrollRestoreCancel: (() => void) | null = null;
 	private renderRevision = 0;
 	private renderingBoard = false;
 	/**
@@ -546,8 +565,86 @@ export class KanbanView extends BasesViewBase {
 			scrollTop: this.rootElement?.scrollTop || 0,
 			boardScrollLeft: this.boardEl?.scrollLeft || 0,
 			boardScrollTop: this.boardEl?.scrollTop || 0,
+			swimlaneAnchor: this.captureSwimlaneScrollAnchor(),
 			columnScroll,
 		};
+	}
+
+	private getSwimlaneAnchorTop(board: HTMLElement): number {
+		const boardRect = board.getBoundingClientRect();
+		const headerRect = board
+			.querySelector<HTMLElement>(".kanban-view__swimlane-row--header")
+			?.getBoundingClientRect();
+		return headerRect && headerRect.height > 0 ? boardRect.top + headerRect.height : boardRect.top;
+	}
+
+	private captureSwimlaneScrollAnchor(): SwimlaneScrollAnchor | null {
+		if (
+			!this.boardEl ||
+			!this.boardEl.classList.contains("kanban-view__board--swimlanes") ||
+			this.boardEl.scrollTop <= 0
+		) {
+			return null;
+		}
+
+		const anchorTop = this.getSwimlaneAnchorTop(this.boardEl);
+		const rows = this.boardEl.querySelectorAll<HTMLElement>(
+			".kanban-view__swimlane-row:not(.kanban-view__swimlane-row--header)"
+		);
+		for (const row of rows) {
+			const rowRect = row.getBoundingClientRect();
+			if (rowRect.height <= 0 || rowRect.bottom <= anchorTop + 4) {
+				continue;
+			}
+			const key = row.querySelector<HTMLElement>(
+				".kanban-view__swimlane-label[data-swimlane-key]"
+			)?.dataset.swimlaneKey;
+			if (key) {
+				return { key, offset: rowRect.top - anchorTop };
+			}
+		}
+		return null;
+	}
+
+	private restoreSwimlaneScrollAnchor(anchor: SwimlaneScrollAnchor): boolean {
+		if (
+			!this.boardEl?.isConnected ||
+			!this.boardEl.classList.contains("kanban-view__board--swimlanes")
+		) {
+			return false;
+		}
+
+		const label = this.boardEl.querySelector<HTMLElement>(
+			`.kanban-view__swimlane-label[data-swimlane-key="${escapeAttributeSelectorValue(anchor.key)}"]`
+		);
+		const row = label?.closest<HTMLElement>(".kanban-view__swimlane-row");
+		if (!row) {
+			return false;
+		}
+
+		const rowRect = row.getBoundingClientRect();
+		if (rowRect.height <= 0) {
+			return false;
+		}
+
+		const anchorTop = this.getSwimlaneAnchorTop(this.boardEl);
+		const delta = rowRect.top - anchorTop - anchor.offset;
+		if (Math.abs(delta) > 0.5) {
+			this.boardEl.scrollTop = Math.max(0, this.boardEl.scrollTop + delta);
+		}
+		return true;
+	}
+
+	private cancelPendingScrollRestore(): void {
+		if (this.scrollRestoreFrame !== null) {
+			const win = this.boardEl?.ownerDocument.defaultView ?? window;
+			win.cancelAnimationFrame(this.scrollRestoreFrame);
+			this.scrollRestoreFrame = null;
+		}
+		if (this.cleanupScrollRestoreCancel) {
+			this.cleanupScrollRestoreCancel();
+			this.cleanupScrollRestoreCancel = null;
+		}
 	}
 
 	/**
@@ -559,6 +656,7 @@ export class KanbanView extends BasesViewBase {
 	): void {
 		if (!isKanbanEphemeralState(state)) return;
 		super.setEphemeralState(state);
+		this.cancelPendingScrollRestore();
 		const columnScroll = getColumnScrollState(state);
 
 		// Restore the board's own scroll offsets. The board is the horizontal
@@ -568,15 +666,35 @@ export class KanbanView extends BasesViewBase {
 			typeof state.boardScrollLeft === "number" ? state.boardScrollLeft : null;
 		const boardScrollTop =
 			typeof state.boardScrollTop === "number" ? state.boardScrollTop : null;
+		const swimlaneAnchor = getSwimlaneScrollAnchor(state);
 		const restoreBoardScroll = () => {
 			if (!this.boardEl?.isConnected) return;
 			if (boardScrollLeft !== null) this.boardEl.scrollLeft = boardScrollLeft;
+			if (swimlaneAnchor && this.restoreSwimlaneScrollAnchor(swimlaneAnchor)) {
+				return;
+			}
 			if (boardScrollTop !== null) this.boardEl.scrollTop = boardScrollTop;
 		};
 		restoreBoardScroll();
 
 		const rootScrollTop = typeof state.scrollTop === "number" ? state.scrollTop : null;
-		window.requestAnimationFrame(() => {
+		const board = this.boardEl;
+		const win = board?.ownerDocument.defaultView ?? window;
+		if (board?.isConnected) {
+			const cancelOnInput = () => this.cancelPendingScrollRestore();
+			const events = ["wheel", "touchmove", "pointerdown"] as const;
+			for (const eventName of events) {
+				board.addEventListener(eventName, cancelOnInput, { passive: true, once: true });
+			}
+			this.cleanupScrollRestoreCancel = () => {
+				for (const eventName of events) {
+					board.removeEventListener(eventName, cancelOnInput);
+				}
+			};
+		}
+		this.scrollRestoreFrame = win.requestAnimationFrame(() => {
+			this.scrollRestoreFrame = null;
+			this.cancelPendingScrollRestore();
 			if (rootScrollTop !== null && this.rootElement?.isConnected) {
 				this.rootElement.scrollTop = rootScrollTop;
 			}
@@ -697,11 +815,10 @@ export class KanbanView extends BasesViewBase {
 			// Saving a collapse toggle re-renders the board; keep keyboard focus on that toggle.
 			const focusedCollapseColumn = this.getFocusedCollapseColumn();
 			savedState = this.getEphemeralState();
+			const wasSwimLanes = this.boardEl.classList.contains("kanban-view__board--swimlanes");
 			const columnLayouts = new Map<string, VirtualScrollerLayout>();
-			if (!this.boardEl.classList.contains("kanban-view__board--swimlanes")) {
-				for (const [key, scroller] of this.columnScrollers) {
-					columnLayouts.set(key, scroller.captureLayout());
-				}
+			for (const [key, scroller] of this.columnScrollers) {
+				columnLayouts.set(key, scroller.captureLayout());
 			}
 			this.renderingBoard = true;
 
@@ -768,7 +885,10 @@ export class KanbanView extends BasesViewBase {
 			if (revision !== this.renderRevision) return;
 			this.renderingBoard = false;
 			this.updateBoardLayout();
-			this.setEphemeralState(savedState, this.swimLanePropertyId ? undefined : columnLayouts);
+			this.setEphemeralState(
+				savedState,
+				wasSwimLanes === Boolean(this.swimLanePropertyId) ? columnLayouts : undefined
+			);
 			this.activeNavigatorColumn = navigatorColumn;
 			this.updateColumnNavigator();
 			this.restoreCollapseButtonFocus(focusedCollapseColumn);
@@ -3874,7 +3994,15 @@ export class KanbanView extends BasesViewBase {
 		// Read before queueing: a drop acts on the occurrence its card showed, not
 		// on whatever the series has advanced to by the time the queue reaches it.
 		const droppedOccurrences = this.getDroppedOccurrences(taskPath, options);
-		const pendingPaths = getKanbanDraggedPaths(options.draggedPaths ?? this.draggedTaskPaths, taskPath);
+		const snapshotFromColumn = this.draggedFromColumn;
+		const snapshotFromSwimlane = this.draggedFromSwimlane;
+		const snapshotSourceColumns = new Map(this.draggedSourceColumns);
+		const snapshotSourceSwimlanes = new Map(this.draggedSourceSwimlanes);
+		const requestedDraggedPaths =
+			options.draggedPaths && options.draggedPaths.length > 0
+				? [...options.draggedPaths]
+				: [...this.draggedTaskPaths];
+		const pendingPaths = getKanbanDraggedPaths(requestedDraggedPaths, taskPath);
 		const pendingElements = pendingPaths.map(path => this.currentTaskElements.get(path));
 		for (const element of pendingElements) {
 			element?.classList.add("kanban-view__card--pending");
@@ -3924,18 +4052,7 @@ export class KanbanView extends BasesViewBase {
 				const isSwimlaneListProperty =
 					cleanSwimlane && this.isListTypeProperty(cleanSwimlane);
 
-				// Snapshot drag state NOW — dragend fires during our awaits and
-				// clears these instance properties out from under us.
-				const snapshotFromColumn = this.draggedFromColumn;
-				const snapshotFromSwimlane = this.draggedFromSwimlane;
-				const snapshotSourceColumns = new Map(this.draggedSourceColumns);
-				const snapshotSourceSwimlanes = new Map(this.draggedSourceSwimlanes);
-
 				// Handle batch drag - update all dragged tasks
-				const requestedDraggedPaths =
-					options.draggedPaths && options.draggedPaths.length > 0
-						? [...options.draggedPaths]
-						: [...this.draggedTaskPaths];
 				const pathsToUpdate =
 					requestedDraggedPaths.length > 1 ? requestedDraggedPaths : [taskPath];
 				const isBatchOperation = pathsToUpdate.length > 1;
@@ -4562,7 +4679,12 @@ export class KanbanView extends BasesViewBase {
 			window.clearTimeout(this.postDropTimer);
 			this.postDropTimer = null;
 		}
-		this.suppressRenderUntil = 0;
+		if (this.updateDebounceTimer) {
+			window.clearTimeout(this.updateDebounceTimer);
+			this.updateDebounceTimer = null;
+		}
+		// Let metadataCache and Bases echoes settle briefly without rebuilding the board.
+		this.suppressRenderUntil = Date.now() + KanbanView.POST_DROP_RENDER_DELAY;
 		this.pendingRender = false;
 	}
 
@@ -5207,6 +5329,7 @@ export class KanbanView extends BasesViewBase {
 	onunload(): void {
 		this.pendingRender = false;
 		this.structureDragActive = false;
+		this.cancelPendingScrollRestore();
 		this.containerEl.ownerDocument.body.classList.remove("tn-drag-active", "tn-drag-invalid");
 		this.clearTouchDragState();
 		if (this.postDropTimer) {
