@@ -223,7 +223,7 @@ export function createTaskCard(
 		task,
 		plugin,
 		hasDetails,
-		propertyOptions: opts,
+		propertyOptions: { ...opts, visibleProperties },
 		handlers: secondaryBadgeHandlers,
 	});
 
@@ -382,7 +382,7 @@ export function updateTaskCard(
 		task,
 		plugin,
 		hasDetails,
-		propertyOptions: opts,
+		propertyOptions: { ...opts, visibleProperties },
 		handlers: secondaryBadgeHandlers,
 	});
 
