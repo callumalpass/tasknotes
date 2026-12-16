@@ -598,6 +598,7 @@ export abstract class BasesViewBase extends Component {
 			fallbackInternalProperties,
 			toUserProperties: (properties) =>
 				convertInternalToUserProperties([...properties], this.plugin),
+			essentialInternalProperties: ["recurrence", "complete_instances", "checklistProgress"],
 		});
 	}
 
