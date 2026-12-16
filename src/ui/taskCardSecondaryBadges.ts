@@ -19,10 +19,41 @@ import {
 } from "./taskCardRelationshipExpansion";
 import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
 import { type TaskCardPresentationOptions } from "./taskCardPresentation";
+import { isPropertyForField } from "../utils/propertyMapping";
 
 export interface TaskCardSecondaryBadgeOptions {
 	propertyLabels?: TaskCardPresentationOptions["propertyLabels"];
 	showSecondaryBadges?: boolean;
+	/**
+	 * The card's visible properties (user-configured frontmatter names).
+	 * When omitted, the default visible properties setting decides.
+	 */
+	visibleProperties?: string[];
+}
+
+/**
+ * The recurrence indicator is the card's recurrence property, so turning
+ * Recurrence off in the visible-properties settings must hide it too
+ * (#2855). An explicit per-card/per-view list wins over the defaults;
+ * with neither, keep the historical always-show behaviour.
+ */
+function shouldShowRecurrenceIndicator(
+	plugin: TaskNotesPlugin,
+	propertyOptions: TaskCardSecondaryBadgeOptions
+): boolean {
+	if (propertyOptions.visibleProperties) {
+		return propertyOptions.visibleProperties.some(
+			(property) =>
+				property === "recurrence" ||
+				(Boolean(plugin.fieldMapper) &&
+					isPropertyForField(property, "recurrence", plugin))
+		);
+	}
+	const defaults = plugin.settings?.defaultVisibleProperties;
+	if (defaults) {
+		return defaults.includes("recurrence");
+	}
+	return true;
 }
 
 export interface TaskCardSecondaryBadgeHandlers {
@@ -390,7 +421,7 @@ export function renderTaskCardSecondaryBadges(options: RenderTaskCardSecondaryBa
 		return;
 	}
 
-	if (task.recurrence) {
+	if (task.recurrence && shouldShowRecurrenceIndicator(plugin, propertyOptions)) {
 		createBadgeIndicator({
 			container: badgesContainer,
 			className: "task-card__recurring-indicator",
@@ -614,7 +645,7 @@ export function updateTaskCardSecondaryBadges(options: UpdateTaskCardSecondaryBa
 	}
 
 	updateBadgeIndicator(card, ".task-card__recurring-indicator", {
-		shouldExist: !!task.recurrence,
+		shouldExist: !!task.recurrence && shouldShowRecurrenceIndicator(plugin, propertyOptions),
 		className: "task-card__recurring-indicator",
 		icon: "rotate-ccw",
 		tooltip: task.recurrence
