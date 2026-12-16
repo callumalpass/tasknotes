@@ -303,6 +303,47 @@ describe("kanbanDragUtils", () => {
 		expect(taskPaths(target)).toEqual([]);
 	});
 
+	it("inserts and appends inside .virtual-scroller__content when targeting a virtual container", () => {
+		const target = document.createElement("div");
+		target.className = "kanban-view__tasks-container kanban-view__tasks-container--virtual";
+		const spacer = document.createElement("div");
+		spacer.className = "virtual-scroller__spacer";
+		const content = document.createElement("div");
+		content.className = "virtual-scroller__content";
+		const first = createCard("Tasks/b.md");
+		const second = createCard("Tasks/c.md");
+		const dragged = createCard("Tasks/a.md");
+		content.append(first, second);
+		target.append(spacer, content);
+
+		const currentTaskElements = new Map([
+			["Tasks/a.md", dragged],
+			["Tasks/b.md", first],
+			["Tasks/c.md", second],
+		]);
+
+		expect(
+			performKanbanOptimisticReorder({
+				draggedPaths: ["Tasks/a.md"],
+				dropTarget: { taskPath: "Tasks/c.md", above: true },
+				targetContainer: target,
+				currentTaskElements,
+			})
+		).toBe(true);
+		expect(taskPaths(content)).toEqual(["Tasks/b.md", "Tasks/a.md", "Tasks/c.md"]);
+
+		expect(
+			performKanbanOptimisticReorder({
+				draggedPaths: ["Tasks/a.md"],
+				dropTarget: undefined,
+				targetContainer: target,
+				currentTaskElements,
+			})
+		).toBe(true);
+		expect(dragged.parentElement).toBe(content);
+		expect(taskPaths(content)).toEqual(["Tasks/b.md", "Tasks/c.md", "Tasks/a.md"]);
+	});
+
 	it("plans no frontmatter write for same-column drops without sort order", () => {
 		const plan = planKanbanTaskDropUpdate({
 			path: "Tasks/a.md",
