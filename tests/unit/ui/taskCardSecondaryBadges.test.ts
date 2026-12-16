@@ -443,4 +443,54 @@ describe("taskCardSecondaryBadges", () => {
 		update([]);
 		expect(card.querySelector(".task-card__attachment-indicator")).toBeNull();
 	});
+
+	it("hides the recurrence indicator when recurrence is not a visible property", () => {
+		const plugin = createPlugin();
+		const handlers = createHandlers();
+		const { card, badgesContainer } = createCard();
+		const task = createTask({ recurrence: "FREQ=DAILY" });
+
+		renderTaskCardSecondaryBadges({
+			card,
+			badgesContainer,
+			task,
+			plugin,
+			hasDetails: false,
+			propertyOptions: { visibleProperties: ["status", "due"] },
+			handlers,
+		});
+
+		expect(card.querySelector(".task-card__recurring-indicator")).toBeNull();
+	});
+
+	it("hides the recurrence indicator when the defaults deselect recurrence", () => {
+		const plugin = createPlugin();
+		plugin.settings.defaultVisibleProperties = ["status", "due"];
+		const handlers = createHandlers();
+		const { card, badgesContainer } = createCard();
+		const task = createTask({ recurrence: "FREQ=DAILY" });
+
+		renderTaskCardSecondaryBadges({
+			card,
+			badgesContainer,
+			task,
+			plugin,
+			hasDetails: false,
+			propertyOptions: {},
+			handlers,
+		});
+		expect(card.querySelector(".task-card__recurring-indicator")).toBeNull();
+
+		plugin.settings.defaultVisibleProperties = ["status", "recurrence"];
+		updateTaskCardSecondaryBadges({
+			card,
+			mainRow: card.querySelector(".task-card__main-row"),
+			task,
+			plugin,
+			hasDetails: false,
+			propertyOptions: {},
+			handlers,
+		});
+		expect(card.querySelector(".task-card__recurring-indicator")).not.toBeNull();
+	});
 });
