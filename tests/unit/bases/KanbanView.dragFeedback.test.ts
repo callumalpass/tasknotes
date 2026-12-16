@@ -32,6 +32,7 @@ describe("Kanban drag feedback", () => {
 	afterEach(() => {
 		jest.restoreAllMocks();
 		jest.useRealTimers();
+		document.body.empty();
 	});
 	it("restores both board axes synchronously without snapping the column navigator", () => {
 		const view = makeView();
@@ -65,6 +66,62 @@ describe("Kanban drag feedback", () => {
 		first.scrollTop = second.scrollTop = 0;
 		view.setEphemeralState(saved);
 		expect([first.scrollTop, second.scrollTop]).toEqual([60, 125]);
+	});
+
+	it("anchors swimlane vertical scroll to the visible lane row when earlier rows change height", () => {
+		const view = makeView();
+		view.rootElement = document.body.createDiv();
+		const board = view.rootElement.createDiv({
+			cls: "kanban-view__board kanban-view__board--swimlanes",
+		});
+		view.boardEl = board;
+
+		const buildSwimlaneBoard = (firstRowHeight: number, targetRowTopDoc: number) => {
+			board.empty();
+			const header = board.createDiv({
+				cls: "kanban-view__swimlane-row kanban-view__swimlane-row--header",
+			});
+			const rowA = board.createDiv({ cls: "kanban-view__swimlane-row" });
+			rowA.createDiv({
+				cls: "kanban-view__swimlane-label",
+				attr: { "data-swimlane-key": "Work" },
+			});
+			const rowB = board.createDiv({ cls: "kanban-view__swimlane-row" });
+			rowB.createDiv({
+				cls: "kanban-view__swimlane-label",
+				attr: { "data-swimlane-key": "Books" },
+			});
+
+			jest.spyOn(board, "getBoundingClientRect").mockReturnValue({
+				top: 100,
+				bottom: 700,
+				height: 600,
+			} as DOMRect);
+			jest.spyOn(header, "getBoundingClientRect").mockReturnValue({
+				top: 100,
+				bottom: 140,
+				height: 40,
+			} as DOMRect);
+			jest.spyOn(rowA, "getBoundingClientRect").mockImplementation(() => ({
+				top: 140 - board.scrollTop,
+				bottom: 140 + firstRowHeight - board.scrollTop,
+				height: firstRowHeight,
+			} as DOMRect));
+			jest.spyOn(rowB, "getBoundingClientRect").mockImplementation(() => ({
+				top: targetRowTopDoc - board.scrollTop,
+				bottom: targetRowTopDoc + 300 - board.scrollTop,
+				height: 300,
+			} as DOMRect));
+		};
+
+		buildSwimlaneBoard(500, 640);
+		board.scrollTop = 520;
+		const saved = view.getEphemeralState();
+
+		buildSwimlaneBoard(380, 520);
+		board.scrollTop = 0;
+		view.setEphemeralState(saved);
+		expect(board.scrollTop).toBe(400);
 	});
 
 	it.each(["draggedTaskPath", "structureDragActive", "touchDragActive"])("defers direct renders during %s", async state => {
