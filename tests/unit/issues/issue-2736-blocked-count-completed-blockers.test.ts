@@ -40,6 +40,7 @@ function createHarness() {
 			{ value: "done", label: "Done", color: "#00ff00", isCompleted: true, order: 1 },
 		]),
 		isCompletedStatus: jest.fn((status: string) => status === "done"),
+		isStarted: jest.fn((status: string) => status === "done"),
 		getCompletedStatuses: jest.fn(() => ["done"]),
 		getStatusConfig: jest.fn(() => ({ color: "#666666" })),
 		getNextStatus: jest.fn(() => "done"),
@@ -187,11 +188,11 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 		document.body.appendChild(card);
 
 		expect(card.querySelector(".task-card__metadata-pill--blocked")?.textContent).toBe(
-			"Blocked (2)"
+			"Blocked · start (2)"
 		);
 		expect(
 			card.querySelector(".task-card__metadata-pill--blocked")?.getAttribute("aria-label")
-		).toBe("Blocked (2)");
+		).toBe("Blocked · start (2)");
 		expect(card.querySelector<HTMLElement>(".task-card__blocked-toggle")?.dataset.count).toBe(
 			"2"
 		);
@@ -214,8 +215,8 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 		updateTaskCard(card, afterB, plugin, ["blocked"]);
 
 		const pillAfterB = card.querySelector<HTMLElement>(".task-card__metadata-pill--blocked");
-		expect(pillAfterB?.textContent).toBe("Blocked (1)");
-		expect(pillAfterB?.getAttribute("aria-label")).toBe("Blocked (1)");
+		expect(pillAfterB?.textContent).toBe("Blocked · start (1)");
+		expect(pillAfterB?.getAttribute("aria-label")).toBe("Blocked · start (1)");
 		expect(card.querySelector<HTMLElement>(".task-card__blocked-toggle")?.dataset.count).toBe(
 			"1"
 		);
@@ -223,7 +224,7 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 		// Direct blocked property renderer also reports Blocked (1)
 		const propHost = document.createElement("div");
 		const propEl = renderPropertyMetadata(propHost, "blocked", afterB, plugin);
-		expect(propEl?.textContent).toBe("Blocked (1)");
+		expect(propEl?.textContent).toBe("Blocked · start (1)");
 
 		// Expanding the Blocked (1) pill renders only the remaining open blocker (Task C)
 		pillAfterB?.click();
@@ -233,7 +234,7 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 		).map((el) => el.dataset.taskPath);
 		expect(expandedPaths).toEqual(["Tasks/Task C.md"]);
 
-		// Mark Task C as done -> pill and toggle both disappear, expanded list removed
+		// Mark Task C as done -> pill disappears, toggle stays as released and lists both dependencies
 		updateTaskFile("Tasks/Task C.md", { title: "Task C", status: "done", tags: ["task"] });
 		expect(dependencyCache.isTaskBlocked("Tasks/Task A.md")).toBe(false);
 		expect(dependencyCache.getActiveBlockingTaskPaths("Tasks/Task A.md")).toEqual([]);
@@ -242,8 +243,15 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 		updateTaskCard(card, afterC, plugin, ["blocked"]);
 
 		expect(card.querySelector(".task-card__metadata-pill--blocked")).toBeNull();
-		expect(card.querySelector(".task-card__blocked-toggle")).toBeNull();
-		expect(card.querySelector(".task-card__blocked-by")).toBeNull();
+		expect(
+			card.querySelector<HTMLElement>(".task-card__blocked-toggle")?.dataset.blockedState
+		).toBe("released");
+		await waitForAsyncRender();
+		expect(
+			Array.from(
+				card.querySelectorAll<HTMLElement>(".task-card__blocked-by > .task-card")
+			).map((el) => el.dataset.taskPath)
+		).toEqual(["Tasks/Task B.md", "Tasks/Task C.md"]);
 
 		const propHostAfterC = document.createElement("div");
 		expect(renderPropertyMetadata(propHostAfterC, "blocked", afterC, plugin)).toBeNull();
@@ -254,7 +262,7 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 		updateTaskCard(card, reopenedB, plugin, ["blocked"]);
 
 		expect(card.querySelector(".task-card__metadata-pill--blocked")?.textContent).toBe(
-			"Blocked (1)"
+			"Blocked · start (1)"
 		);
 		expect(card.querySelector<HTMLElement>(".task-card__blocked-toggle")?.dataset.count).toBe(
 			"1"
@@ -281,17 +289,19 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 
 		const card = createTaskCard(task, plugin, ["blocked"]);
 		expect(card.querySelector(".task-card__metadata-pill--blocked")?.textContent).toBe(
-			"Blocked (1)"
+			"Blocked · start (1)"
 		);
 		expect(card.querySelector<HTMLElement>(".task-card__blocked-toggle")?.dataset.count).toBe(
 			"1"
 		);
 
-		// When every blocker is completed even with stale isBlocked=true, hide pill and toggle
+		// When every blocker is completed even with stale isBlocked=true, hide the pill; the toggle shows released
 		addTaskFile("Tasks/Task C.md", { title: "Task C", status: "done", tags: ["task"] });
 		const cardAllDone = createTaskCard(task, plugin, ["blocked"]);
 		expect(cardAllDone.querySelector(".task-card__metadata-pill--blocked")).toBeNull();
-		expect(cardAllDone.querySelector(".task-card__blocked-toggle")).toBeNull();
+		expect(
+			cardAllDone.querySelector<HTMLElement>(".task-card__blocked-toggle")?.dataset.blockedState
+		).toBe("released");
 	});
 
 	it("still notifies dependent tasks when a blocker transitions to done", async () => {
@@ -336,6 +346,7 @@ describe("Issue #2736: Blocked (x) count excludes completed blockers", () => {
 				emitter,
 				statusManager: {
 					isCompletedStatus: (status: string) => status === "done",
+					isStarted: (status: string) => status === "done",
 					getStatusConfig: () => undefined,
 				},
 				normalizeStatusValue: (value) => String(value),
