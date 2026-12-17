@@ -308,6 +308,42 @@ describe("taskCardSecondaryBadges", () => {
 		expect(card.classList.contains("task-card--has-decorative-badges")).toBe(false);
 	});
 
+	it("hides only the description indicator and restores it when enabled", () => {
+		const plugin = createPlugin();
+		const handlers = createHandlers();
+		const { card, mainRow, badgesContainer } = createCard();
+		const task = createTask({ attachments: ["[[Files/a.pdf]]"] });
+		const hidden = { showSecondaryBadges: true, showDescriptionIndicator: false };
+		const shown = { showSecondaryBadges: true, showDescriptionIndicator: true };
+
+		renderTaskCardSecondaryBadges({
+			card,
+			badgesContainer,
+			task,
+			plugin,
+			hasDetails: true,
+			propertyOptions: hidden,
+			handlers,
+		});
+		const details = () => card.querySelector(".task-card__details-indicator");
+		const attachment = () => card.querySelector(".task-card__attachment-indicator");
+		expect(details()).toBeNull();
+		expect(attachment()).not.toBeNull();
+
+		for (const [hasDetails, propertyOptions, expected] of [
+			[true, shown, true],
+			[true, hidden, false],
+			[false, shown, false],
+			[true, shown, true],
+		] as const) {
+			updateTaskCardSecondaryBadges({
+				card, mainRow, task, plugin, hasDetails, propertyOptions, handlers,
+			});
+			expect(Boolean(details())).toBe(expected);
+			expect(attachment()).not.toBeNull();
+		}
+	});
+
 	it("updates, creates, refreshes, and removes secondary badge controls", async () => {
 		const plugin = createPlugin();
 		(plugin.projectSubtasksService.isTaskUsedAsProject as jest.Mock).mockResolvedValue(true);
