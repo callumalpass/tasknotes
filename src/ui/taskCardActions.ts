@@ -14,6 +14,7 @@ import {
 } from "./taskPropertyPickers";
 import { openTaskRecurrencePicker } from "./taskRecurrencePicker";
 import { completeRecurringTaskWithUndo } from "../services/task-service/recurringCompletionUndo";
+import {hasRecurringIntervalWarning,showRecurringCompletionNotice,} from "./recurringCompletionNotice";
 
 const statusWriteStates = new WeakMap<TaskNotesPlugin, Map<string, "pending" | "failed">>();
 
@@ -147,13 +148,24 @@ export function createStatusCycleHandler(
 							targetDate
 						);
 						const result = await completeRecurringTaskWithUndo(plugin, fresh, date);
-						if (result.changed)
-							showTaskUndo([
-								async () => {
-									if (!(await result.undo()))
-										throw new Error("Task changed since completion");
-								},
-							], false, 1, plugin.app.vault);
+						if (result.changed) {
+							if (hasRecurringIntervalWarning(result.updatedTask, result.completed)) {
+								showRecurringCompletionNotice(
+									plugin,
+									result.updatedTask,
+									result.occurrenceDate,
+									result.completed,
+									result.undo
+								);
+							} else {
+								showTaskUndo([
+									async () => {
+										if (!(await result.undo()))
+											throw new Error("Task changed since completion");
+									},
+								], false, 1, plugin.app.vault);
+							}
+						}
 						updated =
 							(await plugin.cacheManager.getTaskInfo(fresh.path)) ?? result.updatedTask;
 					}
