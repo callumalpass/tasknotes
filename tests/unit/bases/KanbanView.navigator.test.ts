@@ -60,3 +60,43 @@ it("falls back to a populated column if the selected group is removed", () => {
 	expect(view.columnSelect.value).toBe("open");
 	expect(view.activeNavigatorColumn).toBe("open");
 });
+
+it("ignores vertical scroll and updates the navigator once per horizontal frame", () => {
+	const { view, columns } = navigator();
+	columns(["none", "open", "in-progress"]);
+	let frameCallback: FrameRequestCallback | undefined;
+	const schedule = jest.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+		frameCallback = callback;
+		return 1;
+	});
+	const cancel = jest.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+	try {
+		view.registerDomEvent = (element: HTMLElement, type: string, cb: EventListener) =>
+			element.addEventListener(type, cb);
+		let cleanup: () => void = () => {};
+		view.register = (cb: () => void) => { cleanup = cb; };
+		view.registerNavigatorScroll(view.boardEl);
+		view.boardEl.scrollTop = 120;
+		view.boardEl.dispatchEvent(new Event("scroll"));
+		expect(schedule).not.toHaveBeenCalled();
+
+		for (const offset of [80, 310, 590]) {
+			view.boardEl.scrollLeft = offset;
+			view.boardEl.dispatchEvent(new Event("scroll"));
+		}
+		expect(schedule).toHaveBeenCalledTimes(1);
+		const layoutReads = Array.from(view.boardEl.children as HTMLCollectionOf<HTMLElement>,
+			(column) => jest.spyOn(column, "getBoundingClientRect"));
+		frameCallback?.(16);
+		expect(view.columnSelect.value).toBe("in-progress");
+		for (const read of layoutReads) expect(read).toHaveBeenCalledTimes(1);
+
+		view.boardEl.scrollLeft = 20;
+		view.boardEl.dispatchEvent(new Event("scroll"));
+		cleanup();
+		expect(cancel).toHaveBeenCalledWith(1);
+	} finally {
+		schedule.mockRestore();
+		cancel.mockRestore();
+	}
+});

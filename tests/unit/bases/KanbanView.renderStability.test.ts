@@ -68,6 +68,7 @@ describe("Kanban render stability", () => {
 	it("keeps cards and keyboard focus through repeated updates with unchanged board data", async () => {
 		const { view, board, internals } = setupBoard();
 		await view.render();
+		expect(internals.groupTasks).toHaveBeenCalledTimes(1);
 		const card = board.firstElementChild;
 		const menu = board.querySelector("button")!;
 		menu.focus();
