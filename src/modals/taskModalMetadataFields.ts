@@ -3,12 +3,13 @@ import { msg } from "@lingui/core/macro";
 import { App, Setting } from "obsidian";
 import TaskNotesPlugin from "../main";
 import { sanitizeTags } from "../utils/helpers";
+import { attachTaskModalListChips } from "./taskModalListChips";
 import { ContextSuggest, TagSuggest } from "./taskModalSuggests";
 
 export interface TaskModalMetadataFieldContext {
 	app: App;
 	plugin: TaskNotesPlugin;
-	translate: (key: MessageDescriptor) => string;
+	translate: (key: MessageDescriptor, params?: Record<string, string | number>) => string;
 	attachMobileKeyboardScrollGuard: (input: HTMLInputElement) => void;
 }
 
@@ -16,6 +17,13 @@ export interface CreateTaskModalTextFieldOptions {
 	container: HTMLElement;
 	value: string;
 	onChange: (value: string) => void;
+}
+
+export function taskModalListChipRemoveLabel(
+	translate: TaskModalMetadataFieldContext["translate"],
+	item: string
+): string {
+	return translate(msg({ message: "Remove {item}", context: "modals.task.listChips.remove" }), { item });
 }
 
 export interface CreateTaskModalTimeEstimateFieldOptions {
@@ -55,12 +63,16 @@ export function createTaskModalContextsField(
 	let inputEl: HTMLInputElement | null = null;
 	const setting = new Setting(options.container);
 	setting.setName(context.translate(msg({ message: "Contexts", context: "modals.task.contextsLabel" }))).addText((text) => {
-		text.setPlaceholder(context.translate(msg({ message: "Add contexts", context: "modals.task.contextsPlaceholder" })))
-			.setValue(options.value)
-			.onChange(options.onChange);
+		text.setPlaceholder(context.translate(msg({ message: "Add contexts", context: "modals.task.contextsPlaceholder" })));
 
 		inputEl = text.inputEl;
 		context.attachMobileKeyboardScrollGuard(text.inputEl);
+		attachTaskModalListChips({
+			input: text.inputEl,
+			value: options.value,
+			removeLabel: (item) => taskModalListChipRemoveLabel(context.translate, item),
+			onChange: options.onChange,
+		});
 		new ContextSuggest(context.app, text.inputEl, context.plugin);
 	});
 
@@ -77,17 +89,16 @@ export function createTaskModalTagsField(
 	let inputEl: HTMLInputElement | null = null;
 	const setting = new Setting(options.container);
 	setting.setName(context.translate(msg({ message: "Tags", context: "modals.task.tagsLabel" }))).addText((text) => {
-		text.setPlaceholder(context.translate(msg({ message: "Add tags", context: "modals.task.tagsPlaceholder" })))
-			.setValue(options.value)
-			.onChange((value) => {
-				options.onChange(sanitizeTags(value));
-			});
+		text.setPlaceholder(context.translate(msg({ message: "Add tags", context: "modals.task.tagsPlaceholder" })));
 
 		inputEl = text.inputEl;
 		context.attachMobileKeyboardScrollGuard(text.inputEl);
-		// Show what will be saved once the field is left.
-		text.inputEl.addEventListener("blur", () => {
-			text.inputEl.value = sanitizeTags(text.inputEl.value);
+		attachTaskModalListChips({
+			input: text.inputEl,
+			value: options.value,
+			removeLabel: (item) => taskModalListChipRemoveLabel(context.translate, item),
+			onChange: (value) => options.onChange(sanitizeTags(value)),
+			normalize: sanitizeTags,
 		});
 		new TagSuggest(context.app, text.inputEl, context.plugin);
 	});
