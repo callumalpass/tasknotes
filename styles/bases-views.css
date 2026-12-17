@@ -184,6 +184,7 @@
         min-width: var(--tn-touch-target);
         min-height: var(--tn-touch-target);
         margin-inline-start: auto;
+        touch-action: manipulation;
     }
 
     .tasknotes-view-active .bases-toolbar .bases-toolbar-item {

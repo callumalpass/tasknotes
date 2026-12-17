@@ -1079,6 +1079,7 @@ body:not(.is-mobile) .tasknotes-plugin .task-card:not(.task-card--nested-interac
 body.is-mobile .tasknotes-plugin .task-card__context-menu {
     min-width: var(--tn-mobile-task-card-menu-size);
     min-height: var(--tn-mobile-task-card-menu-size);
+    touch-action: manipulation;
     opacity: 1;
 }
 
