@@ -22,6 +22,12 @@ function cell(column: string, lane: string): Locator {
   return instance.page.locator(`.kanban-view__swimlane-column[data-column="${column}"][data-swimlane="${lane}"]`);
 }
 
+async function dropTarget(column: string, lane: string): Promise<Locator> {
+  const target = cell(column, lane);
+  if (await target.isVisible()) return target;
+  return instance.page.locator(`.kanban-view__swimlane-label[data-swimlane-key="${lane}"] .kanban-view__swimlane-label-slot[data-bar-column="${column}"]`);
+}
+
 test.beforeEach(async () => {
   instance = await launchObsidian();
   const storageWarning = instance.page.locator('.notice').filter({ hasText: 'Secrets are stored without encryption because no secret store is available on this system.' });
@@ -163,7 +169,7 @@ async function expectNativeDrop(lane: string, refreshDuringDrag = false) {
   await inputSession.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 10 });
   const title = 'Review the release checklist and outstanding dependencies';
   const source = page.locator(`.kanban-view__card-wrapper[data-task-path="${folder}/${title}.md"]`);
-  const target = cell('waiting', lane);
+  const target = await dropTarget('waiting', lane);
   await page.evaluate(() => {
     (window as any).kanbanDrops = [];
     document.addEventListener('drop', event => {
@@ -206,7 +212,7 @@ async function expectNativeDrop(lane: string, refreshDuringDrag = false) {
     const task = await readTask(title);
     return { status: task.status, priority: task.priority };
   }).toEqual({ status: 'waiting', priority: lane });
-  await expect(target.locator('.kanban-view__card-wrapper')).toHaveCount(1);
+  await expect(cell('waiting', lane).locator('.kanban-view__card-wrapper')).toHaveCount(1);
   await expect(cell('open', 'high').locator('..')).toHaveClass(/kanban-view__swimlane-row--empty/);
   await expect(page.locator('.kanban-view__board')).not.toHaveClass(/kanban-view__board--task-dragging/);
 
@@ -248,7 +254,7 @@ test('batch drops aggregate Undo while stale axis receipts refuse to replace new
   const source = page.locator(`.kanban-view__card-wrapper[data-task-path="${folder}/${titles[0]}.md"]`);
   const transfer = await page.evaluateHandle(() => new DataTransfer());
   await source.dispatchEvent('dragstart', { dataTransfer: transfer });
-  const target = cell('waiting', 'low');
+  const target = await dropTarget('waiting', 'low');
   const bounds = (await target.boundingBox())!;
   const event = { dataTransfer: transfer, clientX: bounds.x + 10, clientY: bounds.y + 10 };
   await target.dispatchEvent('dragover', event);
@@ -283,7 +289,7 @@ test('repeated real drags below an empty swimlane keep every destination stable'
     await expect(async () => {
       await source.scrollIntoViewIfNeeded();
     }).toPass({ timeout: 5000 });
-    const target = cell(column, lane);
+    const target = await dropTarget(column, lane);
     const destination = (await target.boundingBox())!;
     const bounds = (await source.boundingBox())!;
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 18);
@@ -303,7 +309,7 @@ test('repeated real drags below an empty swimlane keep every destination stable'
       return { status: task.status, priority: task.priority };
     }).toEqual({ status: column, priority: lane });
     await expect(page.locator('.kanban-view__board')).not.toHaveClass(/kanban-view__board--task-dragging/);
-    await expect(target.locator(`.kanban-view__card-wrapper[data-task-path="${folder}/${title}.md"]`)).toBeVisible();
+    await expect(cell(column, lane).locator(`.kanban-view__card-wrapper[data-task-path="${folder}/${title}.md"]`)).toBeVisible();
   }
 });
 
@@ -316,7 +322,7 @@ test('repeated DOM drag lifecycles persist swimlane moves and clear board state'
     const transfer = await page.evaluateHandle(() => new DataTransfer());
     await source!.dispatchEvent('dragstart', { dataTransfer: transfer });
     await expect(page.locator('.kanban-view__board')).toHaveClass(/kanban-view__board--task-dragging/);
-    const target = cell(column, lane);
+    const target = await dropTarget(column, lane);
     const bounds = (await target.boundingBox())!;
     const event = { dataTransfer: transfer, clientX: bounds.x + bounds.width / 2, clientY: bounds.y + 18 };
     await target.dispatchEvent('dragover', event);
@@ -326,11 +332,11 @@ test('repeated DOM drag lifecycles persist swimlane moves and clear board state'
       const task = await readTask(title);
       return { status: task.status, priority: task.priority };
     }).toEqual({ status: column, priority: lane });
-    await expect(target.locator('.kanban-view__card-wrapper')).toHaveCount(1);
+    await expect(cell(column, lane).locator('.kanban-view__card-wrapper')).toHaveCount(1);
     await expect(page.locator('.kanban-view__board')).not.toHaveClass(/kanban-view__board--task-dragging/);
     await expect(page.locator('body')).not.toHaveClass(/tn-drag-active/);
     await expect(page.locator('.kanban-view__floating-drag-preview')).toHaveCount(0);
-    await expect(target.locator('.kanban-view__card-wrapper')).toBeVisible();
+    await expect(cell(column, lane).locator('.kanban-view__card-wrapper')).toBeVisible();
     await transfer.dispose();
     await source!.dispose();
   }
