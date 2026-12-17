@@ -38,6 +38,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- Fixed Kanban optimistic card drops failing inside virtualized columns or swimlane cells and prevented redundant board rebuilds and swimlane scroll jumps after drops. Thanks to @0ALI0ZARGAR0 for the fix.
 - (#2852) The status bar clears a task's timer when rapid status changes complete the task and stop tracking. Thanks to @nnnell for reporting.
 - (#2848) The example in the natural language field stays a placeholder when creating tasks on mobile. Thanks to @petial for reporting.
 - (Discussion #2837) New tasks created from a Bases view fill in Scheduled or Due when that date is filtered to equal today. Thanks to @Yefrem-K for suggesting this.

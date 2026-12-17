@@ -278,6 +278,15 @@ export function clearKanbanDropMarkers(root: ParentNode): void {
 		});
 }
 
+function resolveOptimisticInsertParent(targetContainer: HTMLElement): HTMLElement {
+	for (const child of Array.from(targetContainer.children)) {
+		if (child.classList.contains("virtual-scroller__content")) {
+			return child as HTMLElement;
+		}
+	}
+	return targetContainer;
+}
+
 export function performKanbanOptimisticReorder({
 	draggedPaths,
 	dropTarget,
@@ -315,6 +324,7 @@ export function performKanbanOptimisticReorder({
 		const draggedElements = resolveDraggedElements();
 		if (!draggedElements) return false;
 
+		const insertParent = resolveOptimisticInsertParent(targetContainer);
 		removeEmptyCellHint?.(targetContainer);
 		log?.("OPTIMISTIC-REORDER: cross-column append path", {
 			paths: draggedPaths.map((p) => p.split("/").pop()),
@@ -328,12 +338,12 @@ export function performKanbanOptimisticReorder({
 				path: draggedEl.dataset.taskPath?.split("/").pop(),
 				oldParentClass: oldParent?.className,
 				oldParentChildCount: oldParent?.childElementCount,
-				sameContainer: oldParent === targetContainer,
+				sameContainer: oldParent === insertParent,
 				elCurrentStyles: draggedEl.style.cssText.slice(0, 120),
 			});
 			clearStaticStyleClasses(draggedEl);
 			draggedEl.classList.remove("kanban-view__card--dragging");
-			targetContainer.appendChild(draggedEl);
+			insertParent.appendChild(draggedEl);
 		}
 
 		log?.("OPTIMISTIC-REORDER: cross-column append SUCCESS", {
@@ -376,14 +386,16 @@ export function performKanbanOptimisticReorder({
 
 	removeEmptyCellHint?.(container);
 
+	// Mount wrappers inside .virtual-scroller__content when the column is virtualized.
+	const insertParent = targetEl.parentElement ?? container;
 	for (const draggedEl of draggedElements) {
 		clearStaticStyleClasses(draggedEl);
 		draggedEl.classList.remove("kanban-view__card--dragging");
 
 		if (dropTarget.above) {
-			container.insertBefore(draggedEl, targetEl);
+			insertParent.insertBefore(draggedEl, targetEl);
 		} else {
-			container.insertBefore(draggedEl, targetEl.nextSibling);
+			insertParent.insertBefore(draggedEl, targetEl.nextSibling);
 		}
 	}
 
