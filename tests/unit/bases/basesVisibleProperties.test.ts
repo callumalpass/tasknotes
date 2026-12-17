@@ -42,6 +42,38 @@ describe("Bases visible properties", () => {
 		expect(toUserProperties).not.toHaveBeenCalled();
 	});
 
+	it("does not display essential data properties the defaults deselect", () => {
+		const mapper = createMapper(["status", "scheduled", "recurrence", "complete_instances"]);
+		const toUserProperties = jest.fn((properties: readonly string[]) => [...properties]);
+
+		const visibleProperties = buildBasesVisibleProperties({
+			basesPropertyIds: ["note.status", "note.scheduled", "note.recurrence", "note.complete_instances"],
+			propertyMapper: mapper,
+			// Scheduled and recurrence deselected in the settings (#2855);
+			// the Bases order still carries recurrence so its value loads.
+			fallbackInternalProperties: ["status", "due"],
+			toUserProperties,
+			essentialInternalProperties: ["recurrence", "complete_instances", "checklistProgress"],
+		});
+
+		expect(visibleProperties).toEqual(["status", "scheduled"]);
+	});
+
+	it("displays essential data properties the defaults select", () => {
+		const mapper = createMapper(["status", "recurrence"]);
+		const toUserProperties = jest.fn((properties: readonly string[]) => [...properties]);
+
+		const visibleProperties = buildBasesVisibleProperties({
+			basesPropertyIds: ["note.status", "note.recurrence"],
+			propertyMapper: mapper,
+			fallbackInternalProperties: ["status", "recurrence"],
+			toUserProperties,
+			essentialInternalProperties: ["recurrence", "complete_instances", "checklistProgress"],
+		});
+
+		expect(visibleProperties).toEqual(["status", "recurrence"]);
+	});
+
 	it("falls back to configured default properties when Bases has no visible TaskCard fields", () => {
 		const mapper = createMapper([]);
 		const toUserProperties = jest.fn((properties: readonly string[]) =>

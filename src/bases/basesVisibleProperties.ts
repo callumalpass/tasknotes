@@ -8,6 +8,14 @@ export type BuildBasesVisiblePropertiesOptions = {
 	propertyMapper: Pick<BasesVisiblePropertyMapper, "mapVisibleProperties">;
 	fallbackInternalProperties: readonly string[];
 	toUserProperties: (properties: readonly string[]) => string[];
+	/**
+	 * Internal properties the generated Bases files always put in the view
+	 * order so their values load (recurrence, complete_instances,
+	 * checklistProgress). Being in the order is not a request to display
+	 * them: they are shown only when also selected in the default visible
+	 * properties (#2855).
+	 */
+	essentialInternalProperties?: readonly string[];
 };
 
 export type BuildBasesVisiblePropertyLabelsOptions = {
@@ -21,10 +29,20 @@ export function buildBasesVisibleProperties({
 	propertyMapper,
 	fallbackInternalProperties,
 	toUserProperties,
+	essentialInternalProperties,
 }: BuildBasesVisiblePropertiesOptions): string[] {
 	const visibleProperties = propertyMapper.mapVisibleProperties([...basesPropertyIds]);
 	if (visibleProperties.length > 0) {
-		return visibleProperties;
+		if (!essentialInternalProperties?.length) {
+			return visibleProperties;
+		}
+		const selected = new Set(toUserProperties(fallbackInternalProperties));
+		const dataOnly = new Set(
+			toUserProperties(essentialInternalProperties).filter(
+				(property) => !selected.has(property)
+			)
+		);
+		return visibleProperties.filter((property) => !dataOnly.has(property));
 	}
 
 	return toUserProperties(fallbackInternalProperties);

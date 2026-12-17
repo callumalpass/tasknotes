@@ -545,11 +545,28 @@ export async function renderTaskNotesInBasesView(
 					p.id === "blockedBy" || p.id === "note.blockedBy" || p.id === "task.blockedBy"
 			);
 
+			// Generated Bases files always order the essential data
+			// properties so their values load; display them only when the
+			// default visible properties select them (#2855).
+			const selectedDefaults = new Set(
+				convertInternalToUserProperties(
+					plugin.settings.defaultVisibleProperties || [],
+					plugin
+				)
+			);
+			const dataOnlyProperties = new Set(
+				convertInternalToUserProperties(
+					["recurrence", "complete_instances", "checklistProgress"],
+					plugin
+				).filter((property) => !selectedDefaults.has(property))
+			);
+
 			visibleProperties = visibleProperties
 				.map((propId) => {
 					const mapped = mapBasesPropertyToTaskCardProperty(propId, plugin);
 					return mapped;
 				})
+				.filter((propId) => !dataOnlyProperties.has(propId))
 				// Filter out computed dependency properties unless explicitly requested via blockedBy
 				.filter((propId) => {
 					if (propId === "blocked" || propId === "blocking") {
