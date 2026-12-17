@@ -100,6 +100,7 @@ function createBootstrapOrderHarness(initialTasks: TaskInfo[]) {
 
 	const statusManager = {
 		isCompletedStatus: jest.fn((status: string) => status === "done"),
+		isStarted: jest.fn((status: string) => status === "done"),
 		getCompletedStatuses: jest.fn(() => ["done"]),
 		getStatusConfig: jest.fn((status: string) => ({
 			id: status,
