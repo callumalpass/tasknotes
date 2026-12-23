@@ -54,3 +54,4 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2829) Fixed Kanban swimlane cells on phones leaving blank patches below columns with fewer cards. Thanks to @renatomen for the fix.
 - (#2237) Fixed jumps in long Kanban columns when scrolling, rescheduling, or moving cards between columns. Thanks to @3zra47 and @mccorkle for reporting.
 - (#2830) On phones, collapsed columns on Kanban swimlane boards now show their whole status icon. Tap the header to expand the column. Long-press the icon to move the column or the chevron to open its menu. Thanks to @renatomen for the fix.
+- (#2675) Reopening an occurrence from its own note now reopens a repeating task whose series had ended, and completing or skipping the last occurrence there completes the task. Undo from the status picker also works when a note has no status set.
