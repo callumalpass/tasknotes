@@ -8,6 +8,7 @@ import { MdbaseSpecService } from "../../../src/services/MdbaseSpecService";
 import { FieldMapper } from "../../../src/services/FieldMapper";
 import { SafeMetadata } from "../../../src/services/mdbase/SafeMetadata";
 import { MDBASE_README, MDBASE_README_PATH } from "../../../src/services/mdbase/folders";
+import { METADATA_SWAPS } from "../../../src/services/mdbase/MetadataSwap";
 import { MetadataTransaction, METADATA_PENDING } from "../../../src/services/mdbase/MetadataTransaction";
 import { DEFAULT_SETTINGS } from "../../../src/settings/defaults";
 import { parseMdbaseTaskTypeDocument } from "../../../src/services/mdbaseCanonicalConfig";
@@ -43,6 +44,10 @@ export function safetyHarness(entries: Record<string, string>) {
 		rename: async (from: string, to: string) => { await hooks.rename?.(from, to); const c = files.get(from); if (c === undefined) throw new Error(`Missing file: ${from}`); if (files.has(to) || folders.has(to)) throw new Error(`Destination file already exists: ${to}`); files.set(to, c); files.delete(from); parents(to); },
 		remove: async (p: string) => { files.delete(p); },
 		mkdir: async (p: string) => { folders.add(p); parents(`${p}/child`); },
+		rmdir: async (p: string, recursive: boolean) => {
+			if (recursive || [...files.keys(), ...folders].some((entry) => entry.startsWith(`${p}/`))) throw new Error(`Folder not empty: ${p}`);
+			folders.delete(p);
+		},
 		list: async (folder: string) => { const prefix = folder ? `${folder}/` : ""; const direct = (p: string) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"); return { files: [...files.keys()].filter(direct), folders: [...folders].filter((p) => p !== folder && direct(p)) }; },
 	};
 	const notices: string[] = [];
@@ -88,6 +93,42 @@ describe("safe migration writes and recovery", () => {
 		expect(h.files.get("_mdbase/settings/dev.tasknotes.md")).toContain("auto_archive: true");
 		expect(backups()).toEqual([]);
 		expect([...h.files.keys()].some((name) => name.includes("/mdbase-settings-"))).toBe(false);
+	});
+
+	it("leaves no displaced copies or folders behind after repeated settings saves (#2682)", async () => {
+		const h = safetyHarness({});
+		await h.service.initialize();
+		const moved: string[] = [];
+		h.hooks.rename = async (from, to) => { if (from.startsWith("_mdbase/") && to.startsWith(METADATA_SWAPS)) moved.push(from); };
+		const typeBefore = h.files.get("_mdbase/types/task.md");
+		for (let i = 0; i < 5; i++) {
+			h.plugin.settings.useFrontmatterMarkdownLinks = !h.plugin.settings.useFrontmatterMarkdownLinks;
+			await h.service.onSettingsChanged();
+		}
+		expect(h.files.get("_mdbase/types/task.md")).toBe(typeBefore);
+		expect(h.files.get("_mdbase/settings/dev.tasknotes.md")).toContain("write_format: markdown");
+		h.plugin.settings.customStatuses.find((entry: { id: string }) => entry.id === "open").label = "Opened";
+		await h.service.onSettingsChanged();
+		expect(h.files.get("_mdbase/types/task.md")).toContain("Opened");
+		expect(moved).toEqual([...Array(5).fill("_mdbase/settings/dev.tasknotes.md"), "_mdbase/types/task.md"]);
+		expect(await h.adapter.list(METADATA_SWAPS)).toEqual({ files: [], folders: [] });
+	});
+
+	it.each([
+		["keeps it by default", true, "original", ["original"]],
+		["removes it when asked", false, "original", []],
+		["keeps it when it was edited after the move", false, "LATE EDIT", ["LATE EDIT"]],
+	] as const)("displaced copy of a completed swap: %s", async (_case, keepDisplaced, copy, kept) => {
+		const target = "_types/task.md";
+		const h = safetyHarness({ [target]: "original" });
+		h.hooks.rename = async (_from, to) => {
+			if (to !== target) return;
+			const recovery = [...h.files.keys()].find((name) => name.startsWith(METADATA_SWAPS) && name.endsWith(`/${target}`))!;
+			h.files.set(recovery, copy);
+		};
+		await new SafeMetadata(h.adapter).replace({ path: target, content: "original" }, "intended", keepDisplaced);
+		expect(h.files.get(target)).toBe("intended");
+		expect([...h.files].filter(([name]) => name.startsWith(METADATA_SWAPS)).map(([, content]) => content)).toEqual(kept);
 	});
 
 	it("does not apply an older staged type over a newer settings edit", async () => {

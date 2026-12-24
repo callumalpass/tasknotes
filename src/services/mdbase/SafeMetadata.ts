@@ -12,6 +12,7 @@ export interface SafeMetadataAdapter {
 	remove(path: string): Promise<void>;
 	list(path: string): Promise<{ files: string[]; folders: string[] }>;
 	mkdir?: (path: string) => Promise<void>;
+	rmdir?: (path: string, recursive: boolean) => Promise<void>;
 	getBasePath?: () => string;
 }
 
@@ -183,7 +184,8 @@ export class SafeMetadata {
 		}
 	}
 
-	async replace(snapshot: MetadataSnapshot, content: string): Promise<void> {
+	/** The displaced revision stays in recovery storage unless `keepDisplaced` is false and the swap completed. */
+	async replace(snapshot: MetadataSnapshot, content: string, keepDisplaced = true): Promise<void> {
 		await this.assertPhysical(snapshot.path);
 		if (await this.read(snapshot.path) !== snapshot.content) throw new Error(`Concurrent metadata change: ${snapshot.path}`);
 		if (snapshot.content === content) return;
@@ -227,6 +229,19 @@ export class SafeMetadata {
 			// A live journal owns the verified stage; keep it for startup recovery.
 			if (!await this.adapter.exists(pending) && await this.adapter.exists(stage)) await this.adapter.remove(stage);
 		}
+		if (!keepDisplaced) await this.discardDisplaced(recovery, snapshot.content);
+	}
+
+	/** Best effort: the swap already succeeded. A copy edited since it was moved is kept. */
+	private async discardDisplaced(recovery: string, content: string): Promise<void> {
+		try {
+			if (!await this.removeIfUnchanged(recovery, content)) return;
+			let folder = recovery.split("/").slice(0, -1).join("/");
+			while (folder !== METADATA_SWAPS) {
+				await this.adapter.rmdir?.(folder, false);
+				folder = folder.split("/").slice(0, -1).join("/");
+			}
+		} catch { /* A leftover copy or empty folder is harmless. */ }
 	}
 
 	/**
