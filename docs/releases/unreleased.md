@@ -38,6 +38,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2682) With mdbase enabled, saving settings no longer leaves a copy of the previous metadata file in `.tasknotes/migrations/metadata-swaps/` each time.
 - (#2852) The status bar clears a task's timer when rapid status changes complete the task and stop tracking. Thanks to @nnnell for reporting.
 - (#2848) The example in the natural language field stays a placeholder when creating tasks on mobile. Thanks to @petial for reporting.
 - (Discussion #2837) New tasks created from a Bases view fill in Scheduled or Due when that date is filtered to equal today. Thanks to @Yefrem-K for suggesting this.
