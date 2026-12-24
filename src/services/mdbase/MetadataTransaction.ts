@@ -94,7 +94,9 @@ export class MetadataTransaction {
 				const snapshot = snapshots.find((item) => item.path === write.path);
 				const entry = progress.find((item) => item.path === write.path);
 				if (!snapshot || !entry || write.content === null) throw new Error(`Invalid metadata write: ${write.path}`);
-				await this.io.replace(snapshot, write.content);
+				// Without a backup folder this is an ordinary settings save. The pending
+				// record holds the previous content until the whole update is verified.
+				await this.io.replace(snapshot, write.content, keepBackup);
 				entry.content = write.content;
 			}
 			await this.assertUnchanged(progress);
