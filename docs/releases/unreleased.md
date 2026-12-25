@@ -61,3 +61,4 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2829) Fixed Kanban swimlane cells on phones leaving blank patches below columns with fewer cards. Thanks to @renatomen for the fix.
 - (#2237) Fixed jumps in long Kanban columns when scrolling, rescheduling, or moving cards between columns. Thanks to @3zra47 and @mccorkle for reporting.
 - (#2830) On phones, collapsed columns on Kanban swimlane boards now show their whole status icon. Tap the header to expand the column. Long-press the icon to move the column or the chevron to open its menu. Thanks to @renatomen for the fix.
+- Fixed missing Kanban column chevrons and add buttons on tablets and kept status icons fully visible in collapsed columns. Thanks to @renatomen for reporting.
