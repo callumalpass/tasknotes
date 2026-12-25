@@ -85,6 +85,10 @@ Open the Bases view menu and select the settings icon next to the active Task Li
 - **Always new line** (`new-line`) puts properties below the title at any pane width.
 - **Always same line** (`same-line`) puts properties beside the title at any pane width.
 
+### Task description indicator
+
+Disable **Show task description indicator** in the view settings to hide the small icon indicating that a task has details. The option is enabled by default and affects only this view, not task content or other indicators. In YAML, set `showDescriptionIndicator: false` on the view.
+
 ### Property Mapping
 
 TaskNotes properties are accessed in Bases YAML using these paths:

@@ -44,6 +44,8 @@ export interface TaskCardOptions extends TaskCardStateOptions {
 	hideStatusIndicator?: boolean;
 	/** When false, omit secondary badge controls such as reminders, project badges, and toggles. */
 	showSecondaryBadges?: boolean;
+	/** When false, omit the indicator for a task with details. */
+	showDescriptionIndicator?: boolean;
 	/** When false, disable hover preview wiring for the card. */
 	enableHoverPreview?: boolean;
 	/** Optional display labels for properties, typically sourced from Bases config. */
