@@ -168,7 +168,6 @@ test("custom date field clears its picker icon in Edit Task modal and scales in 
 	expect(ltr.Threshold.paddingRight).toBe(8);
 	expect(ltr.Effort.paddingLeft).toBe(8);
 	expect(ltr.Owner.paddingLeft).toBe(8);
-	expect(ltr.Areas.paddingLeft).toBe(8);
 	expect(ltr.Reviewed.hasToggle).toBe(true);
 
 	// Larger font size: start padding scales with the larger calendar indicator.
@@ -221,6 +220,5 @@ test("custom date field clears its picker icon in Create Task modal", async () =
 	expect(metrics.Threshold.paddingRight).toBe(8);
 	expect(metrics.Effort.paddingLeft).toBe(8);
 	expect(metrics.Owner.paddingLeft).toBe(8);
-	expect(metrics.Areas.paddingLeft).toBe(8);
 	expect(metrics.Reviewed.hasToggle).toBe(true);
 });

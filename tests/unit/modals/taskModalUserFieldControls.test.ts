@@ -132,6 +132,13 @@ import {
 	type TaskModalUserFieldContext,
 } from "../../../src/modals/taskModalUserFieldControls";
 import type { UserMappedField } from "../../../src/types/settings";
+import { getTaskModalListChips } from "../../../src/modals/taskModalListChips";
+
+function type(input: HTMLInputElement | undefined, value: string): void {
+	if (!input) throw new Error("missing input");
+	input.value = value;
+	input.dispatchEvent(new Event("input"));
+}
 
 function createContext(): TaskModalUserFieldContext {
 	return {
@@ -185,13 +192,13 @@ describe("taskModalUserFieldControls", () => {
 		});
 
 		const input = inputRefs.get("labels");
-		expect(input?.value).toBe("alpha, 2, true");
+		expect(getTaskModalListChips(input!)?.getValue()).toBe("alpha, 2, true");
 		expect(container.textContent).toContain("Labels");
 		expect(context.attachMobileKeyboardScrollGuard).toHaveBeenCalledWith(input);
 		expect(mockUserFieldSuggest).toHaveBeenCalledWith(context.app, input, context.plugin, field);
 
-		mockTextControls[0].onChangeCallback?.("beta, , gamma");
-		expect(onValueChange).toHaveBeenCalledWith("labels", ["beta", "gamma"]);
+		type(input, "beta, , gamma");
+		expect(onValueChange).toHaveBeenLastCalledWith("labels", ["alpha", "2", "true", "beta", "gamma"]);
 	});
 
 	it("creates configured number, date, and boolean fields without legacy placeholders", () => {
@@ -281,16 +288,14 @@ describe("taskModalUserFieldControls", () => {
 		expect(inputRefs.get("assignee")?.placeholder).toBe(
 			mockEnglishText(mockConceptDescriptor("modals.task.userFields.textPlaceholder"), {"field":"Assignee"})
 		);
-		expect(inputRefs.get("labels")?.placeholder).toBe(
-			mockEnglishText(mockConceptDescriptor("modals.task.userFields.listPlaceholder"))
-		);
+		expect(inputRefs.get("labels")?.placeholder).toBe("");
 		expect(inputRefs.get("effort")?.placeholder).toBe(
 			mockEnglishText(mockConceptDescriptor("modals.task.userFields.numberPlaceholder"))
 		);
 		expect(inputRefs.get("custom_date")?.placeholder).toBe(
 			mockEnglishText(mockConceptDescriptor("modals.task.userFields.datePlaceholder"))
 		);
-		expect(inputRefs.get("labels")?.value).toBe("alpha, beta");
+		expect(getTaskModalListChips(inputRefs.get("labels")!)?.getValue()).toBe("alpha, beta");
 		expect(mockUserFieldSuggest).toHaveBeenCalledTimes(2);
 		expect(oldPreview.isConnected).toBe(false);
 		expect(mockToggleControls[0].value).toBe(true);
@@ -303,7 +308,11 @@ describe("taskModalUserFieldControls", () => {
 		expect(mockSetIcon).toHaveBeenCalledWith(dateButton, "calendar");
 
 		mockTextControls[0].onChangeCallback?.("");
-		mockTextControls[1].onChangeCallback?.("one, , two");
+		getTaskModalListChips(inputRefs.get("labels")!)?.setValue("");
+		expect(inputRefs.get("labels")?.placeholder).toBe(
+			mockEnglishText(mockConceptDescriptor("modals.task.userFields.listPlaceholder"))
+		);
+		type(inputRefs.get("labels"), "one, , two");
 		mockTextControls[2].onChangeCallback?.("7");
 		mockTextControls[3].onChangeCallback?.("");
 		mockToggleControls[0].onChangeCallback?.(false);

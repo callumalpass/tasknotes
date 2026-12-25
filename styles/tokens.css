@@ -79,7 +79,8 @@
     --tn-modal-details-min-width: 320px;
     --tn-modal-details-min-height: 96px;
     --tn-modal-editor-size: calc(var(--font-text-size) - 1px);
-    --tn-modal-field-label-width: 148px;
+    --tn-modal-field-min-width: 200px;
+    --tn-modal-details-rail-width: 44px;
     --tn-modal-header-height: 44px;
     --tn-modal-top-offset: 10vh;
     --tn-modal-sheet-clearance: 56px;
