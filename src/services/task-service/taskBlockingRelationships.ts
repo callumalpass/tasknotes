@@ -4,7 +4,7 @@ import {
 	normalizeDependencyEntry,
 } from "../../utils/dependencyUtils";
 
-export type BlockingRelationshipAction = "add" | "remove";
+export type BlockingRelationshipAction = "add" | "remove" | "modify";
 
 export interface BlockingRelationshipPathChanges {
 	uniqueAdditions: string[];
@@ -64,8 +64,16 @@ export function computeBlockedByUpdate({
 	for (const entry of existing) {
 		const resolvedPath = resolveDependencyPath(blockedTask.path, entry);
 		if (resolvedPath === blockingTaskPath) {
+			const isFirstMatch = !hasExistingEntry;
 			hasExistingEntry = true;
 			if (action === "remove") {
+				modified = true;
+				continue;
+			}
+			const replacement =
+				action === "modify" && isFirstMatch && rawEntry ? normalizeDependencyEntry(rawEntry) : null;
+			if (replacement) {
+				result.push({ ...replacement, uid: entry.uid });
 				modified = true;
 				continue;
 			}
