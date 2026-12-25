@@ -1,4 +1,4 @@
-import type { TFile } from "obsidian";
+import { parseYaml, stringifyYaml, type TFile } from "obsidian";
 import {
 	processVaultFile,
 	processVaultFrontMatter,
@@ -46,6 +46,39 @@ describe("VaultMutationService", () => {
 			failTaskWrites, recoveryCopies,
 		};
 	}
+
+	it.each(["\n", "\r\n"])("keeps leading YAML comments on a mapped property edit (%j)", async (eol) => {
+		const { app, file, files, processFrontMatter, write } = writeFixture();
+		const header = ["---", "# Preserve this comment", "# Imported task", ""].join(eol);
+		const body = eol + "[[Project alpha]]" + eol + "---" + eol;
+		const yaml = "importance: normal" + eol + 'legacy: "0017"' + eol;
+		files.set(file.path, header + yaml + "---" + body);
+		// Obsidian 1.14.4 serializes the parsed object without its comments.
+		processFrontMatter.mockImplementationOnce(async (_, update) => {
+			const fields = parseYaml(yaml);
+			update(fields);
+			await write(file.path, "---\n" + stringifyYaml(fields) + "---" + body);
+		});
+
+		await processVaultFrontMatter(app, file, (fields) => { fields.importance = "high"; });
+
+		const result = files.get(file.path)!;
+		expect(result.startsWith(header)).toBe(true);
+		expect(result.endsWith("---" + body)).toBe(true);
+		expect(parseYaml(result.slice(header.length, result.length - body.length - 3)))
+			.toEqual({ importance: "high", legacy: "0017" });
+		expect(write).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps a leading comment while removing a byte order mark in a single edit", async () => {
+		const { app, file, files, write } = writeFixture();
+		files.set(file.path, "\uFEFF---\n# Imported\npriority: normal\n---\nBody");
+
+		await processVaultFrontMatter(app, file, (fields) => { fields.priority = "high"; });
+
+		expect(files.get(file.path)).toBe("---\n# Imported\npriority: high\n---\nBody");
+		expect(write).toHaveBeenCalledTimes(1);
+	});
 
 	it("adds no file writes when a frontmatter write succeeds", async () => {
 		const { app, file, files, read, write } = writeFixture();

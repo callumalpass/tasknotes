@@ -1,4 +1,11 @@
-import type { App, DataAdapter, TFile } from "obsidian";
+import {
+	getFrontMatterInfo,
+	parseYaml,
+	stringifyYaml,
+	type App,
+	type DataAdapter,
+	type TFile,
+} from "obsidian";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 
 type MutationVault = {
@@ -16,6 +23,9 @@ type FrontmatterMutationApp = {
 	};
 	vault?: MutationVault;
 };
+
+// Obsidian's processFrontMatter drops the comment block above the first field.
+const COMMENT_HEADER = /^---\r?\n(?:[ \t]*#[^\r\n]*\r?\n)+/;
 
 /** A byte order mark before the opening frontmatter fence. */
 const BOM_BEFORE_FRONTMATTER = /^\uFEFF+(?=---\r?\n)/;
@@ -176,6 +186,27 @@ export async function processVaultFrontMatterWithinMutation(
 	const path = file.path;
 	const raw = vault?.adapter?.read ? await vault.adapter.read(path) : "";
 	await withWriteRecovery(vault, file, path, () => raw, async () => {
+		const source = raw.replace(BOM_BEFORE_FRONTMATTER, "");
+		if (vault && COMMENT_HEADER.test(source) && getFrontMatterInfo(source).exists) {
+			// Keep comments and body in the same atomic edit. Use the current bytes
+			// in case the note changed since the recovery snapshot was read.
+			await vault.process(file, (current) => {
+				const content = current.replace(BOM_BEFORE_FRONTMATTER, "");
+				const header = COMMENT_HEADER.exec(content)?.[0];
+				const info = getFrontMatterInfo(content);
+				if (!header || !info.exists) throw new Error("Commented frontmatter changed during edit");
+				const fields: unknown = parseYaml(info.frontmatter) ?? {};
+				if (typeof fields !== "object" || Array.isArray(fields)) {
+					throw new Error("Expected a frontmatter mapping");
+				}
+				update(fields as Record<string, unknown>);
+				const eol = header.startsWith("---\r\n") ? "\r\n" : "\n";
+				const suffix = content.slice(info.to).replace(/^\r?\n/, "");
+				if (!suffix.startsWith("---")) throw new Error("Missing frontmatter delimiter");
+				return header + stringifyYaml(fields).replace(/\r?\n/g, eol) + suffix;
+			});
+			return;
+		}
 		if (vault && BOM_BEFORE_FRONTMATTER.test(raw)) {
 			await vault.process(file, (content) => content.replace(BOM_BEFORE_FRONTMATTER, ""));
 		}
