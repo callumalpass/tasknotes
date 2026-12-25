@@ -175,6 +175,37 @@ describe("taskCardRelationshipExpansion", () => {
 		expect(rendered[0]?.classList.contains("task-card--dependency")).toBe(true);
 	});
 
+	it("lists only the tasks holding back the start when both ends are held", async () => {
+		const plugin = createPlugin();
+		const startBlocker = createTask("Tasks/build.md", "Build");
+		const finishBlocker = createTask("Tasks/review.md", "Review");
+		(plugin.cacheManager.getTaskInfo as jest.Mock).mockImplementation(async (path: string) =>
+			[startBlocker, finishBlocker].find((blocker) => blocker.path === path) ?? null
+		);
+		Object.assign(plugin, {
+			dependencyCache: {
+				getStartBlockingPredecessorPaths: () => [startBlocker.path],
+				getFinishBlockingPredecessorPaths: () => [finishBlocker.path],
+				getActiveBlockingTaskPaths: () => [startBlocker.path, finishBlocker.path],
+			},
+		});
+		const task = createTask("Tasks/docs.md", "Docs");
+		task.blockedBy = [
+			{ uid: startBlocker.path, reltype: "STARTTOSTART" },
+			{ uid: finishBlocker.path, reltype: "FINISHTOFINISH" },
+		];
+		const card = createCard(task.path);
+
+		await toggleBlockedByTasksExpansion(createContext(plugin), card, task, true);
+
+		const rendered = Array.from(
+			card.querySelectorAll<HTMLElement>(".task-card__blocked-by > .task-card")
+		);
+		expect(rendered.map((blockerCard) => blockerCard.dataset.taskPath)).toEqual([
+			startBlocker.path,
+		]);
+	});
+
 	it("cleans up stored relationship containers", async () => {
 		const plugin = createPlugin();
 		const child = createTask("Tasks/child.md", "Child");
