@@ -80,6 +80,46 @@ describe("VaultMutationService", () => {
 		expect(write).toHaveBeenCalledTimes(1);
 	});
 
+	it.each(["", "\uFEFF"])("keeps an active CRLF task edit across an immediate switch (prefix %j)", async (prefix) => {
+		const { app, file, files, write } = writeFixture();
+		const source = "---\r\n# Imported\r\npriority: normal\r\n---\r\nBody\r\n";
+		files.set(file.path, prefix + source);
+		const editor = source.replaceAll("\r\n", "\n");
+		let pending = true;
+		const view = {
+			file, data: source, getViewData: () => editor,
+			save: async () => {
+				if (pending) await write(file.path, editor);
+				pending = false;
+			},
+		};
+		const activeApp = { ...app, workspace: { getActiveViewOfType: () => view } };
+
+		await processVaultFrontMatter(activeApp, file, (fields) => { fields.priority = "high"; });
+		// Before the editor receives the vault change, closing it saves a perceived difference.
+		await view.save();
+
+		expect(files.get(file.path)).toBe(editor.replace("normal", "high"));
+		expect(write).toHaveBeenCalledTimes(2);
+	});
+
+	it.each(["typed text", "different file", "different snapshot"])("does not flush the editor for %s", async (reason) => {
+		const { app, file, files } = writeFixture();
+		const source = "---\r\n# Imported\r\npriority: normal\r\n---\r\nBody";
+		files.set(file.path, source);
+		const data = reason === "different snapshot" ? source + " old" : source;
+		const view = {
+			file: reason === "different file" ? { ...file } : file,
+			data, save: jest.fn(),
+			getViewData: () => source.replaceAll("\r\n", "\n") + (reason === "typed text" ? " new" : ""),
+		};
+		const activeApp = { ...app, workspace: { getActiveViewOfType: () => view } };
+
+		await processVaultFrontMatter(activeApp, file, (fields) => { fields.priority = "high"; });
+
+		expect(view.save).not.toHaveBeenCalled();
+	});
+
 	it("adds no file writes when a frontmatter write succeeds", async () => {
 		const { app, file, files, read, write } = writeFixture();
 

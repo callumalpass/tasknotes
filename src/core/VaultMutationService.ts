@@ -1,5 +1,6 @@
 import {
 	getFrontMatterInfo,
+	MarkdownView,
 	parseYaml,
 	stringifyYaml,
 	type App,
@@ -15,6 +16,9 @@ type MutationVault = {
 };
 
 type FrontmatterMutationApp = {
+	workspace?: {
+		getActiveViewOfType(type: typeof MarkdownView): Pick<MarkdownView, "file" | "data" | "getViewData" | "save"> | null;
+	};
 	fileManager: {
 		processFrontMatter(
 			file: TFile,
@@ -184,8 +188,20 @@ export async function processVaultFrontMatterWithinMutation(
 	// vault.read() hides the mark, so check the raw file.
 	const vault = app.vault;
 	const path = file.path;
-	const raw = vault?.adapter?.read ? await vault.adapter.read(path) : "";
+	let raw = vault?.adapter?.read ? await vault.adapter.read(path) : "";
 	await withWriteRecovery(vault, file, path, () => raw, async () => {
+		// An active CRLF note can have a pending LF save even without any typing.
+		// On an immediate switch that save would overwrite the new properties.
+		// Flush only if the view and editor still represent the exact disk snapshot.
+		if (vault?.adapter?.read && raw.includes("\r\n")) {
+			const view = app.workspace?.getActiveViewOfType?.(MarkdownView);
+			const snapshot = raw.replace(LEADING_BOM, "");
+			if (view?.file === file && view.data === snapshot &&
+				view.getViewData() === snapshot.replace(/\r\n/g, "\n")) {
+				await view.save();
+				raw = await vault.adapter.read(path);
+			}
+		}
 		const source = raw.replace(BOM_BEFORE_FRONTMATTER, "");
 		if (vault && COMMENT_HEADER.test(source) && getFrontMatterInfo(source).exists) {
 			// Keep comments and body in the same atomic edit. Use the current bytes
