@@ -38,6 +38,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- Weekly grouping formulas in newly generated default `.base` files now use the ISO week year, so a week that spans New Year stays in one group (28 December 2026 to 3 January 2027 is all `2026-W53`). Existing `.base` files are not changed; replace `YYYY-[W]WW` with `GGGG-[W]WW` in their formulas. See [Default Base Templates](https://tasknotes.dev/views/default-base-templates/#grouping-formulas).
 - (#2852) The status bar clears a task's timer when rapid status changes complete the task and stop tracking. Thanks to @nnnell for reporting.
 - (#2848) The example in the natural language field stays a placeholder when creating tasks on mobile. Thanks to @petial for reporting.
 - (Discussion #2837) New tasks created from a Bases view fill in Scheduled or Due when that date is filtered to equal today. Thanks to @Yefrem-K for suggesting this.
