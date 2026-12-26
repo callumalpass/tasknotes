@@ -181,10 +181,13 @@ describe("Native settings navigation and search", () => {
 		expect((archive.control.disabled as () => boolean)()).toBe(false);
 	});
 
-	test("uses native folder/file suggesters and useful search aliases", () => {
+	test("keeps templates editable as text and uses pickers for concrete paths", () => {
 		const { tab } = settingsFixture();
 		const definitions = tab.getSettingDefinitions();
-		expect(control(definitions, "tasksFolder").control.type).toBe("folder");
+		for (const key of ["tasksFolder", "inlineTaskConvertFolder", "archiveFolder"]) {
+			expect(control(definitions, key).control.type).toBe("text");
+		}
+		expect(control(definitions, "icsIntegration.defaultNoteFolder").control.type).toBe("folder");
 		expect(control(definitions, "taskCreationDefaults.bodyTemplate").control.type).toBe("file");
 		expect(control(definitions, "commandFileMapping.open-tasks-view").control.type).toBe(
 			"file"
