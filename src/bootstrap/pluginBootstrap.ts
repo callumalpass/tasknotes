@@ -452,6 +452,7 @@ function closeRetiredViews(plugin: TaskNotesPlugin): void {
 
 function registerEditorIntegrations(plugin: TaskNotesPlugin): void {
 	plugin.registerEditorExtension(createTaskLinkOverlay(plugin));
+	plugin.registerEditorExtension(EditorView.editorAttributes.of({ class: "tasknotes-note-widget-editor" }));
 	plugin.registerEditorExtension(createTaskCardNoteDecorations(plugin));
 	plugin.taskCardReadingModeCleanup = setupTaskCardReadingMode(plugin);
 	plugin.registerEditorExtension(createRelationshipsDecorations(plugin));

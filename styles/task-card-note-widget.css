@@ -11,6 +11,15 @@
     padding: var(--tn-space-2) 0;
 }
 
+/*
+ * Obsidian 1.16 reserves a named grid row for backlinks in the editor.
+ * Leave room for the task card and Relationships widget in DOM order before
+ * that row. Unused auto rows collapse when either widget is absent.
+ */
+.cm-editor.tasknotes-note-widget-editor > .cm-scroller > .cm-sizer.has-backlinks {
+    grid-template-rows: [title] auto [properties] auto [text] auto repeat(2, auto) [backlinks] minmax(min-content, 1fr);
+}
+
 /* Keep widget aligned with the centered readable column when enabled */
 .is-readable-line-width .task-card-note-widget {
     width: min(100%, var(--file-line-width, 100%));
