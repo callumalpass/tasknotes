@@ -130,11 +130,8 @@ export class SettingsContext {
 		);
 	}
 	text(key: string, options: ValueOptions<string>, disabled?: () => boolean): SettingDefinition {
-		const type = /^(tasksFolder|archiveFolder|inlineTaskConvertFolder)$/.test(key)
-			? "folder"
-			: /bodyTemplate$/i.test(key)
-				? "file"
-				: "text";
+		// Obsidian's folder picker creates missing paths on Enter, including literal templates.
+		const type = /bodyTemplate$/i.test(key) ? "file" : "text";
 		return this.bind(
 			key,
 			options,
