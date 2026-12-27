@@ -655,6 +655,7 @@ export class ICSSubscriptionService extends EventEmitter {
 
 			// Maps to track recurring event exceptions
 			const modifiedInstances = new Map<string, Map<string, ICAL.Event>>(); // uid -> Map of recurrence-id to Event
+			const seriesUids = new Set<string>(); // uids with a VEVENT that is not an exception
 
 			// First pass: identify exceptions and modified instances
 			vevents.forEach((vevent: ICAL.Component) => {
@@ -673,6 +674,8 @@ export class ICSSubscriptionService extends EventEmitter {
 					// not JSON serialization of the time's internal fields.
 					const recurrenceIdStr = recurrenceId.toString();
 					modifiedInstances.get(uid)!.set(recurrenceIdStr, event);
+				} else {
+					seriesUids.add(uid);
 				}
 			});
 
@@ -681,9 +684,11 @@ export class ICSSubscriptionService extends EventEmitter {
 				try {
 					const event = new ICAL.Event(vevent);
 
-					// Skip if this is a modified instance (will be handled as part of the recurring series)
+					// Skip if this is a modified instance (will be handled as part of the recurring series).
+					// Free/busy feeds and invitations to one occurrence contain instances
+					// without their series. Those are kept as events of their own.
 					const recurrenceId = vevent.getFirstPropertyValue("recurrence-id");
-					if (recurrenceId) {
+					if (recurrenceId && seriesUids.has(event.uid)) {
 						return;
 					}
 
@@ -741,6 +746,10 @@ export class ICSSubscriptionService extends EventEmitter {
 						location: location,
 						url: event.url || undefined,
 					};
+					if (recurrenceId instanceof ICAL.Time) {
+						icsEvent.id = `${eventId}-${recurrenceId.toString()}`;
+						icsEvent.recurringEventId = eventId;
+					}
 
 					// Handle recurring events
 					if (event.isRecurring()) {
