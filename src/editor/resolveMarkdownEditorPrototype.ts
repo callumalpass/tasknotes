@@ -1,10 +1,10 @@
 import { TFile, type App, type Constructor } from "obsidian";
 
 interface WidgetEditorProbe {
-	editable: boolean;
-	editMode?: { destroy(): void };
-	showEditor(): void;
-	unload(): void;
+	editable?: boolean;
+	editMode?: { destroy?: () => void };
+	showEditor?: () => void;
+	unload?: () => void;
 }
 
 /**
@@ -26,26 +26,40 @@ export function resolveMarkdownEditorPrototype<T>(app: App): Constructor<T> {
 	}
 
 	const containerEl = activeWindow.createDiv();
-	// @ts-expect-error - Obsidian's embed registry is an internal API.
-	const widget = app.embedRegistry.embedByExtension.md(
-		{ app, containerEl },
-		file,
-		""
-	) as WidgetEditorProbe;
+	let widget: WidgetEditorProbe | undefined;
 	try {
+		widget = app.embedRegistry.embedByExtension.md({ app, containerEl }, file, "");
+		if (!widget || typeof widget.showEditor !== "function") {
+			throw new Error("Markdown embed widget does not support edit mode");
+		}
 		widget.editable = true;
 		widget.showEditor();
 		const editor = widget.editMode;
 		if (!editor) throw new Error("Markdown editor edit mode was not initialized");
-		return Object.getPrototypeOf(Object.getPrototypeOf(editor)).constructor as Constructor<T>;
+		const editorPrototype = Object.getPrototypeOf(editor) as object | null;
+		const baseConstructor = editorPrototype
+			? (Object.getPrototypeOf(editorPrototype) as { constructor?: unknown } | null)
+					?.constructor
+			: undefined;
+		if (typeof baseConstructor !== "function") {
+			throw new Error("Markdown editor base constructor could not be resolved");
+		}
+		return baseConstructor as Constructor<T>;
 	} finally {
 		try {
 			// The probe was never loaded, so Component.unload() alone does not
 			// destroy its CodeMirror instance or the extensions it initialized.
-			widget.editMode?.destroy();
+			if (typeof widget?.editMode?.destroy === "function") {
+				widget.editMode.destroy();
+			}
 		} finally {
-			widget.unload();
-			containerEl.remove();
+			try {
+				if (typeof widget?.unload === "function") {
+					widget.unload();
+				}
+			} finally {
+				containerEl.remove();
+			}
 		}
 	}
 }
