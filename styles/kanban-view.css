@@ -522,8 +522,9 @@ body.is-mobile .tasknotes-plugin .kanban-view__column-title {
 .tasknotes-plugin .kanban-view__card-wrapper > .task-card:focus-visible,
 .tasknotes-plugin .kanban-view__card-wrapper > .task-card.tn-task-focused,
 .tasknotes-plugin .kanban-view__card-wrapper.tn-task-focused > .task-card {
-    outline: 2px solid var(--tn-focus-ring);
-    outline-offset: 1px;
+    /* Keep the ring inside the 1px selection border, clear of scroll clips and adjacent cards. */
+    outline: 2px solid var(--tn-text-muted);
+    outline-offset: -3px;
 }
 
 .tasknotes-plugin.kanban-view--pointer .kanban-view__card-wrapper > .task-card.tn-task-focused,
