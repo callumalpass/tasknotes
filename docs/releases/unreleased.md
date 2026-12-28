@@ -42,6 +42,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2876) The keyboard focus outline stays visible on all four sides of Kanban cards, including in scrolling swimlanes. Thanks to @glenviewjeff for reporting.
 - ICS subscriptions show single occurrences of a repeating event when the feed does not contain the event itself. This brings back all repeating events in Google calendars that are shared as free/busy only, and invitations to one occurrence of a series.
 - Switching notes immediately after editing a property in an open task with Windows line endings no longer reverts the edit.
 - Editing a task property keeps comment lines immediately below the opening YAML fence.
