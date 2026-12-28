@@ -41,7 +41,7 @@ export function resolveMarkdownEditorPrototype<T>(app: App): Constructor<T> {
 			? (Object.getPrototypeOf(editorPrototype) as { constructor?: unknown } | null)
 					?.constructor
 			: undefined;
-		if (typeof baseConstructor !== "function") {
+		if (typeof baseConstructor !== "function" || baseConstructor === Object) {
 			throw new Error("Markdown editor base constructor could not be resolved");
 		}
 		return baseConstructor as Constructor<T>;

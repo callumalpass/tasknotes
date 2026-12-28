@@ -647,25 +647,30 @@ const MockEmbeddableMarkdownEditor = createEmbeddableMarkdownEditorClass(
 );
 const resolvedEditorClasses = new WeakMap<App, EmbeddableMarkdownEditorConstructor>();
 
-function getEmbeddableMarkdownEditorClass(editorApp?: App): EmbeddableMarkdownEditorConstructor {
+function constructEmbeddableMarkdownEditor(
+	editorApp: App,
+	container: HTMLElement,
+	options?: Partial<MarkdownEditorProps>
+): EmbeddableMarkdownEditor {
 	// In test environments without Obsidian's global `app`, use the mock base class.
 	if (typeof app === "undefined") {
-		return MockEmbeddableMarkdownEditor;
+		return new MockEmbeddableMarkdownEditor(editorApp, container, options);
 	}
 
 	const targetApp = editorApp ?? app;
 	const cached = resolvedEditorClasses.get(targetApp);
 	if (cached) {
-		return cached;
+		return new cached(editorApp, container, options);
 	}
 
-	// Probe on construction rather than module load so a failed probe is never
-	// cached by the bundler's lazy module wrapper and later modals can retry.
+	// Probe and cache only after first construction succeeds so neither a failed
+	// probe nor a broken base constructor poisons later modals in the session.
 	const EditorClass = createEmbeddableMarkdownEditorClass(
 		resolveMarkdownEditorPrototype<ScrollableMarkdownEditor>(targetApp)
 	);
+	const instance = new EditorClass(editorApp, container, options);
 	resolvedEditorClasses.set(targetApp, EditorClass);
-	return EditorClass;
+	return instance;
 }
 
 export const EmbeddableMarkdownEditor: EmbeddableMarkdownEditorConstructor = new Proxy(
@@ -677,8 +682,7 @@ export const EmbeddableMarkdownEditor: EmbeddableMarkdownEditorConstructor = new
 				HTMLElement,
 				Partial<MarkdownEditorProps>?,
 			];
-			const EditorClass = getEmbeddableMarkdownEditorClass(editorApp);
-			return new EditorClass(editorApp, container, options);
+			return constructEmbeddableMarkdownEditor(editorApp, container, options);
 		},
 	}
 );
