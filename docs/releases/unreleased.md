@@ -42,6 +42,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2878) Task modal Markdown editors now recover on later attempts if another plugin's Markdown embed renderer breaks the first editor probe, instead of staying on the plain textarea fallback for the rest of the session. Thanks to @qimanchen for reporting.
 - (#2876) The keyboard focus outline stays visible on all four sides of Kanban cards, including in scrolling swimlanes. Thanks to @glenviewjeff for reporting.
 - ICS subscriptions show single occurrences of a repeating event when the feed does not contain the event itself. This brings back all repeating events in Google calendars that are shared as free/busy only, and invitations to one occurrence of a series.
 - Switching notes immediately after editing a property in an open task with Windows line endings no longer reverts the edit.
