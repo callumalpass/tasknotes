@@ -12,18 +12,12 @@ interface WidgetEditorProbe {
  * a detached Markdown embed, without requiring the user to open a note first.
  */
 export function resolveMarkdownEditorPrototype<T>(app: App): Constructor<T> {
-	const active = app.workspace.getActiveFile();
-	let file =
-		active instanceof TFile && active.extension === "md"
-			? active
-			: app.vault.getMarkdownFiles()[0];
-	if (!file) {
-		// The internal TFile constructor accepts (vault, path). This is only a
-		// detached object for the probe, not a vault.create() or registered file.
-		// Do not load the embed: no file contents need to be read or saved.
-		const DetachedFile = TFile as unknown as new (vault: App["vault"], path: string) => TFile;
-		file = new DetachedFile(app.vault, "__tasknotes_editor_probe__.md");
-	}
+	// The internal TFile constructor accepts (vault, path). This is only a
+	// detached object for the probe, not a vault.create() or registered file.
+	// A real note could be one that another plugin draws with its own embed (#2878).
+	// Do not load the embed: no file contents need to be read or saved.
+	const DetachedFile = TFile as unknown as new (vault: App["vault"], path: string) => TFile;
+	const file = new DetachedFile(app.vault, "__tasknotes_editor_probe__.md");
 
 	const containerEl = activeWindow.createDiv();
 	let widget: WidgetEditorProbe | undefined;
