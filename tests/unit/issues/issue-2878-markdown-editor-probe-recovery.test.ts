@@ -3,6 +3,18 @@ import { TFile } from "obsidian";
 import { EditorView } from "@codemirror/view";
 import { resolveMarkdownEditorPrototype } from "../../../src/editor/resolveMarkdownEditorPrototype";
 
+// The probe calls Obsidian's internal TFile(vault, path); the shared mock only takes a path.
+jest.mock("obsidian", () => ({
+	...jest.requireActual("obsidian"),
+	TFile: class {
+		extension = "md";
+		constructor(
+			_vault?: unknown,
+			public path = "note.md"
+		) {}
+	},
+}));
+
 function createTestApp(
 	mdFactory: (
 		context: { app: App; containerEl: HTMLElement },
