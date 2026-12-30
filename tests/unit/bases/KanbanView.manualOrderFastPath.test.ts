@@ -377,6 +377,35 @@ describe("KanbanView manual-order fast path", () => {
 		]);
 		expect((view as any).taskInfoCache.get("tasks/c.md").status).toBe("todo");
 	});
+
+	it("suppresses immediate metadata echo refreshes after finishFastPostDrop", () => {
+		jest.useFakeTimers();
+		const view = makeView() as any;
+		try {
+			view.rootElement = document.createElement("div");
+			view.boardEl = document.createElement("div");
+			view.render = jest.fn().mockResolvedValue(undefined);
+
+			view.debouncedRefresh();
+			expect(view.updateDebounceTimer).not.toBeNull();
+
+			view.finishFastPostDrop();
+			expect(view.updateDebounceTimer).toBeNull();
+			expect(view.suppressRenderUntil).toBeGreaterThan(Date.now());
+
+			view.onDataUpdated();
+			view.debouncedRefresh();
+			jest.advanceTimersByTime(150);
+			expect(view.render).not.toHaveBeenCalled();
+
+			jest.advanceTimersByTime(500);
+			view.onDataUpdated();
+			expect(view.render).toHaveBeenCalledTimes(1);
+		} finally {
+			view.unload?.();
+			jest.useRealTimers();
+		}
+	});
 });
 
 describe("KanbanView pending moved recurring occurrence (#2396)", () => {

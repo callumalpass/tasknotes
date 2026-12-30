@@ -224,4 +224,54 @@ describe("KanbanView recurring status drops", () => {
 		expect(toggleRecurringTaskComplete).not.toHaveBeenCalled();
 		expect(mockProcessVaultFrontMatter).toHaveBeenCalledTimes(1);
 	});
+
+	it("preserves dragged source column and swimlane when cleared before the drop queue runs", async () => {
+		const task = createTask({ recurrence: undefined, status: "backlog" });
+		const { internals } = makeView(() => task);
+		internals.swimLanePropertyId = "note.category";
+		internals.draggedFromColumn = "backlog";
+		internals.draggedFromSwimlane = "Books";
+		internals.taskInfoCache.set(task.path, task);
+		internals.applySuccessfulKanbanDropLocally = jest.fn().mockReturnValue(true);
+
+		let releaseSameCell!: () => void;
+		const sameCellBlocker = new Promise<void>((resolve) => {
+			releaseSameCell = resolve;
+		});
+		const sameCellQueue = internals.dropQueue.enqueue(task.path, () => sameCellBlocker);
+		const queuedSameCellDrop = internals.handleTaskDrop(task.path, "backlog", "Books");
+		internals.draggedFromColumn = null;
+		internals.draggedFromSwimlane = null;
+		releaseSameCell();
+		await Promise.all([sameCellQueue, queuedSameCellDrop]);
+
+		// Without the snapshot, sourceColumn would be null and trigger a redundant write.
+		expect(mockProcessVaultFrontMatter).not.toHaveBeenCalled();
+
+		internals.draggedFromColumn = "backlog";
+		internals.draggedFromSwimlane = "Books";
+		let releaseCrossCell!: () => void;
+		const crossCellBlocker = new Promise<void>((resolve) => {
+			releaseCrossCell = resolve;
+		});
+		const crossCellQueue = internals.dropQueue.enqueue(task.path, () => crossCellBlocker);
+		const queuedCrossCellDrop = internals.handleTaskDrop(task.path, "ongoing", "Books");
+		internals.draggedFromColumn = null;
+		internals.draggedFromSwimlane = null;
+		releaseCrossCell();
+		await Promise.all([crossCellQueue, queuedCrossCellDrop]);
+
+		expect(mockProcessVaultFrontMatter).toHaveBeenCalledTimes(1);
+		expect(internals.applySuccessfulKanbanDropLocally).toHaveBeenCalledWith(
+			expect.objectContaining({
+				dropPlan: expect.objectContaining({
+					sourceColumn: "backlog",
+					sourceSwimlane: "Books",
+					newGroupValue: "ongoing",
+					newSwimLaneValue: "Books",
+				}),
+			})
+		);
+		expect(internals.finishFastPostDrop).toHaveBeenCalledTimes(1);
+	});
 });
