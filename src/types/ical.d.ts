@@ -20,7 +20,7 @@ declare module 'ical.js' {
     }
 
     export class Event {
-        constructor(component: Component);
+        constructor(component: Component, options?: { exceptions?: Array<Component | Event> });
         uid: string;
         summary: string;
         description?: string;

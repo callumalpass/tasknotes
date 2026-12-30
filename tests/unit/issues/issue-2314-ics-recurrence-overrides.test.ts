@@ -1,3 +1,4 @@
+import ICAL from 'ical.js';
 import { ICSSubscriptionService } from '../../../src/services/ICSSubscriptionService';
 import type { ICSEvent } from '../../../src/types';
 
@@ -48,6 +49,7 @@ describe('Issue #2314 - ICS recurrence overrides', () => {
 	});
 
 	it('matches by UID regardless of component order and preserves other series and EXDATE', () => {
+		const components = jest.spyOn(ICAL.Component.prototype, 'getAllSubcomponents');
 		const events = parse([
 			'BEGIN:VEVENT', 'UID:series', 'RECURRENCE-ID:20260910T173000Z', 'DTSTART:20260909T173000Z', 'SUMMARY:Moved', 'END:VEVENT',
 			'BEGIN:VEVENT', 'UID:series', 'DTSTART:20260910T173000Z', 'RRULE:FREQ=WEEKLY;COUNT=3', 'EXDATE:20260917T173000Z', 'END:VEVENT',
@@ -56,5 +58,7 @@ describe('Issue #2314 - ICS recurrence overrides', () => {
 		expect(events).toHaveLength(3);
 		expect(events.map(e => e.start)).toEqual(['2026-09-09T17:30:00.000Z', '2026-09-24T17:30:00.000Z', '2026-09-10T17:30:00.000Z']);
 		expect(events[2].title).toBe('Unrelated');
+		// Only the initial VEVENT lookup should scan the calendar (#1225).
+		expect(components.mock.calls.filter(([name]) => name === 'vevent')).toHaveLength(1);
 	});
 });
