@@ -853,15 +853,20 @@ export class TaskCalendarSyncService {
 	private async removeEventIndexForEvent(
 		calendarId: string,
 		eventId: string,
-		connectionId?: string
+		deletion?: Pick<PendingGoogleCalendarDeletion, "connectionId" | "taskPath">
 	): Promise<void> {
 		const index = await this.getEventIndex();
 		const key = this.getCalendarEventKey({ calendarId, eventId });
-		const filteredIndex = index.filter(
-			(item) =>
-				this.getCalendarEventKey(item) !== key ||
-				(connectionId !== undefined && item.connectionId !== connectionId)
-		);
+		const filteredIndex = index.filter((item) => {
+			if (this.getCalendarEventKey(item) !== key) {
+				return true;
+			}
+			if (deletion?.connectionId === undefined || item.connectionId === deletion.connectionId) {
+				return false;
+			}
+			// The queue binds legacy deletions to a connection before their index entries have one.
+			return item.connectionId !== undefined || item.taskPath !== deletion.taskPath;
+		});
 
 		if (filteredIndex.length !== index.length) {
 			await this.saveEventIndex(filteredIndex);
@@ -1073,7 +1078,7 @@ export class TaskCalendarSyncService {
 			return;
 		}
 		await this.clearTaskEventIdIfMatching(item, connectionGeneration);
-		await this.removeEventIndexForEvent(item.calendarId, item.eventId, item.connectionId);
+		await this.removeEventIndexForEvent(item.calendarId, item.eventId, item);
 	}
 
 	private async isQueuedDeletionStillNeeded(
