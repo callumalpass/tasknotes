@@ -9,6 +9,8 @@ import {
 	formatExdates,
 	isGoogleCompatibleRrule,
 	extractDTSTART,
+	getRecurrenceIntervalDays,
+	shouldWarnAboutInterval,
 } from "../../../src/utils/rruleConverter";
 
 describe("rruleConverter", () => {
@@ -313,4 +315,65 @@ describe("rruleConverter", () => {
 			expect(extractDTSTART(undefined as any)).toBeNull();
 		});
 	});
+	
+	describe("getRecurrenceIntervalDays", () => {
+        it("should return 0 when input string is undefined or empty", () => {
+            expect(getRecurrenceIntervalDays(undefined)).toBe(0);
+            expect(getRecurrenceIntervalDays("")).toBe(0);
+        });
+
+        it("should calculate correct days for DAILY frequency", () => {
+            expect(getRecurrenceIntervalDays("FREQ=DAILY")).toBe(1);
+            expect(getRecurrenceIntervalDays("FREQ=DAILY;INTERVAL=3")).toBe(3);
+            expect(getRecurrenceIntervalDays("FREQ=DAILY;INTERVAL=10")).toBe(10);
+        });
+
+        it("should calculate correct days for WEEKLY frequency", () => {
+            expect(getRecurrenceIntervalDays("FREQ=WEEKLY")).toBe(7);
+            expect(getRecurrenceIntervalDays("FREQ=WEEKLY;INTERVAL=2")).toBe(14);
+            expect(getRecurrenceIntervalDays("FREQ=WEEKLY;INTERVAL=4")).toBe(28);
+        });
+
+        it("should calculate correct days for MONTHLY frequency", () => {
+            expect(getRecurrenceIntervalDays("FREQ=MONTHLY")).toBe(31);
+            expect(getRecurrenceIntervalDays("FREQ=MONTHLY;INTERVAL=2")).toBe(62);
+            expect(getRecurrenceIntervalDays("FREQ=MONTHLY;INTERVAL=6")).toBe(186);
+        });
+
+        it("should calculate correct days for YEARLY frequency", () => {
+            expect(getRecurrenceIntervalDays("FREQ=YEARLY")).toBe(366);
+            expect(getRecurrenceIntervalDays("FREQ=YEARLY;INTERVAL=2")).toBe(732);
+        });
+
+        it("should handle complex RRULE strings containing other parameters", () => {
+            expect(
+                getRecurrenceIntervalDays("DTSTART:20261103:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO")
+            ).toBe(14);
+            expect(
+                getRecurrenceIntervalDays("FREQ=MONTHLY;UNTIL=20271231T235959Z;INTERVAL=3")
+            ).toBe(93);
+        });
+
+        it("should return 0 for unknown or unsupported frequencies", () => {
+            expect(getRecurrenceIntervalDays("FREQ=HOURLY")).toBe(0);
+            expect(getRecurrenceIntervalDays("INVALID_RRULE_STRING")).toBe(0);
+        });
+    });
+
+	describe("shouldWarnAboutInterval", () => {
+	it("does not warn on a normal completion", () => {
+		expect(shouldWarnAboutInterval("2026-11-03", "2026-11-10", "FREQ=WEEKLY")).toBe(false);
+		expect(shouldWarnAboutInterval("2027-03-01", "2028-03-01", "FREQ=YEARLY")).toBe(false); // leap year
+	});
+
+	it("warns when the next date is beyond the interval (double completion)", () => {
+		expect(shouldWarnAboutInterval("2026-11-03", "2026-11-17", "FREQ=WEEKLY")).toBe(true);
+		expect(shouldWarnAboutInterval("2027-03-01", "2029-03-01", "FREQ=YEARLY")).toBe(true);
+	});
+
+	it("does not warn without a valid rule", () => {
+		expect(shouldWarnAboutInterval("2026-11-03", "2026-11-17", "")).toBe(false);
+		expect(shouldWarnAboutInterval("2026-11-03", "2026-11-17", undefined)).toBe(false);
+	});
+});
 });

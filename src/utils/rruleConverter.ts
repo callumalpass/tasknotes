@@ -10,6 +10,7 @@
  * 3. Google expects "RRULE:" prefix for recurrence rules
  */
 
+import { getDatePart, parseDateToLocal } from "./dateUtils";
 import { RRule } from "rrule";
 
 export interface GoogleRecurrenceData {
@@ -172,4 +173,56 @@ export function extractDTSTART(rrule: string): string | null {
 
 	const dateStr = match[1];
 	return `${dateStr.slice(0, 4)}-${dateStr.slice(4, 6)}-${dateStr.slice(6, 8)}`;
+}
+
+/**
+ * Calculates the total duration of a recurrence rule in days based on its frequency and interval
+ * Used to detect if a task's next scheduled date skips further ahead than expected
+ *
+ * @param rruleStr The RRULE string from the task (e.g., "FREQ=WEEKLY;INTERVAL=2")
+ * @returns The maximum allowed interval in days, or 0 if the string is empty or invalid
+ */
+export function getRecurrenceIntervalDays(rruleStr?: string): number {
+    if (!rruleStr) return 0;
+
+	const freqMatch = rruleStr.match(/FREQ=([A-Z]+)/);
+    if (!freqMatch) return 0; 
+	   
+	const intervalMatch = rruleStr.match(/INTERVAL=(\d+)/);
+
+    const freq = freqMatch[1];
+    const interval = intervalMatch ? parseInt(intervalMatch[1], 10) : 1;
+
+    switch (freq) {
+        case "DAILY": return interval;
+        case "WEEKLY": return interval * 7;
+        case "MONTHLY": return interval * 31;
+        case "YEARLY": return interval * 366;
+        default: return 0;
+    }
+}
+
+/**
+ * Tells whether the next date of a recurring task is further from the reference
+ * date than one recurrence interval, which suggests an accidental double completion
+ *
+ * @param referenceDate Date to measure from (usually today), as YYYY-MM-DD or ISO
+ * @param nextDate The next scheduled date, as YYYY-MM-DD or ISO
+ * @param rrule The RRULE string of the task
+ * @returns true if the gap exceeds the interval, false otherwise (or if the rule is invalid)
+ */
+export function shouldWarnAboutInterval(
+	referenceDate: string,
+	nextDate: string,
+	rrule?: string
+): boolean {
+	const maxDays = getRecurrenceIntervalDays(rrule);
+	if (maxDays <= 0) return false;
+
+	const MS_PER_DAY = 86_400_000;
+	const diff = Math.round( 
+		(parseDateToLocal(getDatePart(nextDate)).getTime() -
+			parseDateToLocal(getDatePart(referenceDate)).getTime()) / MS_PER_DAY
+	); //allows you to compensate for the one-hour time difference caused by the switch to summer time
+	return diff > maxDays;
 }
