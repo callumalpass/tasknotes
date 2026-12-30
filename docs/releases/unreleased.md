@@ -42,6 +42,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#1225) Large ICS subscriptions with many changes to recurring events now refresh faster. Thanks to @cathywu for reporting and @incorvia for profiling the freeze.
 - (#2882) TaskNotes clears old Google Calendar event records after deletion succeeds or the event is already gone, so it stops repeating those deletions at startup. Thanks to @Lorite for reporting.
 - (#2878) Task modal Markdown editors now recover on later attempts if another plugin's Markdown embed renderer breaks the first editor probe, instead of staying on the plain textarea fallback for the rest of the session. Thanks to @qimanchen for reporting.
 - (#2878) The Details field also keeps its Markdown editor while a note that another plugin draws in its own way, such as a mind map, is the active note. Thanks to @qimanchen for reporting.
