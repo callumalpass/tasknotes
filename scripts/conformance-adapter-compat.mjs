@@ -27,6 +27,8 @@ export function adaptPinnedSpecRuntime(specRoot) {
       before: "export function parseYaml(source: string): unknown {",
       after: `// Supply the host API added after this adapter was pinned.
 export { getFrontMatterInfo } from ${JSON.stringify(frontmatterMock)};
+// VaultMutationService passes this class to workspace.getActiveViewOfType.
+export class MarkdownView {}
 
 export function parseYaml(source: string): unknown {`,
     },
@@ -45,14 +47,6 @@ import { StatusManager } from "../../../tasknotes/src/services/StatusManager.ts"
           .getConfiguredStatusAfterCompletion();
       },
       getCompletedStatuses: () => {`,
-    },
-    {
-      file: "conformance/adapters/tasknotes-runtime-bridge.ts",
-      before: "    settings,\n    fieldMapper,",
-      after: `    expandedProjectsService: { renamePath: () => undefined },
-    projectSubtasksService: { invalidateIndex: () => undefined },
-    settings,
-    fieldMapper,`,
     },
     {
       file: "conformance/adapters/tasknotes-core/conformance.ts",
