@@ -8,9 +8,23 @@ Kanban emphasizes state transitions and drag operations over dense list scanning
 
 ## Configuration
 
-Kanban views are stored as `.base` files in `TaskNotes/Views/`. The `groupBy` property determines the column structure—each unique value becomes a column in the board. Open a `.base` file and access the view settings panel to configure options.
+Kanban views are stored as `.base` files in `TaskNotes/Views/`. The `groupBy` property determines the column structure—each unique value becomes a column in the board. You can change view options directly in Obsidian without editing `.base` YAML by hand.
+
+### Opening View Settings
+
+1. Open the `.base` file containing your Kanban board.
+2. On desktop or phone, click or tap the current view's name at the top left of the Base toolbar to open the view menu.
+3. Choose the right arrow (**›**) on the right of the view you want to configure.
+
+On desktop, you can also right-click the view name in the Base toolbar to open its view settings directly.
+
+If TaskNotes options such as **Swim Lane**, **Hide Empty Columns**, or **Card layout** do not appear in the panel, check that the view uses **TaskNotes Kanban** (`type: tasknotesKanban` in YAML) rather than Obsidian's built-in **Kanban** layout (Obsidian 1.14+). Obsidian's native Kanban view has its own separate options (column width and card cover image settings) and does not include TaskNotes' Kanban options.
+
+For more on Bases toolbars and view menus, see the [Obsidian Bases Views documentation](https://obsidian.md/help/bases/views).
 
 ### Core Settings (Bases)
+
+Configure these from the Base toolbar at the top of the view. On desktop, **Sort**, **Group**, **Filter**, and **Properties** appear directly in the toolbar. On phones, **Results**, **Sort**, **Group**, and **Properties** are nested inside the **Display** menu (for example, **Display → Group** to set **Group by**).
 
 - **Data source**: Select which files or folders to include in the view
 - **Filter**: Define criteria to include or exclude specific tasks
@@ -20,7 +34,9 @@ Choosing a stable `groupBy` field is the most important design decision. Frequen
 
 ### Kanban-Specific Options
 
-Access these options through the Bases view settings panel. In YAML, put them directly on the view, alongside `type`, `groupBy`, and `sort`. Existing settings nested under `config:` or `options:` remain supported; direct settings take precedence, followed by `config:` and then `options:`. TaskNotes does not rewrite existing files.
+Open the view settings panel (see [Opening View Settings](#opening-view-settings)) to configure these options in the UI without editing YAML. Make sure the view uses **TaskNotes Kanban** (`type: tasknotesKanban`), not Obsidian's built-in **Kanban** layout.
+
+In YAML, put these options directly on the view, alongside `type`, `groupBy`, and `sort`. Existing settings nested under `config:` or `options:` remain supported; direct settings take precedence, followed by `config:` and then `options:`. TaskNotes does not rewrite existing files.
 
 - **Swim Lane**: Optional property for horizontal grouping. Creates a two-dimensional layout where tasks are organized by both column (groupBy) and row (swimLane)
 - **Column Width**: Controls the width of columns in pixels. Range: 200-500px. Default: 280px
@@ -29,7 +45,7 @@ Access these options through the Bases view settings panel. In YAML, put them di
 - **Pinned Columns**: Optional comma-separated list of column values that should stay visible even when empty. This is useful with **Hide Empty Columns** when each board needs a small stable subset of shared statuses or categories. Pinning is not a whitelist: other columns with matching tasks remain visible
 - **WIP Limits**: Advanced JSON configuration for showing per-column work-in-progress limits in column headers
 - **Hide Empty Swimlanes**: When enabled, swimlanes with no visible top-level cards are hidden. When disabled, all configured priority values appear as swimlanes, even if they have no cards or only contain hidden subtasks
-- **Card Layout**: Chooses the task card density for this board. **Default** uses the standard TaskNotes card layout. **Compact** uses a tighter card layout for denser boards
+- **Card layout**: Chooses the task card density for this board. **Default** uses the standard TaskNotes card layout. **Compact** uses a tighter card layout for denser boards
 - **Show task description indicator**: Enabled by default. Disable to hide the icon indicating that a task has details, without changing its content or other indicators. In YAML, set `showDescriptionIndicator: false` on the view
 - **Show items in multiple columns**: When enabled (default), tasks with multiple values in list properties (contexts, tags, projects) appear in each individual column. For example, a task with `contexts: [work, call]` appears in both the "work" and "call" columns. When disabled, tasks appear in a single combined column (e.g., "work, call")
 - **Hide top-level subtasks**: When enabled, tasks whose Projects field links to another task in the current filtered board are hidden as standalone cards and remain available through the parent task's expanded subtasks
@@ -82,7 +98,7 @@ Columns with limits display counts as `(current/limit)`. When the current count 
 
 Each task card displays information based on the visible properties configured in the Bases view. Standard task information includes title, priority, due date, and scheduled date.
 
-Use the **Card Layout** setting when a board needs a different density from other task views. Existing boards use **Default** unless `cardLayout: compact` is set in the view options.
+Use the **Card layout** setting when a board needs a different density from other task views. Existing boards use **Default** unless `cardLayout: compact` is set in the view options.
 
 To show checklist progress on cards, include `file.tasks` in the view `order` array.
 For existing `.base` files, add this in YAML manually first; after it is in `order`, it appears in the Bases picker as `tasks`.
@@ -178,7 +194,7 @@ This configuration creates a Kanban board with:
 
 ## Filtering and Sorting
 
-Filtering and sorting are configured through the Bases view settings, not through a separate FilterBar component. Use the Bases filter editor to define conditions based on task properties. Use the Bases sort editor to specify the order of tasks within each column.
+Filtering and sorting are configured through the Bases toolbar, not through a separate FilterBar component. Use the **Filter** menu to define conditions based on task properties, and the **Sort** menu (**Display → Sort** on phones) to specify the order of tasks within each column.
 
 ## Keyboard Navigation
 
