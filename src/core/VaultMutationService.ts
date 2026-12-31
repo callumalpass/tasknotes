@@ -15,9 +15,14 @@ type MutationVault = {
 	process(file: TFile, update: (content: string) => string): Promise<string>;
 };
 
+type FrontmatterEditor = Pick<MarkdownView, "file" | "getViewData" | "save"> & {
+	// Obsidian clears the view data during the unload save.
+	data: string | null;
+};
+
 type FrontmatterMutationApp = {
 	workspace?: {
-		getActiveViewOfType(type: typeof MarkdownView): Pick<MarkdownView, "file" | "data" | "getViewData" | "save"> | null;
+		getActiveViewOfType(type: typeof MarkdownView): FrontmatterEditor | null;
 	};
 	fileManager: {
 		processFrontMatter(
@@ -190,16 +195,25 @@ export async function processVaultFrontMatterWithinMutation(
 	const path = file.path;
 	let raw = vault?.adapter?.read ? await vault.adapter.read(path) : "";
 	await withWriteRecovery(vault, file, path, () => raw, async () => {
-		// An active CRLF note can have a pending LF save even without any typing.
-		// On an immediate switch that save would overwrite the new properties.
-		// Flush only if the view and editor still represent the exact disk snapshot.
+		// Obsidian can save an LF copy of a CRLF note when leaving it, even
+		// without any typing. Order the property edit after that save.
 		if (vault?.adapter?.read && raw.includes("\r\n")) {
 			const view = app.workspace?.getActiveViewOfType?.(MarkdownView);
 			const snapshot = raw.replace(LEADING_BOM, "");
-			if (view?.file === file && view.data === snapshot &&
-				view.getViewData() === snapshot.replace(/\r\n/g, "\n")) {
-				await view.save();
-				raw = await vault.adapter.read(path);
+			if (view?.file === file) {
+				if (view.data === null) {
+					// The view has cleared its data for the unload save. That save
+					// waits for the adapter work already queued before queuing its
+					// write. Let it enqueue the write while this read is in flight.
+					raw = await vault.adapter.read(path);
+				} else if (
+					view.data === snapshot &&
+					view.getViewData() === snapshot.replace(/\r\n/g, "\n")
+				) {
+					// Flush only when the view and editor match the disk snapshot.
+					await view.save();
+					raw = await vault.adapter.read(path);
+				}
 			}
 		}
 		const source = raw.replace(BOM_BEFORE_FRONTMATTER, "");
@@ -207,6 +221,7 @@ export async function processVaultFrontMatterWithinMutation(
 			// Keep comments and body in the same atomic edit. Use the current bytes
 			// in case the note changed since the recovery snapshot was read.
 			await vault.process(file, (current) => {
+				raw = current;
 				const content = current.replace(BOM_BEFORE_FRONTMATTER, "");
 				const header = COMMENT_HEADER.exec(content)?.[0];
 				const info = getFrontMatterInfo(content);

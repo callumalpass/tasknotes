@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- Fixed task property changes being lost when quickly switching away from a note with Windows line endings in Live Preview.
