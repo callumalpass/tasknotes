@@ -152,12 +152,8 @@
 		"braces": "$braces",
 		"deepmerge": "$deepmerge",
 		"zod": "$zod",
-		"eslint-plugin-n": {
-			"minimatch": "11.0.31"
-		},
-		"@typescript-eslint/typescript-estree": {
-			"minimatch": "11.0.31"
-		},
+		"minimatch@9": "11.0.31",
+		"minimatch@10": "11.0.31",
 		"parse5": "8.1.1",
 		"ws": "8.23.4"
 	}
