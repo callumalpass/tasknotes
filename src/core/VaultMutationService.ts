@@ -16,7 +16,7 @@ type MutationVault = {
 };
 
 type FrontmatterEditor = Pick<MarkdownView, "file" | "getViewData" | "save"> & {
-	// Obsidian clears the view data during the unload save.
+	// Some Obsidian versions clear the view data during the unload save.
 	data: string | null;
 };
 
@@ -201,15 +201,12 @@ export async function processVaultFrontMatterWithinMutation(
 			const view = app.workspace?.getActiveViewOfType?.(MarkdownView);
 			const snapshot = raw.replace(LEADING_BOM, "");
 			if (view?.file === file) {
-				if (view.data === null) {
-					// The view has cleared its data for the unload save. That save
-					// waits for the adapter work already queued before queuing its
-					// write. Let it enqueue the write while this read is in flight.
+				if (view.data !== snapshot) {
+					// During unload, 1.14 clears data and 1.15 sets it to the text
+					// being saved. In either case, let the pending save queue its
+					// write during this read, without flushing a mismatched editor.
 					raw = await vault.adapter.read(path);
-				} else if (
-					view.data === snapshot &&
-					view.getViewData() === snapshot.replace(/\r\n/g, "\n")
-				) {
+				} else if (view.getViewData() === snapshot.replace(/\r\n/g, "\n")) {
 					// Flush only when the view and editor match the disk snapshot.
 					await view.save();
 					raw = await vault.adapter.read(path);

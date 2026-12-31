@@ -120,25 +120,29 @@ describe("VaultMutationService", () => {
 		expect(view.save).not.toHaveBeenCalled();
 	});
 
-	it("keeps a user's body edit when the CRLF view is already saving on unload", async () => {
-		const { app, file, files, read, write } = writeFixture();
-		const source = "---\r\n# Imported\r\npriority: normal\r\n---\r\nBody\r\n";
-		const edited = source.replaceAll("\r\n", "\n").replace("Body", "Edited body");
-		files.set(file.path, source);
-		const view = { file, data: null, getViewData: jest.fn(), save: jest.fn() };
-		const activeApp = { ...app, workspace: { getActiveViewOfType: () => view } };
-		read.mockImplementationOnce(async () => source).mockImplementationOnce(async () => {
-			// Obsidian's unload save enqueues its write while the next read is pending.
-			await write(file.path, edited);
-			return source;
-		});
+	it.each(["cleared", "normalized"])(
+		"keeps a user's body edit when the unloading CRLF view has %s data",
+		async (state) => {
+			const { app, file, files, read, write } = writeFixture();
+			const source = "---\r\n# Imported\r\npriority: normal\r\n---\r\nBody\r\n";
+			const edited = source.replaceAll("\r\n", "\n").replace("Body", "Edited body");
+			files.set(file.path, source);
+			const data = state === "cleared" ? null : edited;
+			const view = { file, data, getViewData: jest.fn(), save: jest.fn() };
+			const activeApp = { ...app, workspace: { getActiveViewOfType: () => view } };
+			read.mockImplementationOnce(async () => source).mockImplementationOnce(async () => {
+				// Obsidian's unload save enqueues its write while the next read is pending.
+				await write(file.path, edited);
+				return source;
+			});
 
-		await processVaultFrontMatter(activeApp, file, (fields) => { fields.priority = "high"; });
+			await processVaultFrontMatter(activeApp, file, (fields) => { fields.priority = "high"; });
 
-		expect(files.get(file.path)).toBe(edited.replace("normal", "high"));
-		expect(view.save).not.toHaveBeenCalled();
-		expect(view.getViewData).not.toHaveBeenCalled();
-	});
+			expect(files.get(file.path)).toBe(edited.replace("normal", "high"));
+			expect(view.save).not.toHaveBeenCalled();
+			expect(view.getViewData).not.toHaveBeenCalled();
+		}
+	);
 
 	it("adds no file writes when a frontmatter write succeeds", async () => {
 		const { app, file, files, read, write } = writeFixture();
