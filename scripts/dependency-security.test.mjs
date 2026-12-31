@@ -99,7 +99,7 @@ test("installed model/SDK/Jest consumers resolve to the maintained forks", () =>
 test("MCP Hono dependencies resolve only to the patched pinned releases", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(readFileSync(new URL("../package-lock.json", import.meta.url), "utf8"));
-  for (const [name, version] of [["hono", "4.13.16"], ["@hono/node-server", "2.1.6"]]) {
+  for (const [name, version] of [["hono", "4.13.28"], ["@hono/node-server", "2.1.6"]]) {
     assert.equal(pkg.overrides[name], version);
     const installed = JSON.parse(readFileSync(new URL(`../node_modules/${name}/package.json`, import.meta.url), "utf8"));
     assert.equal(installed.version, version);
