@@ -31,7 +31,3 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
-
-## Fixed
-
-- (#2887) Documented how to open the Bases view settings panel on desktop and phone without editing `.base` YAML, and how to tell **TaskNotes Kanban** apart from Obsidian's built-in **Kanban** layout. See [Opening View Settings](https://tasknotes.dev/views/kanban-view/#opening-view-settings). Thanks to @leaphis for reporting this.
