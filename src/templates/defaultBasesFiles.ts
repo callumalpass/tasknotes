@@ -463,14 +463,14 @@ function generateAllFormulas(plugin: TaskNotesPlugin): Record<string, string> {
 		// Due date formatted as "YYYY-MM" for grouping by month
 		dueMonth: `if(${dueHasValue}, date(${dueProperty}).format("YYYY-MM"), ${JSON.stringify(uiText(msg({ message: "No due date", context: "generated Bases grouping label" })))})`,
 
-		// Due date formatted as "YYYY-[W]WW" for grouping by week
-		dueWeek: `if(${dueHasValue}, date(${dueProperty}).format("YYYY-[W]WW"), ${JSON.stringify(uiText(msg({ message: "No due date", context: "generated Bases grouping label" })))})`,
+		// Due date formatted as "GGGG-[W]WW" for grouping by week
+		dueWeek: `if(${dueHasValue}, date(${dueProperty}).format("GGGG-[W]WW"), ${JSON.stringify(uiText(msg({ message: "No due date", context: "generated Bases grouping label" })))})`,
 
 		// Scheduled date formatted as "YYYY-MM" for grouping by month
 		scheduledMonth: `if(${scheduledHasValue}, date(${scheduledProperty}).format("YYYY-MM"), ${JSON.stringify(uiText(msg({ message: "Not scheduled", context: "generated Bases grouping label" })))})`,
 
-		// Scheduled date formatted as "YYYY-[W]WW" for grouping by week
-		scheduledWeek: `if(${scheduledHasValue}, date(${scheduledProperty}).format("YYYY-[W]WW"), ${JSON.stringify(uiText(msg({ message: "Not scheduled", context: "generated Bases grouping label" })))})`,
+		// Scheduled date formatted as "GGGG-[W]WW" for grouping by week
+		scheduledWeek: `if(${scheduledHasValue}, date(${scheduledProperty}).format("GGGG-[W]WW"), ${JSON.stringify(uiText(msg({ message: "Not scheduled", context: "generated Bases grouping label" })))})`,
 
 		// Due date category for grouping: Overdue, Today, Tomorrow, This Week, Later, No Due Date
 		dueDateCategory: `if(${dueIsEmpty}, ${JSON.stringify(uiText(msg({ message: "No due date", context: "generated Bases grouping label" })))}, if(date(${dueProperty}) < today(), ${JSON.stringify(uiText(msg({ message: "Overdue", context: "generated Bases grouping label" })))}, if(${dueDay} == ${todayDay}, ${JSON.stringify(uiText(msg({ message: "Today", context: "generated Bases grouping label" })))}, if(${dueDay} == ${tomorrowDay}, ${JSON.stringify(uiText(msg({ message: "Tomorrow", context: "generated Bases grouping label" })))}, if(${dueDay} <= ${weekEndDay}, ${JSON.stringify(uiText(msg({ message: "This week", context: "generated Bases grouping label" })))}, ${JSON.stringify(uiText(msg({ message: "Later", context: "generated Bases grouping label" })))})))))`,
@@ -537,7 +537,7 @@ function generateAllFormulas(plugin: TaskNotesPlugin): Record<string, string> {
 		nextDateMonth: `if(${dueHasValue} && ${scheduledHasValue}, if(date(${dueProperty}) < date(${scheduledProperty}), date(${dueProperty}).format("YYYY-MM"), date(${scheduledProperty}).format("YYYY-MM")), if(${dueHasValue}, date(${dueProperty}).format("YYYY-MM"), if(${scheduledHasValue}, date(${scheduledProperty}).format("YYYY-MM"), ${JSON.stringify(uiText(msg({ message: "No date", context: "generated Bases grouping label" })))})))`,
 
 		// Next date as week for grouping
-		nextDateWeek: `if(${dueHasValue} && ${scheduledHasValue}, if(date(${dueProperty}) < date(${scheduledProperty}), date(${dueProperty}).format("YYYY-[W]WW"), date(${scheduledProperty}).format("YYYY-[W]WW")), if(${dueHasValue}, date(${dueProperty}).format("YYYY-[W]WW"), if(${scheduledHasValue}, date(${scheduledProperty}).format("YYYY-[W]WW"), ${JSON.stringify(uiText(msg({ message: "No date", context: "generated Bases grouping label" })))})))`,
+		nextDateWeek: `if(${dueHasValue} && ${scheduledHasValue}, if(date(${dueProperty}) < date(${scheduledProperty}), date(${dueProperty}).format("GGGG-[W]WW"), date(${scheduledProperty}).format("GGGG-[W]WW")), if(${dueHasValue}, date(${dueProperty}).format("GGGG-[W]WW"), if(${scheduledHasValue}, date(${scheduledProperty}).format("GGGG-[W]WW"), ${JSON.stringify(uiText(msg({ message: "No date", context: "generated Bases grouping label" })))})))`,
 
 		// === SORTING/SCORING FORMULAS ===
 

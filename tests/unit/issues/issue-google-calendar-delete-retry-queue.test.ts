@@ -710,3 +710,145 @@ describe("Google Calendar deletion retry queue", () => {
 		expect(pluginData.googleCalendarSyncQueue).toEqual([]);
 	});
 });
+
+describe("Legacy Google Calendar event index cleanup", () => {
+	const entry = {
+		taskPath: "Tasks/legacy.md",
+		calendarId: "primary",
+		eventId: "legacy-event",
+		updatedAt: 1,
+	};
+	const activeConnectionId = "google-connection-a";
+
+	function setupStartupRecovery(
+		index: (typeof entry & { connectionId?: string })[],
+		tasks: ReturnType<typeof TaskFactory.createTask>[] = []
+	) {
+		let stored = JSON.stringify({ googleCalendarEventIndex: index });
+		const load = () => JSON.parse(stored);
+		const google = createGoogleCalendarService();
+
+		return {
+			google,
+			load,
+			async start() {
+				const plugin = createPlugin();
+				plugin.loadData = jest.fn(async () => load());
+				plugin.loadPluginDataForSafeWrite = jest.fn(async () => load());
+				plugin.saveData = jest.fn(async (data: unknown) => {
+					stored = JSON.stringify(data);
+				});
+				plugin.cacheManager.getAllTasks = jest.fn().mockResolvedValue(tasks);
+				plugin.cacheManager.getTaskInfo = jest
+					.fn()
+					.mockImplementation(async (path) => tasks.find((task) => task.path === path) ?? null);
+				const sync = new TaskCalendarSyncService(plugin, google as any);
+				try {
+					await sync.processStartupRecovery();
+				} finally {
+					sync.destroy();
+				}
+			},
+		};
+	}
+
+	it.each([undefined, new EventNotFoundError(entry.eventId)])(
+		"stops replaying a confirmed deletion on the next startup (%p)",
+		async (error) => {
+			const { google, load, start } = setupStartupRecovery([entry]);
+			if (error) google.deleteEvent.mockRejectedValue(error);
+
+			await start();
+
+			expect(google.deleteEvent).toHaveBeenCalledTimes(1);
+			expect(google.deleteEvent).toHaveBeenCalledWith(
+				entry.calendarId,
+				entry.eventId,
+				expect.any(Number)
+			);
+			expect(load()).toMatchObject({ googleCalendarDeletionQueue: [] });
+
+			await start();
+
+			expect(google.deleteEvent).toHaveBeenCalledTimes(1);
+			expect(load()).toMatchObject({
+				googleCalendarEventIndex: [],
+				googleCalendarDeletionQueue: [],
+			});
+		}
+	);
+
+	it("retains the legacy index entry and deletion queue after provider failure", async () => {
+		const { google, load, start } = setupStartupRecovery([entry]);
+		const error = Object.assign(new Error("Synthetic provider failure"), { status: 500 });
+		google.deleteEvent.mockRejectedValue(error);
+
+		for (const calls of [1, 2]) {
+			await start();
+
+			expect(google.deleteEvent).toHaveBeenCalledTimes(calls);
+			expect(load().googleCalendarEventIndex).toEqual([entry]);
+			expect(load().googleCalendarDeletionQueue).toEqual([
+				expect.objectContaining({
+					eventId: entry.eventId,
+					connectionId: activeConnectionId,
+					lastError: error.message,
+				}),
+			]);
+		}
+	});
+
+	it("leaves eligible task events and entries owned by another connection alone", async () => {
+		const foreignEntry = {
+			...entry,
+			taskPath: "Tasks/another-account.md",
+			eventId: "another-account-event",
+			connectionId: "google-connection-b",
+		};
+		const task = TaskFactory.createTask({
+			path: entry.taskPath,
+			scheduled: "2026-04-29",
+			googleCalendarEventId: entry.eventId,
+		});
+		const { google, load, start } = setupStartupRecovery([entry, foreignEntry], [task]);
+
+		for (let pass = 0; pass < 2; pass++) {
+			await start();
+
+			expect(google.deleteEvent).not.toHaveBeenCalled();
+			expect(load().googleCalendarEventIndex).toEqual([entry, foreignEntry]);
+			expect(load().googleCalendarDeletionQueue).toEqual([
+				expect.objectContaining({
+					eventId: foreignEntry.eventId,
+					connectionId: foreignEntry.connectionId,
+				}),
+			]);
+		}
+	});
+
+	it("preserves index rows belonging to another connection or task when draining a deletion", async () => {
+		const legacyEntry = { ...entry, connectionId: undefined };
+		const foreignEntry = { ...entry, connectionId: "google-connection-b" };
+		const otherTaskEntry = { ...legacyEntry, taskPath: "Tasks/another-task.md" };
+		const pluginData = {
+			googleCalendarEventIndex: [legacyEntry, foreignEntry, otherTaskEntry],
+			googleCalendarDeletionQueue: [
+				{
+					taskPath: entry.taskPath,
+					calendarId: entry.calendarId,
+					eventId: entry.eventId,
+					connectionId: activeConnectionId,
+					createdAt: 1,
+					attempts: 0,
+				},
+			],
+		};
+		const plugin = createPlugin(pluginData);
+		plugin.cacheManager.getTaskInfo = jest.fn().mockResolvedValue(null);
+		const google = createGoogleCalendarService();
+		const sync = new TaskCalendarSyncService(plugin, google as any);
+
+		expect(await sync.processDeletionQueue()).toEqual({ deleted: 1, failed: 0, remaining: 0 });
+		expect(pluginData.googleCalendarEventIndex).toEqual([foreignEntry, otherTaskEntry]);
+	});
+});

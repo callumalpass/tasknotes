@@ -43,11 +43,9 @@ function fixture(active: TFile | null = null, files: TFile[] = []) {
 }
 
 describe("embedded Markdown editor prototype discovery", () => {
-	test("uses an active Markdown note and destroys the unloaded temporary editor", () => {
-		const active = new TFile();
-		const { app, factory, widget, editor, EditorBase } = fixture(active);
+	test("destroys the unloaded temporary editor", () => {
+		const { app, factory, widget, editor, EditorBase } = fixture();
 		expect(resolveMarkdownEditorPrototype(app)).toBe(EditorBase);
-		expect(factory.mock.calls[0][1]).toBe(active);
 		expect(factory.mock.calls[0][0].containerEl.isConnected).toBe(false);
 		expect(editor.destroy).toHaveBeenCalledTimes(1);
 		expect(widget.unload).toHaveBeenCalledTimes(1);
@@ -56,19 +54,13 @@ describe("embedded Markdown editor prototype discovery", () => {
 		);
 	});
 
-	test("works from non-file views such as release notes", () => {
-		const note = new TFile();
-		const { app, factory, EditorBase } = fixture(null, [note]);
+	test("does not probe with a note that another plugin draws with its own embed", () => {
+		const mindMap = new TFile();
+		const { app, factory, widget, EditorBase } = fixture(mindMap, [mindMap]);
+		const mindMapEmbed = { ...widget, editMode: undefined };
+		app.embedRegistry.embedByExtension.md = (context, file, subpath) =>
+			file === mindMap ? mindMapEmbed : factory(context, file, subpath);
 		expect(resolveMarkdownEditorPrototype(app)).toBe(EditorBase);
-		expect(factory.mock.calls[0][1]).toBe(note);
-	});
-
-	test("does not use an active non-Markdown file", () => {
-		const pdf = Object.assign(new TFile(), { extension: "pdf" });
-		const note = new TFile();
-		const { app, factory } = fixture(pdf, [note]);
-		resolveMarkdownEditorPrototype(app);
-		expect(factory.mock.calls[0][1]).toBe(note);
 	});
 
 	test("works in an empty vault without creating, reading, or writing a note", () => {

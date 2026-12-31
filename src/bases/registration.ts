@@ -102,6 +102,12 @@ export async function registerBasesTaskList(plugin: TaskNotesPlugin): Promise<bo
 							},
 						},
 						{
+							type: "toggle",
+							key: "showDescriptionIndicator",
+							displayName: uiText(msg({ message: "Show task description indicator", context: "Task card view option" })),
+							default: true,
+						},
+						{
 							type: "dropdown",
 							key: "defaultCollapsedState",
 							displayName: uiText(msg({ message: "Default collapsed state", context: "bases/registration: registerBasesTaskList.attemptRegistration.options displayName" })),
@@ -206,6 +212,12 @@ export async function registerBasesTaskList(plugin: TaskNotesPlugin): Promise<bo
 						displayName: uiText(msg({ message: "Card layout", context: "bases/registration: registerBasesTaskList.attemptRegistration.options displayName" })),
 						default: "default",
 						options: KANBAN_CARD_LAYOUT_OPTIONS,
+					},
+					{
+						type: "toggle",
+						key: "showDescriptionIndicator",
+						displayName: uiText(msg({ message: "Show task description indicator", context: "Task card view option" })),
+						default: true,
 					},
 					{
 						type: "text",

@@ -25,12 +25,15 @@ test("pinned adapter compatibility leaves fixture expectations unchanged and fai
     }
     assert.match(read(root, "adapters/tasknotes-runtime-obsidian-shim.ts"),
       /export \{ getFrontMatterInfo \} from .*obsidian-test-mocks.*getFrontMatterInfo\.mjs/);
+    assert.match(read(root, "adapters/tasknotes-runtime-obsidian-shim.ts"), /export class MarkdownView \{\}/);
     const runtime = read(root, "adapters/tasknotes-runtime-bridge.ts");
     assert.match(runtime, /import \{ StatusManager \}/);
     assert.match(runtime, /new StatusManager\(statuses as ConstructorParameters<typeof StatusManager>\[0\]\)/);
     assert.match(runtime, /\.getConfiguredStatusAfterCompletion\(\)/);
-    assert.match(runtime, /expandedProjectsService: \{ renamePath:/);
-    assert.match(runtime, /projectSubtasksService: \{ invalidateIndex:/);
+    assert.match(runtime, /expandedProjectsService: \{\s+renamePath:/);
+    assert.match(runtime, /projectSubtasksService: \{\s+invalidateIndex:/);
+    assert.equal(runtime.match(/expandedProjectsService:/g)?.length, 1);
+    assert.equal(runtime.match(/projectSubtasksService:/g)?.length, 1);
     assert.match(read(root, "adapters/tasknotes-core/conformance.ts"), /parseDateToUTC\(iso\)/);
     assert.throws(() => adaptPinnedSpecRuntime(root), /adapter changed/);
   } finally {

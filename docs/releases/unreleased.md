@@ -32,26 +32,6 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 -->
 
-## Changed
-
-- (#2835) [Auto-archive delays](https://tasknotes.dev/features/task-management/#auto-archiving) can now be set to up to one year per status. Thanks to @Alireza-RS for the suggestion.
-
 ## Fixed
 
-- (#2852) The status bar clears a task's timer when rapid status changes complete the task and stop tracking. Thanks to @nnnell for reporting.
-- (#2848) The example in the natural language field stays a placeholder when creating tasks on mobile. Thanks to @petial for reporting.
-- (Discussion #2837) New tasks created from a Bases view fill in Scheduled or Due when that date is filtered to equal today. Thanks to @Yefrem-K for suggesting this.
-- (#2812) In embedded Task Lists, Auto layout puts wrapped properties below the title so dates and other properties leave room for the task name. Thanks to @alentangzy-jpg for reporting.
-- Compact Kanban cards keep their usual corners on phones and in themes with pill-shaped text fields. Thanks to @renatomen for reporting.
-- (#2814) Fixed Kanban columns snapping back to a task when scrolling after an inline edit or modal save. Thanks to @Ender367 for reporting.
-- Fixed Kanban cells sharing manual order, task counts or scroll positions when column or swimlane names contain colons. Thanks to @renatomen for the fix.
-- (#2822) In Calendar list view, overnight events and timed tasks show their end time on the last day and “All day” on days they cover in full. Thanks to @martin-forge for reporting.
-- (#2845) Calendar list view keeps your place when tasks above it are completed or reopened. Unrelated edits reuse unchanged task and note rows. Thanks to @martin-forge for reporting.
-- (#2827) Fixed Kanban swimlanes showing through a thin strip above the pinned column headers while scrolling. Thanks to @renatomen for the fix.
-- (Discussion #2664) Narrow Agenda cards show the full time range and its badges on a line above attachments and other properties. Thanks to @dh-gh-1 for the suggestion.
-- (#2828) Fixed long Kanban swimlanes on phones and tablets cutting off cards past the swimlane height limit. See [Kanban View](https://tasknotes.dev/views/kanban-view/#kanban-specific-options). Thanks to @renatomen for the fix.
-- (#2833) TaskNotes now compiles each mdbase validator only when it is first needed, reducing startup time. Thanks to @Alireza-RS for reporting and measuring the slowdown.
-- (#2829) Fixed Kanban swimlane cells on phones leaving blank patches below columns with fewer cards. Thanks to @renatomen for the fix.
-- (#2237) Fixed jumps in long Kanban columns when scrolling, rescheduling, or moving cards between columns. Thanks to @3zra47 and @mccorkle for reporting.
-- (#2830) On phones, collapsed columns on Kanban swimlane boards now show their whole status icon. Tap the header to expand the column. Long-press the icon to move the column or the chevron to open its menu. Thanks to @renatomen for the fix.
 - (#2675) Reopening an occurrence from its own note now reopens a repeating task whose series had ended, and completing or skipping the last occurrence there completes the task. Undo from the status picker also works when a note has no status set.

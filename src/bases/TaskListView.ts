@@ -3806,6 +3806,7 @@ export class TaskListView extends BasesViewBase {
 	private getCardOptions(targetDate: Date): TaskCardOptions {
 		return this.buildTaskCardOptions({
 			targetDate,
+			showDescriptionIndicator: readBasesViewConfigValue(this.config, "showDescriptionIndicator") !== false,
 			plainTags: true,
 			usePendingOccurrenceIdentity: true,
 			onSelectionClick: (event, path) => this.handleSelectionClick(event, path),
@@ -4157,6 +4158,7 @@ export class TaskListView extends BasesViewBase {
 			dateDisplayFormat: this.plugin.settings.dateDisplayFormat,
 			timeFormat: this.plugin.settings.calendarViewSettings?.timeFormat,
 			propertyLabels,
+			showDescriptionIndicator: cardOptions.showDescriptionIndicator !== false,
 			expandedRelationshipFilterMode: cardOptions.expandedRelationshipFilterMode ?? null,
 			// Only non-virtual cards are reused across updates. Snapshot the live map
 			// to refresh hidden children's order without resetting virtual scroll.

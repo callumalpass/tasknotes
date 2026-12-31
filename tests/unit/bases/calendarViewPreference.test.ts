@@ -1,5 +1,33 @@
 import { CalendarView } from "../../../src/bases/CalendarView";
 
+it("refreshes reused Agenda task rows when their display settings change", () => {
+	const settings = {
+		wrapTaskCardProperties: true,
+		dateDisplayFormat: "YYYY-MM-DD",
+		calendarViewSettings: { timeFormat: "12" },
+	};
+	const view = Object.assign(Object.create(CalendarView.prototype), {
+		plugin: { settings },
+		getVisibleProperties: () => [],
+		basesEntryByPath: new Map(),
+	});
+	const task = { path: "Meeting.md", title: "Meeting" };
+	const revision = () => view.withListItemRevisions([
+		{ data: { eventType: "scheduled", taskInfo: task } },
+	])[0].rev;
+
+	const initial = revision();
+	expect(revision()).toBe(initial);
+	settings.wrapTaskCardProperties = false;
+	const unwrapped = revision();
+	expect(unwrapped).not.toBe(initial);
+	settings.dateDisplayFormat = "DD/MM/YYYY";
+	const reformatted = revision();
+	expect(reformatted).not.toBe(unwrapped);
+	settings.calendarViewSettings.timeFormat = "24";
+	expect(revision()).not.toBe(reformatted);
+});
+
 it("restores the custom-day control after a narrow Week selection uses the same day count", () => {
 	const calendarEl = document.createElement("div");
 	calendarEl.innerHTML = '<select class="tnc-toolbar-view-select"><option value="week">Week</option><option value="days">3 days</option></select><button class="tnc-btn-view tnc-btn-view-week" aria-pressed="true"></button><button class="tnc-btn-view tnc-btn-view-days" aria-pressed="false"></button>';

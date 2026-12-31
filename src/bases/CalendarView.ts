@@ -1239,6 +1239,15 @@ export class CalendarView extends BasesViewBase {
 		return this.listItemsCache.items;
 	}
 
+	private listCardSettings() {
+		const { wrapTaskCardProperties, dateDisplayFormat, calendarViewSettings } = this.plugin.settings;
+		return {
+			wrapProperties: wrapTaskCardProperties === true,
+			dateDisplayFormat,
+			timeFormat: calendarViewSettings?.timeFormat,
+		};
+	}
+
 	private withListItemRevisions(items: CalendarEventItem[]): CalendarEventItem[] {
 		if (!items.length) return items;
 
@@ -1264,7 +1273,12 @@ export class CalendarView extends BasesViewBase {
 			}
 			// Keep the live Bases entry for cards and gestures. The revision compares
 			// the rendered values plus the event's placement, appearance and sort rank.
-			return { ...item, rev: JSON.stringify({ ...item, data: { ...props, taskInfo: revision } }) };
+			const rev = JSON.stringify({
+				...item,
+				data: { ...props, taskInfo: revision },
+				...this.listCardSettings(),
+			});
+			return { ...item, rev };
 		});
 	}
 
@@ -1278,9 +1292,7 @@ export class CalendarView extends BasesViewBase {
 				data: { ...props, file: undefined, basesEntry: undefined },
 				cardTitle: entry.file?.basename || entry.file?.name,
 				properties: normalizeTaskSignatureValue(properties),
-				wrapProperties: this.plugin.settings.wrapTaskCardProperties === true,
-				dateDisplayFormat: this.plugin.settings.dateDisplayFormat,
-				timeFormat: this.plugin.settings.calendarViewSettings.timeFormat,
+				...this.listCardSettings(),
 			});
 			return { ...item, rev };
 		} catch {

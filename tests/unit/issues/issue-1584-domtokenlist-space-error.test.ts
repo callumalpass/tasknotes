@@ -47,21 +47,17 @@
  */
 
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { JSDOM } from 'jsdom';
 
 describe('Issue #1584: DOMTokenList error with spaces in status values', () => {
-	let document: Document;
 	let card: HTMLElement;
 
 	beforeEach(() => {
-		const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>');
-		document = dom.window.document;
 		card = document.createElement('div');
 		card.classList.add('task-card');
 	});
 
 	describe('classList.add with status values containing spaces', () => {
-		it.skip('reproduces issue #1584 - status with space throws DOMTokenList error', () => {
+		it('reproduces issue #1584 - status with space throws DOMTokenList error', () => {
 			// This simulates what updateCardCompletionState does at line 245:
 			//   card.classList.add(`task-card--status-${effectiveStatus}`);
 			const effectiveStatus = '60-In Progress';
@@ -81,7 +77,7 @@ describe('Issue #1584: DOMTokenList error with spaces in status values', () => {
 			// Expected sanitized class: "task-card--status-60-in-progress"
 		});
 
-		it.skip('reproduces issue #1584 - simple status with space throws error', () => {
+		it('reproduces issue #1584 - simple status with space throws error', () => {
 			// Even a simple status like "In Progress" should fail
 			const effectiveStatus = 'In Progress';
 
@@ -90,7 +86,7 @@ describe('Issue #1584: DOMTokenList error with spaces in status values', () => {
 			}).toThrow(/space characters/);
 		});
 
-		it.skip('reproduces issue #1584 - status with multiple spaces throws error', () => {
+		it('reproduces issue #1584 - status with multiple spaces throws error', () => {
 			// Status values with multiple consecutive spaces
 			const effectiveStatus = 'Waiting  For  Review';
 
@@ -101,7 +97,7 @@ describe('Issue #1584: DOMTokenList error with spaces in status values', () => {
 	});
 
 	describe('classList.add with priority values containing spaces', () => {
-		it.skip('reproduces issue #1584 - priority with space would also throw error', () => {
+		it('reproduces issue #1584 - priority with space would also throw error', () => {
 			// The same pattern exists for priority at line 236:
 			//   card.classList.add(`task-card--priority-${task.priority}`);
 			//
@@ -116,7 +112,7 @@ describe('Issue #1584: DOMTokenList error with spaces in status values', () => {
 	});
 
 	describe('Expected behavior after fix', () => {
-		it.skip('reproduces issue #1584 - sanitized status class should work', () => {
+		it('reproduces issue #1584 - sanitized status class should work', () => {
 			// Demonstrates the expected fix behavior
 			const effectiveStatus = '60-In Progress';
 
@@ -132,7 +128,7 @@ describe('Issue #1584: DOMTokenList error with spaces in status values', () => {
 			expect(card.classList.contains('task-card--status-60-in-progress')).toBe(true);
 		});
 
-		it.skip('reproduces issue #1584 - existing status classes should be removed before adding new ones', () => {
+		it('reproduces issue #1584 - existing status classes should be removed before adding new ones', () => {
 			// The updateCardCompletionState function correctly removes old status classes
 			// before adding new ones (lines 239-242), so this pattern should continue
 			// working after the fix.

@@ -1,3 +1,4 @@
+import moment from "moment";
 import { parse } from "yaml";
 import { generateBasesFileTemplate } from "../../../src/templates/defaultBasesFiles";
 
@@ -496,6 +497,23 @@ describe("defaultBasesFiles", () => {
 		// Monotonic: earlier in day → larger boost.
 		expect(boost("2026-04-28T09:00:00Z")).toBeGreaterThan(boost("2026-04-28T17:00:00Z"));
 	});
+
+	it.each(["dueWeek", "scheduledWeek", "nextDateWeek"])(
+		"pairs the ISO week number with the ISO week year in %s", (name) => {
+			const template = generateBasesFileTemplate("relationships", createMockPlugin() as any);
+			const formula: string = parse(template).formulas[name];
+			const formats = [...formula.matchAll(/\.format\("([^"]*\[W\][^"]*)"\)/g)].map((match) => match[1]);
+			expect(formats.length).toBeGreaterThan(0);
+
+			for (const format of formats) {
+				expect(
+					["2025-12-29", "2026-12-28", "2027-01-01", "2027-01-03"].map((day) =>
+						moment.utc(day).format(format)
+					)
+				).toEqual(["2026-W01", "2026-W53", "2026-W53", "2026-W53"]);
+			}
+		}
+	);
 
 	it("generates Pomodoro statistics from daily notes as valid YAML", () => {
 		const template = generateBasesFileTemplate("pomodoro-stats-base", createMockPlugin() as any);

@@ -12,7 +12,7 @@ const { loadNycConfig } = require("@istanbuljs/load-nyc-config");
 // toolchain. Exercise its consumer rather than just checking a version string.
 test("NYC YAML configuration retains arrays, booleans, scalar normalization and extends", async () => {
 	const consumerRequire = createRequire(require.resolve("@istanbuljs/load-nyc-config"));
-	assert.equal(consumerRequire("js-yaml/package.json").version, "4.3.2");
+	assert.equal(consumerRequire("js-yaml/package.json").version, "4.3.3");
 	const cwd = await mkdtemp(path.join(tmpdir(), "tasknotes-nyc-yaml-"));
 	try {
 		await writeFile(path.join(cwd, "package.json"), '{"name":"nyc-compat-fixture"}');

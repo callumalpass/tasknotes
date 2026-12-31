@@ -1,6 +1,6 @@
 {
 	"name": "tasknotes",
-	"version": "5.2.0",
+	"version": "5.3.0",
 	"description": "Note-based task management with calendar, pomodoro and time-tracking integration.",
 	"main": "main.js",
 	"scripts": {
@@ -145,11 +145,20 @@
 	},
 	"overrides": {
 		"@hono/node-server": "2.1.6",
-		"hono": "4.13.16",
+		"hono": "4.13.28",
 		"moment": "2.31.0",
-		"js-yaml": "4.3.2",
+		"js-yaml": "4.3.3",
+		"glob@10": "15.0.20",
 		"braces": "$braces",
 		"deepmerge": "$deepmerge",
-		"zod": "$zod"
+		"zod": "$zod",
+		"eslint-plugin-n": {
+			"minimatch": "11.0.31"
+		},
+		"@typescript-eslint/typescript-estree": {
+			"minimatch": "11.0.31"
+		},
+		"parse5": "8.1.1",
+		"ws": "8.23.4"
 	}
 }
