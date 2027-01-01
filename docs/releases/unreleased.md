@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- Keep task property edits when quickly switching away from a CRLF note, including notes with a UTF-8 byte order mark.

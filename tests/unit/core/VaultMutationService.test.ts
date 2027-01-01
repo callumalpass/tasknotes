@@ -1,4 +1,4 @@
-import { parseYaml, stringifyYaml, type TFile } from "obsidian";
+import { MarkdownView, parseYaml, stringifyYaml, type TFile } from "obsidian";
 import {
 	processVaultFile,
 	processVaultFrontMatter,
@@ -80,22 +80,29 @@ describe("VaultMutationService", () => {
 		expect(write).toHaveBeenCalledTimes(1);
 	});
 
-	it.each(["", "\uFEFF"])("keeps an active CRLF task edit across an immediate switch (prefix %j)", async (prefix) => {
+	it.each([
+		{ prefix: "", active: true },
+		{ prefix: "\uFEFF", active: true },
+		{ prefix: "\uFEFF", active: false },
+	])("keeps a CRLF task edit across an immediate switch (%j)", async ({ prefix, active }) => {
 		const { app, file, files, write } = writeFixture();
 		const source = "---\r\n# Imported\r\npriority: normal\r\n---\r\nBody\r\n";
 		files.set(file.path, prefix + source);
 		const editor = source.replaceAll("\r\n", "\n");
 		let pending = true;
-		const view = {
+		const view = Object.assign(Object.create(MarkdownView.prototype) as MarkdownView, {
 			file, data: source, getViewData: () => editor,
 			save: async () => {
 				if (pending) await write(file.path, editor);
 				pending = false;
 			},
+		});
+		const workspace = {
+			getActiveViewOfType: () => active ? view : null,
+			getLeavesOfType: () => [{ view }],
 		};
-		const activeApp = { ...app, workspace: { getActiveViewOfType: () => view } };
 
-		await processVaultFrontMatter(activeApp, file, (fields) => { fields.priority = "high"; });
+		await processVaultFrontMatter({ ...app, workspace }, file, (fields) => { fields.priority = "high"; });
 		// Before the editor receives the vault change, closing it saves a perceived difference.
 		await view.save();
 
@@ -128,15 +135,20 @@ describe("VaultMutationService", () => {
 			const edited = source.replaceAll("\r\n", "\n").replace("Body", "Edited body");
 			files.set(file.path, source);
 			const data = state === "cleared" ? null : edited;
-			const view = { file, data, getViewData: jest.fn(), save: jest.fn() };
-			const activeApp = { ...app, workspace: { getActiveViewOfType: () => view } };
+			const view = Object.assign(Object.create(MarkdownView.prototype) as MarkdownView, {
+				file, data, getViewData: jest.fn(), save: jest.fn(),
+			});
+			const workspace = {
+				getActiveViewOfType: () => null,
+				getLeavesOfType: () => [{ view }],
+			};
 			read.mockImplementationOnce(async () => source).mockImplementationOnce(async () => {
 				// Obsidian's unload save enqueues its write while the next read is pending.
 				await write(file.path, edited);
 				return source;
 			});
 
-			await processVaultFrontMatter(activeApp, file, (fields) => { fields.priority = "high"; });
+			await processVaultFrontMatter({ ...app, workspace }, file, (fields) => { fields.priority = "high"; });
 
 			expect(files.get(file.path)).toBe(edited.replace("normal", "high"));
 			expect(view.save).not.toHaveBeenCalled();
