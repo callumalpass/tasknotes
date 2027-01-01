@@ -5,11 +5,12 @@ import { launchObsidian, closeObsidian, setObsidianViewport, type ObsidianApp } 
 const folder = `MobileCollapsedIcon-${Date.now()}`;
 const basePath = `${folder}/Board.base`;
 const activeBoard = '.workspace-leaf.mod-active .kanban-view__board';
+const phoneViewport = { width: 700, height: 800 };
 let instance: ObsidianApp;
 
 test.beforeAll(async () => {
   instance = await launchObsidian();
-  await setObsidianViewport(instance.page, { width: 700, height: 800 });
+  await setObsidianViewport(instance.page, phoneViewport);
   await instance.page.evaluate(() => document.body.classList.add('is-mobile'));
   await instance.page.evaluate(async ({ folder, basePath, content }) => {
     const app = (window as any).app;
@@ -85,15 +86,42 @@ const expandColumn = async (key: string) => {
   await expect(header(key)).not.toHaveClass(/kanban-view__column--collapsed/);
 };
 
-test('on phones, a collapsed column shows its whole status icon', async () => {
-  await showBase(basePath);
-  await collapseColumn('open');
+const expectWholeStatusIcon = async () => {
   await expect.poll(() => header('open').evaluate(cell => {
     if (!cell.isConnected) return Infinity;
     const box = cell.getBoundingClientRect();
     const icon = cell.querySelector('.kanban-view__column-icon')!.getBoundingClientRect();
     return Math.round(Math.max(box.left - icon.left, icon.right - box.right));
   }), { message: 'px of the status icon outside the collapsed column' }).toBeLessThanOrEqual(0);
+};
+
+test('tablet column controls and status icons fit without hovering', async () => {
+  const { page } = instance;
+  await setObsidianViewport(page, { width: 1280, height: 800 });
+  await page.evaluate(() => document.body.classList.add('is-tablet'));
+  try {
+    await page.mouse.move(0, 0);
+    const toggle = collapseButton('open');
+    const add = header('open').locator('.kanban-view__add-task-button');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(toggle).toHaveCSS('opacity', '1');
+    await expect(toggle.locator('svg')).toBeVisible();
+    await expect(add).toHaveCSS('opacity', '1');
+    await expect(add.locator('svg')).toBeVisible();
+    await collapseColumn('open');
+    await expect(toggle.locator('svg')).toBeVisible();
+    await expectWholeStatusIcon();
+    await expandColumn('open');
+  } finally {
+    await page.evaluate(() => document.body.classList.remove('is-tablet'));
+    await setObsidianViewport(page, phoneViewport);
+  }
+});
+
+test('on phones, a collapsed column shows its whole status icon', async () => {
+  await showBase(basePath);
+  await collapseColumn('open');
+  await expectWholeStatusIcon();
 });
 
 test('on phones, a collapsed column with a status icon expands from a tap anywhere on its header', async () => {
