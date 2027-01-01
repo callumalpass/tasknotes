@@ -82,6 +82,7 @@ describe("VaultMutationService", () => {
 
 	it.each([
 		{ prefix: "", active: true },
+		{ prefix: "", active: false },
 		{ prefix: "\uFEFF", active: true },
 		{ prefix: "\uFEFF", active: false },
 	])("keeps a CRLF task edit across an immediate switch (%j)", async ({ prefix, active }) => {
@@ -97,12 +98,17 @@ describe("VaultMutationService", () => {
 				pending = false;
 			},
 		});
+		const other = Object.assign(Object.create(MarkdownView.prototype) as MarkdownView, {
+			file: { ...file, path: "Other.md" }, data: source, getViewData: () => editor, save: jest.fn(),
+		});
 		const workspace = {
 			getActiveViewOfType: () => active ? view : null,
-			getLeavesOfType: () => [{ view }],
+			getLeavesOfType: jest.fn(() => [{ view: other }, { view }]),
 		};
 
 		await processVaultFrontMatter({ ...app, workspace }, file, (fields) => { fields.priority = "high"; });
+		expect(workspace.getLeavesOfType).toHaveBeenCalledTimes(active ? 0 : 1);
+		expect(other.save).not.toHaveBeenCalled();
 		// Before the editor receives the vault change, closing it saves a perceived difference.
 		await view.save();
 
@@ -127,9 +133,14 @@ describe("VaultMutationService", () => {
 		expect(view.save).not.toHaveBeenCalled();
 	});
 
-	it.each(["cleared", "normalized"])(
-		"keeps a user's body edit when the unloading CRLF view has %s data",
-		async (state) => {
+	it.each([
+		{ state: "cleared", active: true },
+		{ state: "normalized", active: true },
+		{ state: "cleared", active: false },
+		{ state: "normalized", active: false },
+	])(
+		"keeps a user's body edit when the CRLF view is unloading (%j)",
+		async ({ state, active }) => {
 			const { app, file, files, read, write } = writeFixture();
 			const source = "---\r\n# Imported\r\npriority: normal\r\n---\r\nBody\r\n";
 			const edited = source.replaceAll("\r\n", "\n").replace("Body", "Edited body");
@@ -139,8 +150,8 @@ describe("VaultMutationService", () => {
 				file, data, getViewData: jest.fn(), save: jest.fn(),
 			});
 			const workspace = {
-				getActiveViewOfType: () => null,
-				getLeavesOfType: () => [{ view }],
+				getActiveViewOfType: () => active ? view : null,
+				getLeavesOfType: () => active ? [] : [{ view }],
 			};
 			read.mockImplementationOnce(async () => source).mockImplementationOnce(async () => {
 				// Obsidian's unload save enqueues its write while the next read is pending.

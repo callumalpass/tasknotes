@@ -40,8 +40,8 @@ function priorityDot(page: Page) {
   return page.locator('.workspace-leaf.mod-active .task-card__priority-dot').first();
 }
 
-async function holdPropertySnapshot(page: Page, path: string) {
-  await page.evaluate(path => {
+async function holdPropertySnapshot(page: Page, path: string, focusExplorer: boolean) {
+  await page.evaluate(({ path, focusExplorer }) => {
     const { vault, workspace } = (window as any).app;
     const adapter = vault.adapter;
     const view = workspace.activeLeaf.view;
@@ -72,6 +72,7 @@ async function holdPropertySnapshot(page: Page, path: string) {
       if (filePath === path && ++reads === 2) {
         void this.queue(() => heldRead);
         gate.queued = true;
+        if (!focusExplorer) return read.call(this, filePath);
         return read.call(this, filePath).then((snapshot: string) => {
           // Keep the focus transition deterministic while the old view is
           // still mounted. Obsidian otherwise refocuses the Markdown leaf.
@@ -90,13 +91,14 @@ async function holdPropertySnapshot(page: Page, path: string) {
     view.onUnloadFile = async function (file: { path: string }) {
       if (file.path === path) {
         gate.unloading = true;
-        await heldUnload;
+        // Exercise both the focus change before a save and a save already in progress.
+        if (focusExplorer) await heldUnload;
       }
       await unload.call(this, file);
       if (file.path === path) gate.unloaded = true;
     };
     (window as any).prioritySnapshotGate = gate;
-  }, path);
+  }, { path, focusExplorer });
 }
 
 test('priority survives leaving BOM, CRLF and LF task notes and restarting Obsidian', async () => {
@@ -108,10 +110,13 @@ test('priority survives leaving BOM, CRLF and LF task notes and restarting Obsid
   const attachment = `${folder}/check.txt`;
   const attachmentContent = 'Fixture attachment\n';
   const cases = [
-    { name: 'BOM CRLF rapid', eol: '\r\n', rapid: true, bom: '\uFEFF' },
-    { name: 'CRLF rapid', eol: '\r\n', rapid: true },
-    { name: 'LF rapid', eol: '\n', rapid: true },
-    { name: 'CRLF settled', eol: '\r\n', rapid: false },
+    { name: 'BOM CRLF rapid', eol: '\r\n', timing: 'explorer', bom: '\uFEFF' },
+    { name: 'CRLF rapid', eol: '\r\n', timing: 'explorer' },
+    { name: 'LF rapid', eol: '\n', timing: 'explorer' },
+    { name: 'CRLF unloading', eol: '\r\n', timing: 'unloading' },
+    { name: 'LF unloading', eol: '\n', timing: 'unloading' },
+    { name: 'BOM CRLF settled', eol: '\r\n', timing: 'settled', bom: '\uFEFF' },
+    { name: 'CRLF settled', eol: '\r\n', timing: 'settled' },
   ];
   const pathFor = (name: string) => `${folder}/${name}.md`;
   let instance: ObsidianApp | undefined;
@@ -165,7 +170,7 @@ test('priority survives leaving BOM, CRLF and LF task notes and restarting Obsid
       expect.soft(read(attachment), 'attachment bytes').toBe(attachmentContent);
     };
 
-    for (const { name, eol, rapid, bom } of cases) {
+    for (const { name, eol, timing, bom } of cases) {
       await test.step(name, async () => {
         const path = pathFor(name);
         await openLivePreview(page, path);
@@ -187,8 +192,8 @@ test('priority survives leaving BOM, CRLF and LF task notes and restarting Obsid
         }, path);
         const waitForUpdate = () => page.waitForFunction(update => update.finished, update);
         try {
-          if (rapid) {
-            await holdPropertySnapshot(page, path);
+          if (timing !== 'settled') {
+            await holdPropertySnapshot(page, path, timing === 'explorer');
             try {
               await high.click();
               await page.waitForFunction(() => (window as any).prioritySnapshotGate.queued);
@@ -214,6 +219,10 @@ test('priority survives leaving BOM, CRLF and LF task notes and restarting Obsid
 
         await expect.poll(() => page.evaluate(() => (window as any).app.workspace.getActiveFile()?.path))
           .toBe(sibling);
+        expectPersisted(name);
+        await expect(priorityDot(page)).toHaveAttribute('aria-label', 'Priority: Normal');
+        await openLivePreview(page, path);
+        await expect.soft(priorityDot(page)).toHaveAttribute('aria-label', 'Priority: High');
         expectPersisted(name);
       });
     }
