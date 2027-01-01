@@ -35,3 +35,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Changed
 
 - Added pre-release checks for CSS compatibility and plugin capabilities reported by the Obsidian community directory.
+
+## Fixed
+
+- Release notes keep the same dates and order when TaskNotes is built without Git history, so the community directory can reproduce the published bundle.

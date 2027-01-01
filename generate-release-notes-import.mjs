@@ -1,5 +1,4 @@
 import { readFileSync, writeFileSync, readdirSync } from "fs";
-import { execSync } from "child_process";
 
 // Read current version from manifest.json
 const manifest = JSON.parse(readFileSync("manifest.json", "utf8"));
@@ -17,16 +16,8 @@ function parseVersion(version) {
 	};
 }
 
-// Get git tag date for a version
-function getVersionDate(version) {
-	try {
-		const output = execSync(`git log -1 --format=%aI ${version}`, { encoding: 'utf8' }).trim();
-		return output;
-	} catch (error) {
-		// If tag doesn't exist, return null
-		return null;
-	}
-}
+// Directory rebuilds may have no .git directory. Only use committed metadata.
+const releaseDates = JSON.parse(readFileSync("release-dates.json", "utf8"));
 
 // Get all release note files and bundle versions from the current major series (includes pre-release versions)
 const releaseFiles = readdirSync("docs/releases")
@@ -37,7 +28,9 @@ const releaseFiles = readdirSync("docs/releases")
 	.sort((a, b) => {
 		if (a.major !== b.major) return b.major - a.major;
 		if (a.minor !== b.minor) return b.minor - a.minor;
-		return b.patch - a.patch;
+		if (a.patch !== b.patch) return b.patch - a.patch;
+		// Deterministic tie-breaker for prereleases with the same timestamp.
+		return a.full < b.full ? 1 : a.full > b.full ? -1 : 0;
 	});
 
 const current = parseVersion(currentVersion);
@@ -51,12 +44,11 @@ const versionsToBundle = releaseFiles
 	.filter(v => v.major === current.major)
 	.map(v => v.full);
 
-// Fetch dates and sort by date (newest first)
+// Keep the current release first, followed by the most recent entries.
 const versionsWithDates = versionsToBundle.map(version => ({
 	version,
-	date: getVersionDate(version)
+	date: releaseDates[version] ?? null
 })).sort((a, b) => {
-	// A locally prepared release has no tag yet, but must still appear first.
 	const currentOrder = Number(b.version === currentVersion) - Number(a.version === currentVersion);
 	if (currentOrder) return currentOrder;
 	// Other versions without dates go to the end
@@ -77,7 +69,7 @@ const releaseNotesArray = versionsWithDates.map(({ version, date }, index) => {
 	return `	{
 		version: "${version}",
 		content: releaseNotes${index},
-		date: ${date ? `"${date}"` : 'null'},
+		date: ${JSON.stringify(date)},
 		isCurrent: ${version === currentVersion}
 	}`;
 }).join(',\n');
