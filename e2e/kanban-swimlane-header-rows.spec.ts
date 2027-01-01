@@ -284,13 +284,16 @@ const expectAlignedCounts = async () => {
   }
 };
 
-test('should show the count when the first column starts collapsed', async () => {
-  const first = columnCount('Busy', 'none');
-  await expect(first).toHaveText('0');
-  await expect.poll(() => first.evaluate(el => {
+const expectUncoveredCount = async (column: string) => {
+  await expect.poll(() => columnCount('Busy', column).evaluate(el => {
     const rect = el.getBoundingClientRect();
     return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === el;
-  })).toBe(true);
+  }), { message: column }).toBe(true);
+};
+
+test('should show the count when the first column starts collapsed', async () => {
+  await expect(columnCount('Busy', 'none')).toHaveText('0');
+  await expectUncoveredCount('none');
 });
 
 test('should line up the task counts with the column totals', expectAlignedCounts);
@@ -305,7 +308,7 @@ test.describe('with a column collapsed', () => {
   };
 
   test.beforeAll(async () => {
-    await setObsidianViewport(instance.page, { width: 900, height: 520 });
+    await setObsidianViewport(instance.page, { width: 1100, height: 520 });
     await toggleCollapsed('done');
     await expect(instance.page.locator(`${activeBoard} .kanban-view__column-header-cell[data-column-key="done"]`)).toHaveClass(/kanban-view__column--collapsed/);
   });
@@ -336,15 +339,14 @@ test.describe('with a column collapsed', () => {
       for (const column of columns) await toggleCollapsed(column);
       await board().evaluate(el => { el.style.width = '260px'; });
       await expect.poll(() => board().evaluate(el => parseFloat(el.style.getPropertyValue('--kanban-swimlane-board-width')))).toBeLessThanOrEqual(260);
-      const pills = instance.page.locator(`${bar('Busy')} .kanban-view__swimlane-column-count`);
-      const covered = () => pills.evaluateAll(els => els.filter(el => {
-        const box = el.getBoundingClientRect();
-        return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) !== el;
-      }).map(el => el.parentElement!.dataset.barColumn));
-      const before = await covered();
-      await scrollBoard({ left: 1000 });
-      await expect.poll(async () => (await covered()).filter(key => before.includes(key))).toEqual([]);
-      await expect(total()).toBeInViewport();
+      const allColumns = await board().locator('.kanban-view__column-header-cell')
+        .evaluateAll(cells => cells.map(cell => cell.getAttribute('data-column-key')!));
+      for (const column of allColumns) {
+        await columnCount('Busy', column).evaluate(el => el.scrollIntoView({ inline: 'start', block: 'nearest' }));
+        await expectUncoveredCount(column);
+        await expect(total()).toBeInViewport();
+      }
+      expect(await board().evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
     } finally {
       await board().evaluate(el => el.style.removeProperty('width'));
       for (const column of columns) await toggleCollapsed(column);
@@ -354,10 +356,7 @@ test.describe('with a column collapsed', () => {
   test('should leave every leading collapsed column count uncovered', async () => {
     await toggleCollapsed('open');
     try {
-      await expect.poll(() => columnCount('Busy', 'open').evaluate(el => {
-        const rect = el.getBoundingClientRect();
-        return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2) === el;
-      })).toBe(true);
+      await expectUncoveredCount('open');
     } finally {
       await toggleCollapsed('open');
     }
