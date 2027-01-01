@@ -6,6 +6,7 @@ import {
 	type App,
 	type DataAdapter,
 	type TFile,
+	type WorkspaceLeaf,
 } from "obsidian";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 
@@ -23,6 +24,7 @@ type FrontmatterEditor = Pick<MarkdownView, "file" | "getViewData" | "save"> & {
 type FrontmatterMutationApp = {
 	workspace?: {
 		getActiveViewOfType(type: typeof MarkdownView): FrontmatterEditor | null;
+		getLeavesOfType?(type: string): Pick<WorkspaceLeaf, "view">[];
 	};
 	fileManager: {
 		processFrontMatter(
@@ -198,7 +200,17 @@ export async function processVaultFrontMatterWithinMutation(
 		// Obsidian can save an LF copy of a CRLF note when leaving it, even
 		// without any typing. Order the property edit after that save.
 		if (vault?.adapter?.read && raw.includes("\r\n")) {
-			const view = app.workspace?.getActiveViewOfType?.(MarkdownView);
+			const workspace = app.workspace;
+			const activeView = workspace?.getActiveViewOfType(MarkdownView);
+			// Focus can move to File Explorer before the Markdown leaf unloads.
+			const view =
+				activeView?.file === file
+					? activeView
+					: workspace?.getLeavesOfType?.("markdown")
+						.map((leaf) => leaf.view)
+						.find((candidate): candidate is MarkdownView =>
+							candidate instanceof MarkdownView && candidate.file === file
+						);
 			const snapshot = raw.replace(LEADING_BOM, "");
 			if (view?.file === file) {
 				if (view.data !== snapshot) {

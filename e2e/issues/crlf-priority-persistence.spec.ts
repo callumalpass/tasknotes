@@ -19,9 +19,10 @@ const fields = {
   dateCreated: '2026-12-30T12:00:00.000Z',
 };
 
-function note(title: string, eol: string) {
+function note(title: string, eol: string, bom = '') {
   // Stringify only the fields so the fixture retains its leading YAML comments.
-  return (`---\n${comments}${stringify({ title, ...fields })}---\n${body}`).replaceAll('\n', eol);
+  const yaml = stringify({ title, ...fields, dateModified: fields.dateCreated });
+  return bom + (`---\n${comments}${yaml}---\n${body}`).replaceAll('\n', eol);
 }
 
 async function openLivePreview(page: Page, path: string) {
@@ -39,22 +40,29 @@ function priorityDot(page: Page) {
   return page.locator('.workspace-leaf.mod-active .task-card__priority-dot').first();
 }
 
-async function holdPropertySnapshot(page: Page, path: string) {
-  await page.evaluate(path => {
+async function holdPropertySnapshot(page: Page, path: string, focusExplorer: boolean) {
+  await page.evaluate(({ path, focusExplorer }) => {
     const { vault, workspace } = (window as any).app;
     const adapter = vault.adapter;
     const view = workspace.activeLeaf.view;
     const read = adapter.read;
+    const process = adapter.process;
     const unload = view.onUnloadFile;
-    let release!: () => void;
-    const held = new Promise<void>(resolve => { release = resolve; });
+    let releaseRead!: () => void;
+    let releaseUnload!: () => void;
+    const heldRead = new Promise<void>(resolve => { releaseRead = resolve; });
+    const heldUnload = new Promise<void>(resolve => { releaseUnload = resolve; });
     const gate = {
       queued: false,
       unloading: false,
+      unloaded: false,
+      releaseRead,
       restore() {
         adapter.read = read;
+        adapter.process = process;
         view.onUnloadFile = unload;
-        release();
+        releaseRead();
+        releaseUnload();
       },
     };
     let reads = 0;
@@ -62,30 +70,53 @@ async function holdPropertySnapshot(page: Page, path: string) {
       // The picker reads the note for undo before VaultMutationService reads
       // the raw snapshot. Hold the latter in the actual adapter queue.
       if (filePath === path && ++reads === 2) {
-        void this.queue(() => held);
+        void this.queue(() => heldRead);
         gate.queued = true;
+        if (!focusExplorer) return read.call(this, filePath);
+        return read.call(this, filePath).then((snapshot: string) => {
+          // Keep the focus transition deterministic while the old view is
+          // still mounted. Obsidian otherwise refocuses the Markdown leaf.
+          workspace.setActiveLeaf(workspace.getLeavesOfType('file-explorer')[0]);
+          return snapshot;
+        });
       }
       return read.call(this, filePath);
     };
-    view.onUnloadFile = function (file: { path: string }) {
-      const result = unload.call(this, file);
-      if (file.path === path) gate.unloading = true;
+    adapter.process = function (filePath: string, ...args: unknown[]) {
+      const result = process.call(this, filePath, ...args);
+      // Resume the native unload only after the property write has queued.
+      if (filePath === path) releaseUnload();
       return result;
     };
+    view.onUnloadFile = async function (file: { path: string }) {
+      if (file.path === path) {
+        gate.unloading = true;
+        // Exercise both the focus change before a save and a save already in progress.
+        if (focusExplorer) await heldUnload;
+      }
+      await unload.call(this, file);
+      if (file.path === path) gate.unloaded = true;
+    };
     (window as any).prioritySnapshotGate = gate;
-  }, path);
+  }, { path, focusExplorer });
 }
 
-test('priority survives leaving CRLF and LF task notes and restarting Obsidian', async () => {
+test('priority survives leaving BOM, CRLF and LF task notes and restarting Obsidian', async () => {
   const folder = `Priority switch ${Date.now()}`;
   const sibling = `${folder}/Other-task.md`;
   const siblingContent = note('Other-task', '\n');
+  const link = `${folder}/Project alpha.md`;
+  const linkContent = 'Linked note\n';
   const attachment = `${folder}/check.txt`;
   const attachmentContent = 'Fixture attachment\n';
   const cases = [
-    { name: 'CRLF rapid', eol: '\r\n', rapid: true },
-    { name: 'LF rapid', eol: '\n', rapid: true },
-    { name: 'CRLF settled', eol: '\r\n', rapid: false },
+    { name: 'BOM CRLF rapid', eol: '\r\n', timing: 'explorer', bom: '\uFEFF' },
+    { name: 'CRLF rapid', eol: '\r\n', timing: 'explorer' },
+    { name: 'LF rapid', eol: '\n', timing: 'explorer' },
+    { name: 'CRLF unloading', eol: '\r\n', timing: 'unloading' },
+    { name: 'LF unloading', eol: '\n', timing: 'unloading' },
+    { name: 'BOM CRLF settled', eol: '\r\n', timing: 'settled', bom: '\uFEFF' },
+    { name: 'CRLF settled', eol: '\r\n', timing: 'settled' },
   ];
   const pathFor = (name: string) => `${folder}/${name}.md`;
   let instance: ObsidianApp | undefined;
@@ -96,9 +127,10 @@ test('priority survives leaving CRLF and LF task notes and restarting Obsidian',
     const root: string = await page.evaluate(() => (window as any).app.vault.adapter.basePath);
     const read = (path: string) => readFileSync(join(root, path), 'utf8');
     const fixtures = [
-      ...cases.map(({ name, eol }) => [pathFor(name), note(name, eol)]),
+      ...cases.map(({ name, eol, bom }) => [pathFor(name), note(name, eol, bom)]),
       [sibling, siblingContent],
       [attachment, attachmentContent],
+      [link, linkContent],
     ];
     previousSettings = await page.evaluate(async ({ folder, fixtures }) => {
       const { vault, workspace, plugins } = (window as any).app;
@@ -128,15 +160,17 @@ test('priority survives leaving CRLF and LF task notes and restarting Obsidian',
       expect(closingFence, `${name} closing frontmatter fence`).toBeGreaterThan(4);
       const { dateModified, ...updatedFields } = parse(updated.slice(4, closingFence));
       expect.soft(dateModified, `${name} modification date`).toEqual(expect.any(String));
+      expect.soft(dateModified, `${name} updated modification date`).not.toBe(fields.dateCreated);
       expect.soft(updatedFields, `${name} persisted fields`).toEqual({
         title: name, ...fields, importance: 'high',
       });
       expect.soft(updated.slice(closingFence + '\n---\n'.length), `${name} body`).toBe(body);
       expect.soft(read(sibling), 'sibling bytes').toBe(siblingContent);
+      expect.soft(read(link), 'linked note bytes').toBe(linkContent);
       expect.soft(read(attachment), 'attachment bytes').toBe(attachmentContent);
     };
 
-    for (const { name, eol, rapid } of cases) {
+    for (const { name, eol, timing, bom } of cases) {
       await test.step(name, async () => {
         const path = pathFor(name);
         await openLivePreview(page, path);
@@ -146,7 +180,7 @@ test('priority survives leaving CRLF and LF task notes and restarting Obsidian',
         await priorityDot(page).click();
         const high = page.locator('.tn-picker__row[data-picker-id="high"]');
         await expect(high).toBeVisible();
-        expect(read(path)).toBe(note(name, eol));
+        expect(read(path)).toBe(note(name, eol, bom));
 
         const update = await page.evaluateHandle(path => {
           const emitter = (window as any).app.plugins.plugins.tasknotes.emitter;
@@ -158,14 +192,16 @@ test('priority survives leaving CRLF and LF task notes and restarting Obsidian',
         }, path);
         const waitForUpdate = () => page.waitForFunction(update => update.finished, update);
         try {
-          if (rapid) {
-            await holdPropertySnapshot(page, path);
+          if (timing !== 'settled') {
+            await holdPropertySnapshot(page, path, timing === 'explorer');
             try {
               await high.click();
               await page.waitForFunction(() => (window as any).prioritySnapshotGate.queued);
               await other.click();
               await page.waitForFunction(() => (window as any).prioritySnapshotGate.unloading);
-              expect(read(path)).toBe(note(name, eol));
+              expect(read(path)).toBe(note(name, eol, bom));
+              await page.evaluate(() => (window as any).prioritySnapshotGate.releaseRead());
+              await page.waitForFunction(() => (window as any).prioritySnapshotGate.unloaded);
             } finally {
               await page.evaluate(() => (window as any).prioritySnapshotGate.restore());
             }
@@ -183,9 +219,10 @@ test('priority survives leaving CRLF and LF task notes and restarting Obsidian',
 
         await expect.poll(() => page.evaluate(() => (window as any).app.workspace.getActiveFile()?.path))
           .toBe(sibling);
+        expectPersisted(name);
         await expect(priorityDot(page)).toHaveAttribute('aria-label', 'Priority: Normal');
         await openLivePreview(page, path);
-        await expect(priorityDot(page)).toHaveAttribute('aria-label', 'Priority: High');
+        await expect.soft(priorityDot(page)).toHaveAttribute('aria-label', 'Priority: High');
         expectPersisted(name);
       });
     }
