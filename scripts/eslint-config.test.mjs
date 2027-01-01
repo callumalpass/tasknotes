@@ -7,7 +7,13 @@ import obsidianmd from "eslint-plugin-obsidianmd";
 
 const require = createRequire(import.meta.url);
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-const eslint = new ESLint();
+// lintText supplies fixtures at real source paths. In CI, single-run inference
+// otherwise reuses the on-disk TS program and checks the wrong source.
+const eslint = new ESLint({
+	overrideConfig: {
+		languageOptions: { parserOptions: { disallowAutomaticSingleRunInference: true } },
+	},
+});
 
 test("the installed Obsidian guideline checker matches its exact dependency pin", () => {
 	assert.equal(
@@ -57,5 +63,41 @@ test("invalid manifests and unedited sample licenses are rejected", async () => 
 	});
 	assert.ok(
 		licenseResult.messages.some((message) => message.ruleId === "obsidianmd/validate-license")
+	);
+});
+
+test("the official paste rule distinguishes an observer from a second insertion", async () => {
+	const filePath = "src/modals/taskDraftImageRenaming.ts";
+	const check = async (body) => {
+		const [result] = await eslint.lintText(
+			`app.workspace.on("editor-paste", (event, target) => {
+				if (event.defaultPrevented) return;
+				${body}
+			});`,
+			{ filePath }
+		);
+		assert.equal(result.fatalErrorCount, 0);
+		return result.messages.filter(
+			(message) => message.ruleId === "obsidianmd/editor-drop-paste"
+		);
+	};
+	assert.deepEqual(await check("observe(event.clipboardData?.files);"), []);
+	const [warning] = await check('target.replaceSelection("image");');
+	assert.equal(warning.messageId, "missingPreventDefault");
+});
+
+test("the directory type rule catches an unresolved intersection", async () => {
+	const [result] = await eslint.lintText(
+		"import type { MissingType } from 'unavailable-dependency'; export type T = MissingType & { title: string };",
+		{
+			filePath: "src/services/NaturalLanguageParser.ts",
+		}
+	);
+	assert.ok(
+		result.messages.some(
+			(message) =>
+				message.ruleId === "@typescript-eslint/no-redundant-type-constituents" &&
+				message.messageId === "errorTypeOverrides"
+		)
 	);
 });

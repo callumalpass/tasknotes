@@ -12,3 +12,8 @@ writeFileSync("manifest.json", JSON.stringify(manifest, null, "\t"));
 let versions = JSON.parse(readFileSync("versions.json", "utf8"));
 versions[targetVersion] = minAppVersion;
 writeFileSync("versions.json", JSON.stringify(versions, null, "\t"));
+
+// Record the release date once, before the candidate is built and tagged.
+const releaseDates = JSON.parse(readFileSync("release-dates.json", "utf8"));
+releaseDates[targetVersion] ??= new Date().toISOString();
+writeFileSync("release-dates.json", JSON.stringify(releaseDates, null, "\t") + "\n");

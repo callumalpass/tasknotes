@@ -7,6 +7,7 @@ const tasks = [
 	["run", "lint:ts"],
 	["run", "lint:review-types"],
 	["run", "lint:css"],
+	["run", "lint:directory:css"],
 	["run", "lint:architecture"],
 ];
 

@@ -20,10 +20,13 @@ When reproducing a reported bug by hand, record the session if your environment 
 
 ```bash
 npm test              # Run unit tests (Jest)
-npm run lint          # Lint source files
+npm run lint          # Lint source files, including Obsidian CSS compatibility
+npm run lint:directory # Lint, build and report capabilities in the production bundle
 npm run typecheck     # TypeScript type checking only
 npm run build         # Production build (without copying to vault)
 ```
+
+For a byte comparison after building the same commit, run `npm run lint:directory:bundle -- /path/to/released/main.js` with a separate copy of the release asset. The comparison fails on a mismatch. Release note dates come from the committed `release-dates.json`. Directory CSS warnings and capability reports are advisory. The local checks cannot predict Obsidian’s exact score.
 
 Ensure all code changes pass linting checks. Do not weaken linting rules in order to get changes to pass. 
 
@@ -47,7 +50,7 @@ When asked to prepare a release:
 2. Follow @I18N_GUIDE.md. Translations must be current and in their target languages, not English placeholders.
 3. Run ALL tests, strict lint, typecheck, translation verification, documentation checks, production build, bundle/dependency checks and the bundle-size budget. Follow the native Obsidian test procedure after verifying the intended test vault. Report unavailable/manual checks and blockers explicitly; do not weaken checks or claim unrun tests passed.
 4. Verify release-note acknowledgements against the individual issue/PR threads, including relevant contributors/commenters. Do not thank callumalpass. Keep notes factual, user-facing and free of marketing copy.
-5. Move released entries from unreleased.md into <VERSION NUMBER>.md, following previous releases and retaining the explanatory comments in unreleased.md. Update manifest.json, package.json, package-lock.json, versions.json, release-note imports/index and required documentation. Avoid automatic tagging: use `npm version --no-git-tag-version` or explicit edits, reviewing hook side effects.
+5. Move released entries from unreleased.md into <VERSION NUMBER>.md, following previous releases and retaining the explanatory comments in unreleased.md. Update manifest.json, package.json, package-lock.json, versions.json, release-dates.json (the version hook records the ISO timestamp once), release-note imports/index and required documentation. Avoid automatic tagging: use `npm version --no-git-tag-version` or explicit edits, reviewing hook side effects.
 6. Commit the prepared changes locally as "release <VERSION NUMBER>". Present the exact version, commit, release notes, validation results and risks. Ask the user directly in the agent conversation whether to publish, then STOP and wait.
 
 Preparation does **not** authorize pushing, tagging, publishing, GitHub comments or issue closure. Do not use Pickle for release or closeout approvals. Keep `.ops/` local-only; linked worktrees must use the canonical collection, not create another one.
