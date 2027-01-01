@@ -242,6 +242,9 @@ export async function changeTaskProperty<Property extends keyof TaskInfo>(
 							JSON.stringify(previousValues[key as keyof TaskInfo]) !==
 								JSON.stringify(nextValues[key as keyof TaskInfo])
 					);
+					// Before this action changed the status, a note without one had the default.
+					if (original?.status !== result?.status)
+						previousValues.status ||= plugin.settings.defaultTaskStatus;
 					const normalize = (candidate: unknown) =>
 						candidate == null || (Array.isArray(candidate) && !candidate.length)
 							? undefined

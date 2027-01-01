@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Fixed
+
+- (#2675) Reopening an occurrence from its own note now reopens a repeating task whose series had ended, and completing or skipping the last occurrence there completes the task. Undo from the status picker also works when a note has no status set.

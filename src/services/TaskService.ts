@@ -81,6 +81,7 @@ import {
 import {
 	applyRecurringTaskCompleteFrontmatterChange,
 	applyRecurringTaskSkippedFrontmatterChange,
+	applySeriesEndStatus,
 	buildRecurringTaskCompletePlan,
 	buildRecurringTaskSkippedPlan,
 	getRecurringTaskActionDate,
@@ -1172,7 +1173,7 @@ export class TaskService {
 			plan.occurrenceUpdates,
 			"skip-materialized-occurrence"
 		);
-		const updatedParent = await this.persistTaskInfoUpdates(
+		const updatedParent = await this.persistOccurrenceParentUpdates(
 			parentTask,
 			plan.parentUpdates,
 			"reconcile-skipped-materialized-occurrence-parent"
@@ -1217,7 +1218,7 @@ export class TaskService {
 			plan.occurrenceUpdates,
 			"unskip-materialized-occurrence"
 		);
-		await this.persistTaskInfoUpdates(
+		await this.persistOccurrenceParentUpdates(
 			parentTask,
 			plan.parentUpdates,
 			"reconcile-unskipped-materialized-occurrence-parent"
@@ -1292,14 +1293,12 @@ export class TaskService {
 			);
 		}
 
-		const updatedParent = await this.persistTaskInfoUpdates(
+		const updatedParent = await this.persistOccurrenceParentUpdates(
 			parentTask,
 			plan.parentUpdates,
-			"reconcile-materialized-occurrence-parent"
+			"reconcile-materialized-occurrence-parent",
+			onRecurringParentUpdated
 		);
-		// Capture the exact transition before asynchronous webhooks/materialization
-		// can allow unrelated parent edits to reach the live cache.
-		onRecurringParentUpdated?.(parentTask, updatedParent);
 
 		if (isCompleted && this.webhookNotifier) {
 			try {
@@ -1492,6 +1491,29 @@ export class TaskService {
 				updates.recurrence_original_date
 			);
 		}
+	}
+
+	/** Save an occurrence's change to its parent, which may end or reopen a bounded series. */
+	private async persistOccurrenceParentUpdates(
+		parentTask: TaskInfo,
+		parentUpdates: Partial<TaskInfo>,
+		operation: string,
+		onRecurringParentUpdated?: (original: TaskInfo, updated: TaskInfo) => void
+	): Promise<TaskInfo> {
+		const plannedParent: TaskInfo = { ...parentTask, ...parentUpdates };
+		applySeriesEndStatus(plannedParent, parentTask, this.getSeriesEndStatuses(parentTask));
+		const updatedParent = await this.persistTaskInfoUpdates(
+			parentTask,
+			plannedParent.status === parentTask.status
+				? parentUpdates
+				: { ...parentUpdates, status: plannedParent.status },
+			operation
+		);
+		// Capture the exact transition before asynchronous auto-archive/webhooks/
+		// materialization can allow unrelated parent edits to reach the live cache.
+		onRecurringParentUpdated?.(parentTask, updatedParent);
+		await this.applySeriesEndAutoArchive(parentTask, updatedParent);
+		return updatedParent;
 	}
 
 	private async persistTaskInfoUpdates(

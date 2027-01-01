@@ -117,7 +117,7 @@ function applyStatusAfterOccurrence(
  * finishes the task, so it takes a completed status (and with it the status's
  * auto-archive). Reopening an occurrence of an ended series reopens the task.
  */
-function applySeriesEndStatus(
+export function applySeriesEndStatus(
 	updatedTask: TaskInfo,
 	freshTask: TaskInfo,
 	statuses: RecurringSeriesEndStatuses | undefined
