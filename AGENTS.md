@@ -20,10 +20,13 @@ When reproducing a reported bug by hand, record the session if your environment 
 
 ```bash
 npm test              # Run unit tests (Jest)
-npm run lint          # Lint source files
+npm run lint          # Lint source files, including Obsidian CSS compatibility
+npm run lint:directory # Lint, build and report capabilities in the production bundle
 npm run typecheck     # TypeScript type checking only
 npm run build         # Production build (without copying to vault)
 ```
+
+For a byte comparison after building the same commit, run `npm run lint:directory:bundle -- /path/to/released/main.js` with a separate copy of the release asset. The comparison fails on a mismatch. Release note dates depend on which Git tags are available. Directory CSS warnings and capability reports are advisory. The local checks cannot predict Obsidian’s exact score.
 
 Ensure all code changes pass linting checks. Do not weaken linting rules in order to get changes to pass. 
 

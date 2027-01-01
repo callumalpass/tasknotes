@@ -41,6 +41,9 @@ jobs:
     - name: Check Obsidian Sync bundle size budget and generated CSS
       run: npm run check:bundle-size && npm run lint:css:dist
 
+    - name: Report Obsidian directory capabilities in the production bundle
+      run: npm run lint:directory:bundle
+
   test:
     runs-on: ubuntu-latest
     strategy:

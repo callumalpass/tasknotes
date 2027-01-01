@@ -31,3 +31,7 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
+
+## Changed
+
+- Added pre-release checks for CSS compatibility and plugin capabilities reported by the Obsidian community directory.
