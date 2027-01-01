@@ -31,8 +31,3 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ```
 
 -->
-
-## Fixed
-
-- Keep task property edits when quickly switching away from a CRLF note, including notes with a UTF-8 byte order mark.
-- Fixed missing Kanban column chevrons and add buttons on tablets and kept status icons fully visible in collapsed columns. Thanks to @renatomen for reporting.
