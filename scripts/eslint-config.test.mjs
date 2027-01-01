@@ -7,7 +7,13 @@ import obsidianmd from "eslint-plugin-obsidianmd";
 
 const require = createRequire(import.meta.url);
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
-const eslint = new ESLint();
+// lintText supplies fixtures at real source paths. In CI, single-run inference
+// otherwise reuses the on-disk TS program and checks the wrong source.
+const eslint = new ESLint({
+	overrideConfig: {
+		languageOptions: { parserOptions: { disallowAutomaticSingleRunInference: true } },
+	},
+});
 
 test("the installed Obsidian guideline checker matches its exact dependency pin", () => {
 	assert.equal(
