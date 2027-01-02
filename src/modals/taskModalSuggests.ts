@@ -3,6 +3,7 @@ import TaskNotesPlugin from "../main";
 import type { UserMappedField } from "../types/settings";
 import { filterTagsForTaskModalSuggestions } from "../utils/taskTagFiltering";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
+import { getTaskModalListSelection } from "./taskModalListChips";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Modals/TaskModalSuggests" });
 
@@ -38,7 +39,7 @@ export class ContextSuggest extends AbstractInputSuggest<ContextSuggestion> {
 		const currentQuery = currentValues[currentValues.length - 1];
 
 		const contexts = this.plugin.cacheManager.getAllContexts();
-		const alreadySelected = currentValues.slice(0, -1);
+		const alreadySelected = [...getTaskModalListSelection(this.input), ...currentValues.slice(0, -1)];
 		return contexts
 			.filter((context) => context && typeof context === "string")
 			.filter(
@@ -96,7 +97,7 @@ export class TagSuggest extends AbstractInputSuggest<TagSuggestion> {
 			this.plugin.cacheManager.getAllTags(),
 			this.plugin.settings
 		);
-		const alreadySelected = currentValues.slice(0, -1);
+		const alreadySelected = [...getTaskModalListSelection(this.input), ...currentValues.slice(0, -1)];
 		return tags
 			.filter((tag) => tag && typeof tag === "string")
 			.filter(
@@ -188,12 +189,15 @@ export class UserFieldSuggest extends AbstractInputSuggest<UserFieldSuggestion> 
 		}
 
 		const existingValues = await this.getExistingUserFieldValues(this.fieldConfig.key);
+		const alreadySelected = isListField
+			? [...getTaskModalListSelection(this.input), ...currentValues.slice(0, -1)]
+			: [];
 		return existingValues
 			.filter((value) => value && typeof value === "string")
 			.filter(
 				(value) =>
 					value.toLowerCase().includes(currentQuery.toLowerCase()) &&
-					(!isListField || !currentValues.slice(0, -1).includes(value))
+					!alreadySelected.includes(value)
 			)
 			.slice(0, 10)
 			.map((value) => ({

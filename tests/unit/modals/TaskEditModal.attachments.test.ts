@@ -181,6 +181,24 @@ describe("TaskEditModal attachments", () => {
 		expect(createBinary).not.toHaveBeenCalled();
 	});
 
+	it("folds the list from its title and unfolds it when a file is added", async () => {
+		const { modal, container } = await renderField(createTask());
+		const field = (modal as unknown as { attachmentsField: { addVaultFile(f: { path: string; name: string }): void } }).attachmentsField;
+		const section = container.querySelector<HTMLElement>(".task-attachments-field")!;
+		const title = section.querySelector(".tn-task-modal__list-chevron")!.parentElement!;
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(title.textContent).toContain("2");
+
+		title.click();
+		expect(section.classList.contains("is-collapsed")).toBe(true);
+
+		field.addVaultFile({ path: "Files/contract.pdf", name: "contract.pdf" });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		expect(section.classList.contains("is-collapsed")).toBe(false);
+		expect(title.textContent).toContain("3");
+	});
+
 	it("trashes imported files and keeps them pending when the task update fails", async () => {
 		const { modal, container, updateTask, createBinary, trashFile } = await renderField(
 			createTask({ attachments: [] })

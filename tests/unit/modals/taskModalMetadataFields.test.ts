@@ -9,6 +9,7 @@ const mockTagSuggest = jest.fn();
 const mockSanitizeTags = jest.fn((value: string) => `sanitized:${value}`);
 
 jest.mock("obsidian", () => ({
+	setIcon: jest.fn(),
 	Setting: class {
 		settingEl: HTMLElement;
 		nameEl: HTMLElement;
@@ -77,6 +78,12 @@ import {
 	parseTaskModalTimeEstimate,
 	type TaskModalMetadataFieldContext,
 } from "../../../src/modals/taskModalMetadataFields";
+import { getTaskModalListChips } from "../../../src/modals/taskModalListChips";
+
+function type(input: HTMLInputElement, value: string): void {
+	input.value = value;
+	input.dispatchEvent(new Event("input"));
+}
 
 function createContext(): TaskModalMetadataFieldContext {
 	return {
@@ -107,14 +114,17 @@ describe("taskModalMetadataFields", () => {
 			onChange,
 		});
 
-		expect(input.value).toBe("home");
+		expect(input.value).toBe("");
+		expect(container.querySelector(".tn-list-chips__chip")?.textContent).toBe("home");
+		expect(input.placeholder).toBe("");
+		getTaskModalListChips(input)?.setValue("");
 		expect(input.placeholder).toBe(mockEnglishText(mockConceptDescriptor("modals.task.contextsPlaceholder")));
 		expect(container.textContent).toContain(mockEnglishText(mockConceptDescriptor("modals.task.contextsLabel")));
 		expect(context.attachMobileKeyboardScrollGuard).toHaveBeenCalledWith(input);
 		expect(mockContextSuggest).toHaveBeenCalledWith(context.app, input, context.plugin);
 
-		mockTextControls[0].onChangeCallback?.("work");
-		expect(onChange).toHaveBeenCalledWith("work");
+		type(input, "work");
+		expect(onChange).toHaveBeenLastCalledWith("work");
 	});
 
 	it("creates the tags field and sanitizes changes before updating modal state", () => {
@@ -128,15 +138,17 @@ describe("taskModalMetadataFields", () => {
 			onChange,
 		});
 
-		expect(input.value).toBe("project");
+		expect(getTaskModalListChips(input)?.getValue()).toBe("sanitized:project");
+		expect(input.placeholder).toBe("");
+		getTaskModalListChips(input)?.setValue("");
 		expect(input.placeholder).toBe(mockEnglishText(mockConceptDescriptor("modals.task.tagsPlaceholder")));
 		expect(container.textContent).toContain(mockEnglishText(mockConceptDescriptor("modals.task.tagsLabel")));
 		expect(context.attachMobileKeyboardScrollGuard).toHaveBeenCalledWith(input);
 		expect(mockTagSuggest).toHaveBeenCalledWith(context.app, input, context.plugin);
 
-		mockTextControls[0].onChangeCallback?.("#alpha, beta");
-		expect(mockSanitizeTags).toHaveBeenCalledWith("#alpha, beta");
-		expect(onChange).toHaveBeenCalledWith("sanitized:#alpha, beta");
+		type(input, "#alpha, beta");
+		expect(mockSanitizeTags).toHaveBeenCalledWith("#alpha");
+		expect(onChange).toHaveBeenLastCalledWith("sanitized:sanitized:#alpha, beta");
 	});
 
 	it("creates the time estimate field and parses numeric input", () => {
