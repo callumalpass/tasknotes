@@ -418,12 +418,32 @@ function getCommonSchemas(): Record<string, unknown> {
 				},
 				isBlocked: {
 					type: "boolean",
-					description: "Whether this task has incomplete blocking dependencies",
+					description: "Whether a dependency holds back this task's start or finish",
+					readOnly: true,
+				},
+				startBlocked: {
+					type: "boolean",
+					description: "Whether a dependency holds back this task's start",
+					readOnly: true,
+				},
+				finishBlocked: {
+					type: "boolean",
+					description: "Whether a dependency holds back this task's finish",
 					readOnly: true,
 				},
 				isBlocking: {
 					type: "boolean",
-					description: "Whether this task blocks at least one other task",
+					description: "Whether this task holds back at least one other task",
+					readOnly: true,
+				},
+				isBlockingStart: {
+					type: "boolean",
+					description: "Whether this task holds back another task's start",
+					readOnly: true,
+				},
+				isBlockingFinish: {
+					type: "boolean",
+					description: "Whether this task holds back another task's finish",
 					readOnly: true,
 				},
 				hasSubtasks: {
