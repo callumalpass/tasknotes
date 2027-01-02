@@ -867,12 +867,20 @@ body.is-mobile .tasknotes-plugin .tn-task-modal__action-bar > .tn-task-modal__de
     right: 0;
     width: var(--tn-control-md);
     padding: 0;
+    border: 0;
     justify-content: center;
     background: var(--tn-bg-primary);
-    /* The second shadow covers the row's gutter, where scrolled chips would show past it */
-    box-shadow:
-        calc(var(--tn-space-2) * -1) 0 var(--tn-space-2) var(--tn-bg-primary),
-        calc(var(--tn-space-4) * 2) 0 0 var(--tn-bg-primary);
+}
+
+/* Mask scrolled chips through the rounded corners and across the end gutter. */
+body.is-mobile .tasknotes-plugin .tn-task-modal__action-bar > .tn-task-modal__details-toggle::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(var(--tn-space-4) * -1) 0 0;
+    background: var(--tn-bg-primary);
+    box-shadow: calc(var(--tn-space-2) * -1) 0 var(--tn-space-2) var(--tn-bg-primary);
+    pointer-events: none;
+    content: "";
 }
 
 body.is-mobile .tasknotes-plugin .tn-task-modal__details-toggle .action-icon__label {

@@ -41,3 +41,5 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - Release notes keep the same dates and order when TaskNotes is built without Git history, so the community directory can reproduce the published bundle.
 
 - (#2895) Fixed an empty suggestion popup covering fields when there are no matching contexts or tags in the task form. Thanks to @PetiteAnse for reporting.
+
+- (#2897) Restored the accent on Create and Save in task dialogs with Catppuccin, and fixed scrolling property pills showing beside More fields on mobile. Thanks to @rierek for reporting.
