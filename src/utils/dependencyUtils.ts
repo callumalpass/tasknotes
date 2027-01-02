@@ -17,6 +17,111 @@ export function isValidDependencyRelType(value: string): value is TaskDependency
 	return VALID_RELATIONSHIP_TYPES.includes(value as TaskDependencyRelType);
 }
 
+export function reltypeConstrainsStart(reltype: TaskDependencyRelType): boolean {
+	return reltype === "FINISHTOSTART" || reltype === "STARTTOSTART";
+}
+
+export function reltypeConstrainsFinish(reltype: TaskDependencyRelType): boolean {
+	return reltype === "FINISHTOFINISH" || reltype === "STARTTOFINISH";
+}
+
+export function reltypeReleasedByPredecessorFinish(reltype: TaskDependencyRelType): boolean {
+	return reltype === "FINISHTOSTART" || reltype === "FINISHTOFINISH";
+}
+
+export interface LifecycleStatusSource {
+	isStarted(status: string): boolean;
+	isCompletedStatus(status: string): boolean;
+}
+
+/** Start-anchored edges release when the predecessor starts, finish-anchored ones when it completes. */
+export function statusChangeAffectsDependents(
+	statuses: LifecycleStatusSource,
+	before: string,
+	after: string
+): boolean {
+	return (
+		statuses.isStarted(before) !== statuses.isStarted(after) ||
+		statuses.isCompletedStatus(before) !== statuses.isCompletedStatus(after)
+	);
+}
+
+export interface BlockingStateSource {
+	isTaskStartBlocked(taskPath: string): boolean;
+	isTaskFinishBlocked(taskPath: string): boolean;
+	getBlockedTaskPaths(taskPath: string): string[];
+	getStartBlockedDependentPaths(taskPath: string): string[];
+	getFinishBlockedDependentPaths(taskPath: string): string[];
+}
+
+export interface DerivedBlockingState {
+	startBlocked: boolean;
+	finishBlocked: boolean;
+	blockingTasks: string[];
+	isBlockingStart: boolean;
+	isBlockingFinish: boolean;
+}
+
+/**
+ * Without a cache or a path there is no status to consult: every listed dependency
+ * counts as unreleased and the task is reported as blocking nothing.
+ */
+export function deriveBlockingState(
+	cache: BlockingStateSource | undefined,
+	taskPath: string,
+	blockedByEntries: readonly TaskDependency[]
+): DerivedBlockingState {
+	if (cache && taskPath) {
+		return {
+			startBlocked: cache.isTaskStartBlocked(taskPath),
+			finishBlocked: cache.isTaskFinishBlocked(taskPath),
+			blockingTasks: cache.getBlockedTaskPaths(taskPath),
+			isBlockingStart: cache.getStartBlockedDependentPaths(taskPath).length > 0,
+			isBlockingFinish: cache.getFinishBlockedDependentPaths(taskPath).length > 0,
+		};
+	}
+	return {
+		startBlocked: blockedByEntries.some((edge) => reltypeConstrainsStart(edge.reltype)),
+		finishBlocked: blockedByEntries.some((edge) => reltypeConstrainsFinish(edge.reltype)),
+		blockingTasks: [],
+		isBlockingStart: false,
+		isBlockingFinish: false,
+	};
+}
+
+export type DependencyGapUnit = "hours" | "days" | "weeks";
+
+export interface StructuredGap {
+	value: number;
+	unit: DependencyGapUnit;
+}
+
+export const MAX_DEPENDENCY_GAP_VALUE = 100000;
+
+/** ISO 8601 duration of whole units; undefined unless the floored value is within 1 to MAX_DEPENDENCY_GAP_VALUE. */
+export function composeDependencyGap(value: number, unit: DependencyGapUnit): string | undefined {
+	const whole = Math.floor(value);
+	if (!Number.isFinite(value) || whole <= 0 || whole > MAX_DEPENDENCY_GAP_VALUE) {
+		return undefined;
+	}
+	if (unit === "hours") {
+		return `PT${whole}H`;
+	}
+	return unit === "weeks" ? `P${whole}W` : `P${whole}D`;
+}
+
+/** Null for a missing gap and for any value `composeDependencyGap` would not write back unchanged, such as `P1DT2H`. */
+export function parseDependencyGap(gap: string | undefined): StructuredGap | null {
+	const match = gap ? /^P(?:T(\d+)H|(\d+)([DW]))$/.exec(gap) : null;
+	if (!match) {
+		return null;
+	}
+	const parsed: StructuredGap = match[1]
+		? { value: Number(match[1]), unit: "hours" }
+		: { value: Number(match[2]), unit: match[3] === "W" ? "weeks" : "days" };
+	return composeDependencyGap(parsed.value, parsed.unit) === gap ? parsed : null;
+}
+
 export function extractDependencyUid(entry: unknown): string {
 	if (typeof entry === "string") {
 		return entry;

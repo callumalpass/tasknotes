@@ -2,19 +2,26 @@ import { showToast } from "../../ui/kit/toast";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { changeTaskProperty, openTaskPropertyPicker, updateTaskProjectsWithUndo } from "../../ui/taskPropertyPickers";
-import { Menu, TFile, type TAbstractFile } from "obsidian";
+import { Menu, TFile, type MenuItem, type TAbstractFile } from "obsidian";
 import TaskNotesPlugin from "../../main";
-import { TaskDependency, TaskInfo } from "../../types";
+import { TaskDependency, TaskDependencyRelType, TaskInfo } from "../../types";
 import { addTaskToProject, assignTaskAsSubtask } from "../../services/taskRelationshipActions";
 import { openTaskSelector } from "../../modals/TaskSelectorWithCreateModal";
 import { ProjectSelectModal } from "../../modals/ProjectSelectModal";
+import { findBlockingEdgeDependency } from "../../modals/taskModalDependencies";
 import {
 	DEFAULT_DEPENDENCY_RELTYPE,
 	extractDependencyUid,
 	formatDependencyLink,
 	normalizeDependencyEntry,
+	resolveDependencyEntry,
 } from "../../utils/dependencyUtils";
 import { generateLink } from "../../utils/linkUtils";
+import {
+	DEPENDENCY_RELTYPE_ORDER,
+	dependencyReltypeMenuTitle,
+	type DependencyReltypeSide,
+} from "../../ui/dependencyReltypeOptions";
 import { createTaskNotesLogger } from "../../utils/tasknotesLogger";
 import type { TaskContextMenuOptions } from "./types";
 import { getSubmenu, menuItemAnchor, toMenuTitle, type MenuAnchorContext } from "./helpers";
@@ -29,6 +36,26 @@ export class TaskRelationshipMenu {
 	private t(key: MessageDescriptor, params?: Record<string, string | number>): string {
 		return this.options.plugin.i18n.translate(key, params);
 	}
+	private onPickDependencyReltype(
+		item: MenuItem,
+		plugin: TaskNotesPlugin,
+		side: DependencyReltypeSide,
+		onPick: (reltype: TaskDependencyRelType) => void
+	): void {
+		if (!plugin.settings.enableAdvancedDependencyTypes) {
+			item.onClick(() => onPick(DEFAULT_DEPENDENCY_RELTYPE));
+			return;
+		}
+
+		const submenu = getSubmenu(item);
+		for (const reltype of DEPENDENCY_RELTYPE_ORDER) {
+			submenu.addItem((reltypeItem) => {
+				reltypeItem.setTitle(dependencyReltypeMenuTitle((key) => this.t(key), side, reltype));
+				reltypeItem.onClick(() => onPick(reltype));
+			});
+		}
+	}
+
 	addDependencyMenuItems(menu: Menu, task: TaskInfo, plugin: TaskNotesPlugin): void {
 		menu.addItem((subItem) => {
 			subItem.setTitle(
@@ -40,9 +67,9 @@ export class TaskRelationshipMenu {
 				)
 			);
 			subItem.setIcon("link-2");
-			subItem.onClick(() => {
+			this.onPickDependencyReltype(subItem, plugin, "blockedBy", (reltype) => {
 				this.menu.hide();
-				void this.openBlockedBySelector(task, plugin);
+				void this.openBlockedBySelector(task, plugin, reltype);
 			});
 		});
 
@@ -116,9 +143,9 @@ export class TaskRelationshipMenu {
 				)
 			);
 			subItem.setIcon("git-branch-plus");
-			subItem.onClick(() => {
+			this.onPickDependencyReltype(subItem, plugin, "blocking", (reltype) => {
 				this.menu.hide();
-				void this.openBlockingSelector(task, plugin);
+				void this.openBlockingSelector(task, plugin, reltype);
 			});
 		});
 
@@ -201,7 +228,11 @@ export class TaskRelationshipMenu {
 		return Array.from(seen.values());
 	}
 
-	async openBlockedBySelector(task: TaskInfo, plugin: TaskNotesPlugin): Promise<void> {
+	async openBlockedBySelector(
+		task: TaskInfo,
+		plugin: TaskNotesPlugin,
+		reltype: TaskDependencyRelType
+	): Promise<void> {
 		const existingUids = new Set(
 			(Array.isArray(task.blockedBy) ? task.blockedBy : []).map(
 				(dependency) => dependency.uid
@@ -220,12 +251,16 @@ export class TaskRelationshipMenu {
 				return !existingUids.has(candidateUid);
 			},
 			async (selected) => {
-				await this.handleBlockedBySelection(task, plugin, selected);
+				await this.handleBlockedBySelection(task, plugin, selected, reltype);
 			}
 		);
 	}
 
-	async openBlockingSelector(task: TaskInfo, plugin: TaskNotesPlugin): Promise<void> {
+	async openBlockingSelector(
+		task: TaskInfo,
+		plugin: TaskNotesPlugin,
+		reltype: TaskDependencyRelType
+	): Promise<void> {
 		const existingPaths = new Set(task.blocking ?? []);
 		await this.openTaskDependencySelector(
 			plugin,
@@ -234,7 +269,7 @@ export class TaskRelationshipMenu {
 				return !existingPaths.has(candidate.path);
 			},
 			async (selected) => {
-				await this.handleBlockingSelection(task, plugin, selected);
+				await this.handleBlockingSelection(task, plugin, selected, reltype);
 			}
 		);
 	}
@@ -284,13 +319,23 @@ export class TaskRelationshipMenu {
 	async handleBlockedBySelection(
 		task: TaskInfo,
 		plugin: TaskNotesPlugin,
-		selectedTask: TaskInfo
+		selectedTask: TaskInfo,
+		reltype: TaskDependencyRelType
 	): Promise<void> {
 		if (selectedTask.path === task.path) {
 			return;
 		}
 
 		try {
+			const existing = Array.isArray(task.blockedBy) ? task.blockedBy : [];
+			const linked = existing.find(
+				(entry) =>
+					resolveDependencyEntry(plugin.app, task.path, entry)?.path === selectedTask.path
+			);
+			if (linked && !this.isRetype(plugin, linked, reltype)) {
+				return;
+			}
+
 			const dependency: TaskDependency = {
 				uid: formatDependencyLink(
 					plugin.app,
@@ -298,11 +343,12 @@ export class TaskRelationshipMenu {
 					selectedTask.path,
 					plugin.settings.useFrontmatterMarkdownLinks
 				),
-				reltype: DEFAULT_DEPENDENCY_RELTYPE,
+				reltype,
 			};
-			const existing = Array.isArray(task.blockedBy) ? task.blockedBy : [];
-			const combined = this.dedupeDependencyEntries([...existing, dependency]);
-			if (combined.length === existing.length) {
+			const combined = linked
+				? existing.map((entry) => (entry === linked ? { ...entry, reltype } : entry))
+				: this.dedupeDependencyEntries([...existing, dependency]);
+			if (!linked && combined.length === existing.length) {
 				return;
 			}
 
@@ -329,35 +375,40 @@ export class TaskRelationshipMenu {
 	async handleBlockingSelection(
 		task: TaskInfo,
 		plugin: TaskNotesPlugin,
-		selectedTask: TaskInfo
+		selectedTask: TaskInfo,
+		reltype: TaskDependencyRelType
 	): Promise<void> {
 		const blockedPath = selectedTask.path;
 		if (blockedPath === task.path) {
 			return;
 		}
-		if (task.blocking?.includes(blockedPath)) {
-			return;
-		}
 
 		try {
-			const rawEntry: TaskDependency = {
-				uid: formatDependencyLink(
-					plugin.app,
-					blockedPath,
-					task.path,
-					plugin.settings.useFrontmatterMarkdownLinks
-				),
-				reltype: DEFAULT_DEPENDENCY_RELTYPE,
-			};
+			const linked = findBlockingEdgeDependency(plugin, task.path, selectedTask);
+			if (linked && !this.isRetype(plugin, linked, reltype)) {
+				return;
+			}
+
+			const updateBlockedTask = async (blockedTask: TaskInfo, updates: Partial<TaskInfo>) =>
+				changeTaskProperty(plugin, [blockedTask], "blockedBy", updates.blockedBy);
+			const rawEntry: TaskDependency = linked
+				? { ...linked, reltype }
+				: {
+						uid: formatDependencyLink(
+							plugin.app,
+							blockedPath,
+							task.path,
+							plugin.settings.useFrontmatterMarkdownLinks
+						),
+						reltype,
+					};
 			await plugin.taskService.updateBlockingRelationships(
 				task,
-				[blockedPath],
+				linked ? [] : [blockedPath],
 				[],
-				{
-					[blockedPath]: rawEntry,
-				},
-				async (blockedTask, updates) =>
-					changeTaskProperty(plugin, [blockedTask], "blockedBy", updates.blockedBy)
+				{ [blockedPath]: rawEntry },
+				updateBlockedTask,
+				linked ? [blockedPath] : []
 			);
 
 			const refreshed = await plugin.cacheManager.getTaskInfo(task.path);
@@ -381,6 +432,14 @@ export class TaskRelationshipMenu {
 				),
 			});
 		}
+	}
+
+	private isRetype(
+		plugin: TaskNotesPlugin,
+		linked: TaskDependency,
+		reltype: TaskDependencyRelType
+	): boolean {
+		return plugin.settings.enableAdvancedDependencyTypes && linked.reltype !== reltype;
 	}
 
 	getDependencyKey(entry: TaskDependency): string {

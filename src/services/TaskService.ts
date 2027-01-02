@@ -99,6 +99,7 @@ import {
 	resolveRecurringMoveDate,
 } from "./task-service/recurringMoveIdentity";
 import {
+	type BlockingRelationshipAction,
 	buildBlockedByTaskUpdate,
 	buildBlockingRelationshipPathChanges,
 	computeBlockedByUpdate,
@@ -1968,7 +1969,8 @@ export class TaskService {
 		removedBlockedTaskPaths: string[],
 		rawEntries: Record<string, TaskDependency | string> = {},
 		updateBlockedTask: (task: TaskInfo, updates: Partial<TaskInfo>) => Promise<unknown> =
-			(task, updates) => this.updateTask(task, updates)
+			(task, updates) => this.updateTask(task, updates),
+		modifiedBlockedTaskPaths: string[] = []
 	): Promise<void> {
 		// This method is called when the current task's "blocking" list is updated in the UI.
 		// The current task is the one blocking other tasks.
@@ -1996,20 +1998,23 @@ export class TaskService {
 			await updateBlockedTask(blockedTask, updates);
 		}
 
-		// Add current task to the blockedBy field of tasks it's now blocking
-		for (const blockedTaskPath of uniqueAdditions) {
+		// Add current task to the blockedBy field of tasks it's now blocking, or retype it there
+		const additionsAndRetypes = [
+			...uniqueAdditions.map((path) => [path, "add"] as const),
+			...modifiedBlockedTaskPaths.map((path) => [path, "modify"] as const),
+		];
+		for (const [blockedTaskPath, action] of additionsAndRetypes) {
 			const blockedTask = await this.plugin.cacheManager.getTaskInfo(blockedTaskPath);
 			if (!blockedTask) {
 				continue;
 			}
 
-			// Don't use the raw entry from the UI since it was created relative to the current task's path
-			// Instead, always generate a new link from the blocked task's perspective
+			// Only the UI entry's type and lag are used: its link was written relative to the current task
 			const updates = buildBlockedByTaskUpdate(
 				this.computeBlockedByUpdate(
 					blockedTask,
 					currentTask.path,
-					"add",
+					action,
 					rawEntries[blockedTaskPath]
 				)
 			);
@@ -2024,7 +2029,7 @@ export class TaskService {
 	private computeBlockedByUpdate(
 		blockedTask: TaskInfo,
 		blockingTaskPath: string,
-		action: "add" | "remove",
+		action: BlockingRelationshipAction,
 		rawEntry?: TaskDependency | string
 	): TaskDependency[] | null {
 		return computeBlockedByUpdate({

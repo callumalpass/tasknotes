@@ -32,6 +32,7 @@ import {
 	type TaskCardPresentationOptions,
 } from "./taskCardPresentation";
 import {
+	getBlockedEndpointLabel,
 	getRecurrenceTooltip,
 	getTaskCardPropertyLabel,
 	getTaskCardPropertyValue,
@@ -45,7 +46,7 @@ import {
 } from "./renderers/linkRenderer";
 import { renderContextsValue, renderTagsValue, type TagServices } from "./renderers/tagRenderer";
 import { normalizeDependencyEntry, resolveDependencyEntry } from "../utils/dependencyUtils";
-import { getActiveBlockedByTaskPaths } from "./taskCardRelationships";
+import { BLOCKED_STATE_CLASSES, resolveBlockedConstraint } from "./taskCardRelationships";
 import { relativeDay, relativeDayLabels } from "./kit/dateLabel";
 import { createTaskNotesLogger } from "../utils/tasknotesLogger";
 
@@ -451,14 +452,16 @@ const PROPERTY_RENDERERS: Record<string, PropertyRenderer> = {
 	},
 	blocked: (element, value, task, plugin, options) => {
 		if (value === true) {
-			const blockedByPaths = getActiveBlockedByTaskPaths(task, plugin);
-			if ((task.blockedBy?.length ?? 0) > 0 && blockedByPaths.length === 0) {
+			const blocked = resolveBlockedConstraint(task, plugin);
+			if (blocked.state !== "start" && blocked.state !== "finish") {
 				return;
 			}
-			const blockedCount = blockedByPaths.length;
 			const label = getTaskCardPropertyLabel("blocked", plugin, options?.propertyLabels);
-			element.textContent = blockedCount > 0 ? `${label} (${blockedCount})` : label;
-			element.classList.add("task-card__metadata-pill--blocked");
+			element.textContent = `${getBlockedEndpointLabel(plugin, blocked.state, label)} (${blocked.count})`;
+			element.classList.add(
+				"task-card__metadata-pill--blocked",
+				BLOCKED_STATE_CLASSES[blocked.state]
+			);
 		}
 	},
 	blocking: (element, value, task, plugin, options) => {
