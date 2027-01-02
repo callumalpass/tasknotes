@@ -38,6 +38,8 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2901) TaskNotes commands such as Create new task now show icons in Obsidian's mobile navigation bar and editor toolbar. Thanks to @rierek for reporting.
+
 - Release notes keep the same dates and order when TaskNotes is built without Git history, so the community directory can reproduce the published bundle.
 
 - (#2895) Fixed an empty suggestion popup covering fields when there are no matching contexts or tags in the task form. Thanks to @PetiteAnse for reporting.

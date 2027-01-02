@@ -64,6 +64,7 @@ export class TranslatedCommandRegistry {
 			const commandConfig: Command = {
 				id: definition.id,
 				name: this.plugin.i18n.translate(definition.nameKey),
+				icon: definition.icon,
 			};
 			if (definition.callback) {
 				commandConfig.callback = () => {

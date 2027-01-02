@@ -28,11 +28,13 @@ export function createTaskNotesCommandDefinitions(
 	return [
 		{
 			id: "check-collection",
+			icon: "clipboard-check",
 			nameKey: msg({ message: "Check collection", context: "collectionCheck.title" }),
 			callback: (ctx) => { new CheckCollectionModal(ctx).open(); },
 		},
 		{
 			id: "open-calendar-view",
+			icon: "calendar-days",
 			nameKey: msg({ message: "Open mini calendar view", context: "commands.openCalendarView" }),
 			callback: async (ctx) => {
 				await ctx.activateCalendarView();
@@ -40,6 +42,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-advanced-calendar-view",
+			icon: "calendar",
 			nameKey: msg({ message: "Open calendar view", context: "commands.openAdvancedCalendarView" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("open-advanced-calendar-view");
@@ -47,6 +50,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-tasks-view",
+			icon: "square-check-big",
 			nameKey: msg({ message: "Open tasks view", context: "commands.openTasksView" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("open-tasks-view");
@@ -54,6 +58,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-today",
+			icon: "calendar-check",
 			nameKey: msg({ message: "Open today", context: "commands.openToday" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("open-tasks-view", "Today");
@@ -61,6 +66,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-inbox",
+			icon: "inbox",
 			nameKey: msg({ message: "Open inbox", context: "commands.openInbox" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("open-tasks-view", "Inbox");
@@ -68,6 +74,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-agenda-view",
+			icon: "list",
 			nameKey: msg({ message: "Open agenda view", context: "commands.openAgendaView" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("open-agenda-view");
@@ -75,6 +82,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-pomodoro-stats",
+			icon: "chart-column",
 			nameKey: msg({ message: "Open Pomodoro statistics", context: "commands.openPomodoroStats" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("pomodoro-stats-base");
@@ -82,6 +90,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-pomodoro-view",
+			icon: "timer",
 			nameKey: msg({ message: "Open Pomodoro timer", context: "commands.openPomodoroView" }),
 			callback: async (ctx) => {
 				await ctx.activatePomodoroView();
@@ -89,6 +98,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-kanban-view",
+			icon: "columns-3",
 			nameKey: msg({ message: "Open Kanban board", context: "commands.openKanbanView" }),
 			callback: async (ctx) => {
 				await ctx.openBasesFileForCommand("open-kanban-view");
@@ -96,6 +106,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "update-default-base-files",
+			icon: "files",
 			nameKey: msg({ message: "Update default base files", context: "commands.updateDefaultBaseFiles" }),
 			callback: async (ctx) => {
 				const confirmed = await showConfirmationModal(ctx.app, {
@@ -120,6 +131,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "create-new-task",
+			icon: "circle-plus",
 			nameKey: msg({ message: "Create new task", context: "commands.createNewTask" }),
 			callback: (ctx) => {
 				ctx.openTaskCreationModal();
@@ -127,6 +139,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "open-start-here-guide",
+			icon: "book-open",
 			nameKey: msg({ message: "Open the Start Here guide", context: "commands.openStartHereGuide" }),
 			callback: async (ctx) => {
 				await ctx.openStarterNote();
@@ -134,6 +147,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "convert-current-note-to-task",
+			icon: "file-check",
 			nameKey: msg({ message: "Convert current note to task", context: "commands.convertCurrentNoteToTask.name" }),
 			callback: async (ctx) => {
 				await ctx.convertCurrentNoteToTask();
@@ -141,6 +155,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "convert-to-tasknote",
+			icon: "list-checks",
 			nameKey: msg({ message: "Convert checkbox task to TaskNote", context: "commands.convertToTaskNote" }),
 			editorCallback: async (ctx, editor: Editor) => {
 				await ctx.convertTaskToTaskNote(editor);
@@ -148,6 +163,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "batch-convert-all-tasks",
+			icon: "list-todo",
 			nameKey: msg({ message: "Convert all tasks in note", context: "commands.convertAllTasksInNote" }),
 			editorCallback: async (ctx, editor: Editor) => {
 				await ctx.batchConvertAllTasks(editor);
@@ -155,6 +171,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "insert-tasknote-link",
+			icon: "lucide-link",
 			nameKey: msg({ message: "Insert tasknote link", context: "commands.insertTaskNoteLink" }),
 			editorCallback: (ctx, editor: Editor) => {
 				void ctx.insertTaskNoteLink(editor);
@@ -162,6 +179,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "create-inline-task",
+			icon: "list-plus",
 			nameKey: msg({ message: "Create new inline task", context: "commands.createInlineTask" }),
 			editorCallback: async (ctx, editor: Editor) => {
 				await ctx.createInlineTask(editor);
@@ -169,6 +187,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "quick-actions-current-task",
+			icon: "zap",
 			nameKey: msg({ message: "Quick actions for current task", context: "commands.quickActionsCurrentTask" }),
 			callback: async (ctx) => {
 				await ctx.openQuickActionsForCurrentTask();
@@ -176,6 +195,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "quick-actions-task-under-cursor",
+			icon: "zap",
 			nameKey: msg({ message: "Quick actions for task under cursor", context: "commands.quickActionsTaskUnderCursor" }),
 			editorCallback: async (ctx, editor: Editor, view) => {
 				await ctx.openQuickActionsForTaskUnderCursor(editor, view.file);
@@ -183,6 +203,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "edit-current-task",
+			icon: "square-pen",
 			nameKey: msg({ message: "Edit current task", context: "commands.editCurrentTask" }),
 			callback: async (ctx) => {
 				await ctx.openTaskEditModalForCurrentTask();
@@ -190,6 +211,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "repeat-current-task",
+			icon: "repeat",
 			nameKey: msg({ message: "Repeat current task", context: "commands.repeatCurrentTask" }),
 			callback: async (ctx) => {
 				await ctx.repeatCurrentTask();
@@ -197,6 +219,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "cycle-current-task-status",
+			icon: "circle-check",
 			nameKey: msg({ message: "Cycle current task status", context: "commands.cycleCurrentTaskStatus" }),
 			callback: async (ctx) => {
 				await ctx.cycleCurrentTaskStatus();
@@ -204,6 +227,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "cycle-current-task-priority",
+			icon: "flag",
 			nameKey: msg({ message: "Cycle current task priority", context: "commands.cycleCurrentTaskPriority" }),
 			callback: async (ctx) => {
 				await ctx.cycleCurrentTaskPriority();
@@ -211,6 +235,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "add-project-to-current-task",
+			icon: "folder-plus",
 			nameKey: msg({ message: "Add project to current task", context: "commands.addProjectToCurrentTask" }),
 			callback: async (ctx) => {
 				await ctx.addProjectToCurrentTask();
@@ -218,6 +243,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "add-subtask-to-current-note",
+			icon: "list-tree",
 			nameKey: msg({ message: "Add subtask to current note", context: "commands.addSubtaskToCurrentNote" }),
 			callback: async (ctx) => {
 				await ctx.addSubtaskToCurrentNote();
@@ -225,6 +251,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "go-to-today",
+			icon: "calendar-arrow-up",
 			nameKey: msg({ message: "Go to today''s note", context: "commands.goToTodayNote" }),
 			callback: async (ctx) => {
 				await ctx.navigateToCurrentDailyNote();
@@ -232,6 +259,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "start-pomodoro",
+			icon: "play",
 			nameKey: msg({ message: "Start Pomodoro timer", context: "commands.startPomodoro" }),
 			callback: async (ctx) => {
 				const state = ctx.pomodoroService.getState();
@@ -251,6 +279,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "stop-pomodoro",
+			icon: "square",
 			nameKey: msg({ message: "Stop Pomodoro timer", context: "commands.stopPomodoro" }),
 			callback: async (ctx) => {
 				await ctx.pomodoroService.stopPomodoro();
@@ -258,6 +287,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "pause-pomodoro",
+			icon: "pause",
 			nameKey: msg({ message: "Pause/resume Pomodoro timer", context: "commands.pauseResumePomodoro" }),
 			callback: async (ctx) => {
 				const state = ctx.pomodoroService.getState();
@@ -270,6 +300,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "refresh-cache",
+			icon: "refresh-cw",
 			nameKey: msg({ message: "Refresh cache", context: "commands.refreshCache" }),
 			callback: async (ctx) => {
 				await ctx.refreshCache();
@@ -277,6 +308,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "export-all-tasks-ics",
+			icon: "download",
 			nameKey: msg({ message: "Export all tasks as ICS file", context: "commands.exportAllTasksIcs" }),
 			callback: async (ctx) => {
 				try {
@@ -315,6 +347,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "sync-all-tasks-google-calendar",
+			icon: "calendar-sync",
 			nameKey: msg({ message: "Sync all tasks to Google Calendar", context: "commands.syncAllTasksGoogleCalendar" }),
 			checkCallback: (checking) => {
 				if (!plugin.taskCalendarSyncService?.isEnabled()) return false;
@@ -336,6 +369,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "sync-current-task-google-calendar",
+			icon: "calendar-sync",
 			nameKey: msg({ message: "Sync current task to Google Calendar", context: "commands.syncCurrentTaskGoogleCalendar" }),
 			checkCallback: (checking) => {
 				if (!plugin.taskCalendarSyncService?.isEnabled()) return false;
@@ -348,6 +382,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "set-up-tasknotes-app",
+			icon: "settings",
 			nameKey: msg({ message: "Set up TaskNotes App", context: "commands.setUpTaskNotesApp" }),
 			callback: (ctx) => {
 				openTaskNotesAppSettings(ctx);
@@ -355,6 +390,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "view-release-notes",
+			icon: "newspaper",
 			nameKey: msg({ message: "View release notes", context: "commands.viewReleaseNotes" }),
 			callback: async (ctx) => {
 				await ctx.activateReleaseNotesView();
@@ -362,6 +398,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "start-time-tracking-current-task",
+			icon: "timer",
 			nameKey: msg({ message: "Start time tracking for current task", context: "commands.startTimeTrackingCurrentTask" }),
 			callback: async (ctx) => {
 				await ctx.setCurrentTaskTimeTracking("start");
@@ -369,6 +406,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "stop-time-tracking-current-task",
+			icon: "timer-off",
 			nameKey: msg({ message: "Stop time tracking for current task", context: "commands.stopTimeTrackingCurrentTask" }),
 			callback: async (ctx) => {
 				await ctx.setCurrentTaskTimeTracking("stop");
@@ -376,6 +414,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "stop-active-time-tracking",
+			icon: "timer-off",
 			nameKey: msg({ message: "Stop active time tracking", context: "commands.stopActiveTimeTracking" }),
 			callback: async (ctx) => {
 				await ctx.stopActiveTimeTracking();
@@ -383,6 +422,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "start-time-tracking-with-selector",
+			icon: "timer",
 			nameKey: msg({ message: "Start time tracking (select task)", context: "commands.startTimeTrackingWithSelector" }),
 			callback: async (ctx) => {
 				await ctx.openTaskSelectorForTimeTracking();
@@ -390,6 +430,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "edit-time-entries",
+			icon: "clock",
 			nameKey: msg({ message: "Edit time entries (select task)", context: "commands.editTimeEntries" }),
 			callback: async (ctx) => {
 				await ctx.openTaskSelectorForTimeEntryEditor();
@@ -397,6 +438,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "create-or-open-task",
+			icon: "search",
 			nameKey: msg({ message: "Create or open task", context: "commands.createOrOpenTask" }),
 			callback: async (ctx) => {
 				await ctx.openTaskSelectorWithCreate();
@@ -404,6 +446,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "create-or-open-task-with-time-tracking",
+			icon: "timer",
 			nameKey: msg({ message: "Create or open task and start time tracking", context: "commands.createOrOpenTaskWithTracking" }),
 			callback: async (ctx) => {
 				await ctx.openTaskSelectorWithCreateAndStartTracking();
@@ -411,6 +454,7 @@ export function createTaskNotesCommandDefinitions(
 		},
 		{
 			id: "rollover-overdue-scheduled-tasks",
+			icon: "calendar-clock",
 			nameKey: msg({ message: "Postpone overdue scheduled tasks to today", context: "commands.rolloverOverdueScheduledTasks" }),
 			callback: async (ctx) => {
 				await ctx.rolloverOverdueScheduledTasks();
