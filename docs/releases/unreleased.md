@@ -43,3 +43,5 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 - (#2895) Fixed an empty suggestion popup covering fields when there are no matching contexts or tags in the task form. Thanks to @PetiteAnse for reporting.
 
 - (#2897) Restored the accent on Create and Save in task dialogs with Catppuccin, and fixed scrolling property pills showing beside More fields on mobile. Thanks to @rierek for reporting.
+
+- (#934) Fixed emoji being cut from tags and contexts when a checkbox line is converted to a task. Converting `- [ ] Pay rent 📅 2026-01-15 #home🏠` now saves the tag `home🏠` and the due date. Before, it saved `home` and left the date and 🏠 in the title. Emoji that mark Tasks fields, such as ✅ and ⏳, still end a tag. A tag with emoji in a custom property on a task card is now one link that opens the full tag. Thanks to @Glint-Eye for reporting and @Oblique82 for confirming this for contexts.

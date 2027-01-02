@@ -1,5 +1,13 @@
 import { parseFrontMatterTags } from "obsidian";
 
+/**
+ * One character of a tag or context, for use in a `u`-flag regex.
+ * Obsidian ends a tag at ‼ and ⁉, although Unicode classes both as emoji.
+ * U+200D and the E00xx tag characters only occur inside emoji such as 👨‍💻 and 🏴󠁧󠁢󠁥󠁮󠁧󠁿.
+ */
+export const TAG_CHARACTER =
+	"(?:(?![‼⁉])[\\p{L}\\p{N}\\p{M}\\p{Emoji_Presentation}\\p{Extended_Pictographic}\\u200D\\u{E0020}-\\u{E007F}_/-])";
+
 type TagCache = {
 	tags?: Array<{ tag?: string }>;
 	frontmatter?: Record<string, unknown> | null;

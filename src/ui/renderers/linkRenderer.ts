@@ -11,6 +11,7 @@ import {
 	parseMarkdownLinkTarget,
 	parseWikilinkTarget,
 } from "../../utils/linkUtils";
+import { TAG_CHARACTER } from "../../utils/tagExtraction";
 import { createTaskNotesLogger } from "../../utils/tasknotesLogger";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Ui/Renderers/LinkRenderer" });
@@ -264,7 +265,7 @@ export function renderTextWithLinks(
 	const remainingText = text.slice(lastIndex);
 	if (remainingText && options?.onTagClick) {
 		// Look for tags in the remaining text
-		const tagRegex = /(^|\s)(#[\p{L}\p{N}\p{M}_/-]+)/gu;
+		const tagRegex = new RegExp(`(^|\\s)(#${TAG_CHARACTER}+)`, "gu");
 		let tagLastIndex = 0;
 		let tagMatch: RegExpExecArray | null;
 
