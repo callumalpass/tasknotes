@@ -71,6 +71,12 @@ it.each(["v4-custom", "beta3-custom"])("upgrades %s on a no-clobber adapter in c
 	expect(Object.fromEntries(h.files)).toEqual(after);
 });
 
+it("upgrades a v4 collection beside the ._ files of macOS on exFAT", async () => {
+	const h = harness({ ...fixture("v4-default"), "_types/._task.md": "Mac OS X" });
+	await new MdbaseSpecService(h.plugin).initialize();
+	expect(YAML.parse(h.files.get("mdbase.yaml")!).spec_version).toBe("0.3.0");
+});
+
 it.each(targets)("preserves the actual concurrent %s revision at displacement and publishes conflict, not success", async (target) => {
 	const h = harness(fixture("beta3-custom"));
 	let fired = false;
@@ -208,6 +214,12 @@ it("refuses a modified verified stage without removing any revision", async () =
 	expect(h.files.get(interrupted.stage)).toBe("CHANGED STAGE");
 	expect(h.files.has(journalPath)).toBe(true);
 });
+it("recovers an interrupted swap beside the ._ files of macOS on exFAT", async () => {
+	const h = harness({ [journalPath]: JSON.stringify(interrupted), [`${METADATA_SWAPS}/._interrupted.json`]: "Mac OS X", [interrupted.recovery]: "original", [interrupted.stage]: "intended" });
+	await h.io.recoverSwaps();
+	expect(h.files.get(interrupted.snapshot.path)).toBe("original");
+	expect(h.files.has(journalPath)).toBe(false);
+});
 it("names an unreadable swap journal and preserves every file", async () => {
 	const h = harness({ [journalPath]: "{torn", [interrupted.snapshot.path]: "original", [interrupted.stage]: "intended" });
 	const before = Object.fromEntries(h.files);
@@ -225,6 +237,23 @@ it("refuses adapters without a move instead of truncating active metadata", asyn
 	(h.adapter as any).rename = undefined;
 	await expect(h.io.replace({ path: "mdbase.yaml", content: "original" }, "intended")).rejects.toThrow("move unavailable");
 	expect(h.files.get("mdbase.yaml")).toBe("original");
+});
+
+// The errors of fs.link on exFAT volumes on macOS, Linux and Windows.
+it.each(["ENOTSUP", "EPERM", "EISDIR"])("creates and replaces metadata on a desktop volume without hard links (%s)", async (code) => {
+	const h = harness({});
+	const previousRequire = window.require;
+	window.require = (() => ({
+		access: async () => {}, chmod: async () => {}, stat: async () => ({ mode: 0o644 }), lstat: async () => ({ isSymbolicLink: () => false }),
+		open: async () => ({ sync: async () => {}, close: async () => {} }),
+		link: async () => { throw Object.assign(new Error(code), { code }); },
+	})) as any;
+	try {
+		const io = new SafeMetadata({ ...h.adapter, getBasePath: () => "/vault" });
+		await io.replace({ path: "mdbase.yaml", content: null }, "original");
+		await io.replace({ path: "mdbase.yaml", content: "original" }, "intended");
+		expect([...h.files].filter(([p]) => !p.startsWith(`${METADATA_SWAPS}/`) || p.endsWith(".json"))).toEqual([["mdbase.yaml", "intended"]]);
+	} finally { window.require = previousRequire; }
 });
 
 it.each(targets.flatMap((target) => [false, true].map((desktop) => [target, desktop] as const)))("native %s publication robustness (desktop=%s) retains actual bytes and late arrivals", async (target, emulateDesktop) => {
@@ -287,6 +316,7 @@ it.each(targets.flatMap((target) => [false, true].map((desktop) => [target, desk
 			expect(await adapter.read(target)).toBe("NEW ARRIVAL");
 			const siblings = await fs.readdir(path.dirname(full(target)));
 			expect(siblings.some((p) => p.includes(".tasknotes-stage-"))).toBe(true);
+			expect(siblings.some((p) => p.includes(".tasknotes-publish-"))).toBe(false);
 			const retained = await fs.readdir(full(METADATA_SWAPS), { withFileTypes: true });
 			expect(retained.filter((p) => p.isDirectory()).length).toBeGreaterThanOrEqual(2);
 		} finally { link.mockRestore(); publicationRename.mockRestore(); }

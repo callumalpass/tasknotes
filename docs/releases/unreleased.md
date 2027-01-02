@@ -38,6 +38,8 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 
 ## Fixed
 
+- (#2894) Fixed settings changes not reaching the mdbase task type when the vault is on a volume without hard links, such as exFAT or FAT32. Every change showed "could not synchronize the canonical mdbase type" with an `ENOTSUP` error, and a new vault on such a volume never got its `_mdbase` files. On macOS, a v4 collection on such a volume now upgrades too. Thanks to @pastasalad4ever for reporting.
+
 - (#2901) TaskNotes commands such as Create new task now show icons in Obsidian's mobile navigation bar and editor toolbar. Thanks to @rierek for reporting.
 
 - Release notes keep the same dates and order when TaskNotes is built without Git history, so the community directory can reproduce the published bundle.

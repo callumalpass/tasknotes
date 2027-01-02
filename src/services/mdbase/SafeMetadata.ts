@@ -15,6 +15,9 @@ export interface SafeMetadataAdapter {
 	getBasePath?: () => string;
 }
 
+/** On exFAT and FAT32, macOS keeps a "._<name>" file beside each file. */
+export const isMacSidecar = (path: string): boolean => /(^|\/)\._[^/]*$/.test(path);
+
 /** One queue per service: migrations, cleanup and settings writes share it. */
 export class MetadataQueue {
 	private tail: Promise<unknown> = Promise.resolve();
@@ -123,8 +126,14 @@ export class SafeMetadata {
 		await this.assertPhysical(path);
 		const native = await this.native();
 		if (native) {
-			// link is an atomic no-clobber publication, unlike Node's overwrite rename.
-			await native.fs.link(`${native.root}/${stage}`, `${native.root}/${path}`);
+			try {
+				// link is an atomic no-clobber publication, unlike Node's overwrite rename.
+				await native.fs.link(`${native.root}/${stage}`, `${native.root}/${path}`);
+			} catch (error) {
+				if (error !== null && typeof error === "object" && "code" in error && error.code === "EEXIST") throw error;
+				// Volumes such as exFAT have no hard links. The error code for that varies by platform.
+				return this.publishWithoutNativeNoReplace(stage, path);
+			}
 			await this.flushDirectory(path);
 			await this.adapter.remove(stage);
 		} else {
@@ -132,7 +141,7 @@ export class SafeMetadata {
 		}
 	}
 
-	/** Non-native adapters migrate using their empty-destination move, with a residual internal race. */
+	/** Non-native adapters and volumes without hard links use the adapter's empty-destination move, with a residual internal race. */
 	private async publishWithoutNativeNoReplace(stage: string, path: string): Promise<void> {
 		const intended = await this.read(stage);
 		if (intended === null) throw new Error(`Missing metadata stage: ${stage}`);
@@ -175,7 +184,7 @@ export class SafeMetadata {
 	async recoverSwaps(): Promise<void> {
 		if (!await this.exists(METADATA_SWAPS)) return;
 		const listing = await this.adapter.list(METADATA_SWAPS);
-		for (const path of listing.files.filter((path) => path.endsWith(".json")).sort()) {
+		for (const path of listing.files.filter((path) => path.endsWith(".json") && !isMacSidecar(path)).sort()) {
 			const raw = await this.read(path);
 			if (raw === null) continue;
 			try { await recoverMetadataSwap(this.swapIO(), path, JSON.parse(raw) as SwapJournal); }
