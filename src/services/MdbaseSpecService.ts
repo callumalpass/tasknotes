@@ -16,7 +16,7 @@ import { migrationRecognitionNotice } from "./mdbase/recognitionNotices";
 import { metadataSafetyNotice } from "./mdbase/metadataFailureNotices";
 import { addAppCollectionConfig, addCollectionTimezone, detectedCollectionTimezone, effectiveMembershipKeys, applyTaskExclusions } from "./mdbase/collectionConfig";
 import { removeGeneratedAnyLinkTargets, removeStaleRequiredFields, upgradeCanonicalDocument } from "./mdbase/preserveCanonical";
-import { MetadataQueue, SafeMetadata } from "./mdbase/SafeMetadata";
+import { isMacSidecar, MetadataQueue, SafeMetadata } from "./mdbase/SafeMetadata";
 import { MetadataTransaction } from "./mdbase/MetadataTransaction";
 import { findExplicitTypeReference } from "./mdbase/ExplicitTypeReferences";
 import { remapMdbaseTypeReferences } from "./mdbaseTypeReferences";
@@ -674,7 +674,7 @@ export class MdbaseSpecService {
 			if (!current || visited.has(current)) continue;
 			visited.add(current);
 			const listing = await adapter.list(current);
-			files.push(...listing.files.filter((path) => path.endsWith(".md")));
+			files.push(...listing.files.filter((path) => path.endsWith(".md") && !isMacSidecar(path)));
 			pending.push(...listing.folders);
 		}
 		return files;
