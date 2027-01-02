@@ -57,8 +57,10 @@
     flex: 0 0 auto;
 }
 
+/* The task footer competes with community themes that style native CTA buttons. */
 .tasknotes-plugin .tn-btn--primary,
-.mod-tasknotes .tn-btn--primary {
+.mod-tasknotes .tn-btn--primary,
+.mod-tasknotes .tn-task-modal__button-bar .tn-btn--primary {
     background: var(--interactive-accent);
     border-color: transparent;
     color: var(--text-on-accent);
