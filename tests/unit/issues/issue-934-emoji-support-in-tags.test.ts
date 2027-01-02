@@ -30,7 +30,10 @@ import { NaturalLanguageParser } from "../../../src/services/NaturalLanguagePars
 import { StatusConfig, PriorityConfig } from "../../../src/types";
 import { normalizeTag } from "../../../src/ui/renderers/tagRenderer";
 import { renderTextWithLinks, LinkServices } from "../../../src/ui/renderers/linkRenderer";
+import { renderPropertyMetadata } from "../../../src/ui/taskCardProperties";
+import { TasksPluginParser } from "../../../src/utils/TasksPluginParser";
 import { makeContainer } from "../../helpers/dom-helpers";
+import { PluginFactory, TaskFactory } from "../../helpers/mock-factories";
 
 describe("Issue #934: Emoji Support in Tags", () => {
 	describe("NLP Tag Extraction with Emojis", () => {
@@ -187,7 +190,7 @@ describe("Issue #934: Emoji Support in Tags", () => {
 			tagClickHandler = jest.fn();
 		});
 
-		it.skip("reproduces issue #934: should render tags with trailing emojis correctly", () => {
+		it("should render tags with trailing emojis correctly", () => {
 			renderTextWithLinks(container, "Task with #important🔥", mockLinkServices, {
 				onTagClick: tagClickHandler,
 			});
@@ -195,11 +198,10 @@ describe("Issue #934: Emoji Support in Tags", () => {
 			const tagElements = container.querySelectorAll("a.tag");
 
 			expect(tagElements.length).toBe(1);
-			// BUG: Currently may render as #important without the emoji
 			expect(tagElements[0].textContent).toBe("#important🔥");
 		});
 
-		it.skip("reproduces issue #934: should render tags with leading emojis correctly", () => {
+		it("should render tags with leading emojis correctly", () => {
 			renderTextWithLinks(container, "Handle #🔥hot task", mockLinkServices, {
 				onTagClick: tagClickHandler,
 			});
@@ -210,7 +212,7 @@ describe("Issue #934: Emoji Support in Tags", () => {
 			expect(tagElements[0].textContent).toBe("#🔥hot");
 		});
 
-		it.skip("reproduces issue #934: should render emoji-only tags correctly", () => {
+		it("should render emoji-only tags correctly", () => {
 			renderTextWithLinks(container, "Priority #🔥 item", mockLinkServices, {
 				onTagClick: tagClickHandler,
 			});
@@ -221,7 +223,7 @@ describe("Issue #934: Emoji Support in Tags", () => {
 			expect(tagElements[0].textContent).toBe("#🔥");
 		});
 
-		it.skip("reproduces issue #934: should pass emoji tags to click handler correctly", () => {
+		it("should pass emoji tags to click handler correctly", () => {
 			renderTextWithLinks(container, "Task #important🔥", mockLinkServices, {
 				onTagClick: tagClickHandler,
 			});
@@ -235,7 +237,7 @@ describe("Issue #934: Emoji Support in Tags", () => {
 			expect(tagClickHandler).toHaveBeenCalledWith("#important🔥", expect.any(MouseEvent));
 		});
 
-		it.skip("reproduces issue #934: should not leave emoji as orphaned text after tag", () => {
+		it("should not leave emoji as orphaned text after tag", () => {
 			renderTextWithLinks(container, "Work on #project🚀 today", mockLinkServices, {
 				onTagClick: tagClickHandler,
 			});
@@ -248,6 +250,73 @@ describe("Issue #934: Emoji Support in Tags", () => {
 			// Verify the tag element contains the full tag with emoji
 			const tagElement = container.querySelector("a.tag");
 			expect(tagElement?.textContent).toBe("#project🚀");
+		});
+
+		it("renders a custom property whose tag starts with an emoji as a clickable tag", () => {
+			const plugin = PluginFactory.createMockPlugin();
+			plugin.fieldMapper.lookupMappingKey = jest.fn(() => undefined);
+			const task = TaskFactory.createTask({ customProperties: { area: "#🏠home" } });
+
+			const property = renderPropertyMetadata(container, "area", task, plugin);
+
+			expect(property?.querySelector("a.tag")?.textContent).toBe("#🏠home");
+		});
+	});
+
+	describe("Checkbox conversion (TasksPluginParser)", () => {
+		it.each([
+			["important🔥"],
+			["🔥hot"],
+			["🔥"],
+			["work💼task"],
+			["selfcare❤️"],
+			["team👨‍💻dev"],
+			["project🇺🇸"],
+			["rugby🏴󠁧󠁢󠁥󠁮󠁧󠁿"],
+			["project/frontend🚀"],
+		])("keeps the emoji in the tag and context %s", (name) => {
+			for (const line of [
+				`- [ ] Review #${name} @${name} item`,
+				`- [ ] Review item #${name} @${name}`,
+			]) {
+				expect(TasksPluginParser.parseTaskLine(line).parsedData).toMatchObject({
+					title: "Review item",
+					tags: [name],
+					contexts: [name],
+				});
+			}
+		});
+
+		it("still reads Tasks fields before an emoji tag", () => {
+			const { parsedData } = TasksPluginParser.parseTaskLine(
+				"- [ ] Pay rent ⏫ 📅 2026-01-15 #home🏠"
+			);
+
+			expect(parsedData).toMatchObject({
+				title: "Pay rent",
+				tags: ["home🏠"],
+				priority: "high",
+				dueDate: "2026-01-15",
+			});
+		});
+
+		it("ends a tag at ‼ as Obsidian does", () => {
+			expect(
+				TasksPluginParser.parseTaskLine("- [ ] Pay rent #urgent‼️").parsedData
+			).toMatchObject({ title: "Pay rent ‼️", tags: ["urgent"] });
+		});
+
+		it("does not read a Tasks field marker as part of the tag before it", () => {
+			const { parsedData } = TasksPluginParser.parseTaskLine(
+				"- [ ] Pay rent #home⏫📅 2026-01-15"
+			);
+
+			expect(parsedData).toMatchObject({
+				title: "Pay rent",
+				tags: ["home"],
+				priority: "high",
+				dueDate: "2026-01-15",
+			});
 		});
 	});
 

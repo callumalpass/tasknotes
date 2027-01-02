@@ -816,7 +816,7 @@ function containsRichTextLink(value: string): boolean {
 		/<https?:\/\/[^\s>]+>/i.test(value) ||
 		/(^|\s)https?:\/\/[^\s<>()]+/i.test(value) ||
 		(value.includes("[") && value.includes("](")) ||
-		(value.includes("#") && /\s#\w+|#\w+/.test(value))
+		value.includes("#")
 	);
 }
 

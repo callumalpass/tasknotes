@@ -2,6 +2,7 @@ import { RRule } from "rrule";
 import { parseDateToUTC, isPastDate, isToday, formatDateForStorage } from "./dateUtils";
 import { createTaskNotesLogger } from "./tasknotesLogger";
 import { shieldMarkdownLiterals } from "./markdownLiterals";
+import { TAG_CHARACTER } from "./tagExtraction";
 
 const tasknotesLogger = createTaskNotesLogger({ tag: "Utils/TasksPluginParser" });
 
@@ -84,16 +85,21 @@ const PRIORITY_ALIASES: Record<string, string> = {
 	lowest: "lowest",
 };
 
+// A Tasks field marker ends a tag, so "#home📅 2026-01-15" is the tag "home" and a due date.
+const TAG_BODY = `(?:(?![📅📆🗓⏳⌛🛫➕✅🔺⏫🔼🔽⏬🔁🏁🆔⛔])${TAG_CHARACTER})+`;
+
 export class TasksPluginParser {
 	// Checkbox pattern for markdown tasks (supports both bullet points and numbered lists)
 	private static readonly CHECKBOX_PATTERN =
 		/^(\s*(?:[-*+]|\d+\.)\s+\[)([ xX])(\]\s+)(.*)/u;
 
-	private static readonly TAG_PATTERN = /#[\p{L}\p{N}\p{M}_/-]+/gu;
-	private static readonly CONTEXT_PATTERN = /@[\p{L}\p{N}\p{M}_/-]+/gu;
+	private static readonly TAG_PATTERN = new RegExp(`#${TAG_BODY}`, "gu");
+	private static readonly CONTEXT_PATTERN = new RegExp(`@${TAG_BODY}`, "gu");
 	private static readonly BLOCK_LINK_PATTERN = /\s(\^[a-zA-Z0-9-]+)\s*$/u;
-	private static readonly TRAILING_TAG_OR_CONTEXT_PATTERN =
-		/(?:^|\s)(#[\p{L}\p{N}\p{M}_/-]+|@[\p{L}\p{N}\p{M}_/-]+)\s*$/u;
+	private static readonly TRAILING_TAG_OR_CONTEXT_PATTERN = new RegExp(
+		`(?:^|\\s)([#@]${TAG_BODY})\\s*$`,
+		"u"
+	);
 	private static readonly DATAVIEW_FIELD_AT_END_PATTERN =
 		/(?:^|\s)(\[|\()\s*([A-Za-z][A-Za-z0-9_-]*)::\s*([^\])]*?)\s*(\]|\))\s*,?\s*$/u;
 	private static readonly DATAVIEW_FIELD_ANY_PATTERN =
