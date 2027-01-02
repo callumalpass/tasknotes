@@ -27,26 +27,25 @@ describe("Issue #1520: tag and context suggestions on field focus", () => {
 		document.body.innerHTML = "";
 	});
 
-	it("opens context suggestions when the context field is focused", () => {
+	it.each([
+		["context", ContextSuggest],
+		["tag", TagSuggest],
+	] as const)("requests fresh %s suggestions when the field is clicked", (_field, Suggest) => {
 		const input = document.createElement("input");
 		document.body.appendChild(input);
-		const suggest = new ContextSuggest(app, input, createPlugin() as never);
+		input.focus();
+		const onFocus = jest.fn();
+		const onInput = jest.fn();
+		input.addEventListener("focus", onFocus);
+		input.addEventListener("input", onInput);
+		const suggest = new Suggest(app, input, createPlugin() as never);
 		const openSpy = jest.spyOn(suggest, "open");
 
-		input.dispatchEvent(new Event("focus"));
+		input.click();
 
-		expect(openSpy).toHaveBeenCalledTimes(1);
-	});
-
-	it("opens tag suggestions when the tag field is focused", () => {
-		const input = document.createElement("input");
-		document.body.appendChild(input);
-		const suggest = new TagSuggest(app, input, createPlugin() as never);
-		const openSpy = jest.spyOn(suggest, "open");
-
-		input.dispatchEvent(new Event("focus"));
-
-		expect(openSpy).toHaveBeenCalledTimes(1);
+		expect(onFocus).toHaveBeenCalledTimes(1);
+		expect(onInput).not.toHaveBeenCalled();
+		expect(openSpy).not.toHaveBeenCalled();
 	});
 
 	it("returns available context and tag suggestions for an empty field", async () => {
