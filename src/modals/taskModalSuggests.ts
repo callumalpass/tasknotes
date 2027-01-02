@@ -13,12 +13,13 @@ interface ContextSuggestion {
 	toString(): string;
 }
 
-function openSuggestionsOnFieldSelection(
-	input: HTMLInputElement,
-	openSuggestions: () => void
-): void {
-	input.addEventListener("focus", openSuggestions);
-	input.addEventListener("click", openSuggestions);
+function refreshSuggestionsOnClick(input: HTMLInputElement): void {
+	// Reuse Obsidian's focus handler to refresh after Escape without editing the field.
+	input.addEventListener("click", () => {
+		if (input.ownerDocument.activeElement === input) {
+			input.dispatchEvent(new FocusEvent("focus"));
+		}
+	});
 }
 
 export class ContextSuggest extends AbstractInputSuggest<ContextSuggestion> {
@@ -29,7 +30,7 @@ export class ContextSuggest extends AbstractInputSuggest<ContextSuggestion> {
 		super(app, inputEl);
 		this.plugin = plugin;
 		this.input = inputEl;
-		openSuggestionsOnFieldSelection(this.input, () => this.open());
+		refreshSuggestionsOnClick(this.input);
 	}
 
 	protected async getSuggestions(_: string): Promise<ContextSuggestion[]> {
@@ -84,7 +85,7 @@ export class TagSuggest extends AbstractInputSuggest<TagSuggestion> {
 		super(app, inputEl);
 		this.plugin = plugin;
 		this.input = inputEl;
-		openSuggestionsOnFieldSelection(this.input, () => this.open());
+		refreshSuggestionsOnClick(this.input);
 	}
 
 	protected async getSuggestions(_: string): Promise<TagSuggestion[]> {
