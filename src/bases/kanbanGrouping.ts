@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { uiText } from "../i18n/runtime";
 import { uiNumber } from "../i18n/formatters";
 
 import { NONE_GROUP_KEY, TRUE_GROUP_KEY, FALSE_GROUP_KEY } from "./groupKeys";
@@ -167,6 +169,10 @@ export function normalizeKanbanWipLimitsConfig(value: unknown): Record<string, n
 	return result;
 }
 
+export function formatKanbanSwimLaneCount(count: number): string {
+	return uiText(msg({ message: "{count, plural, one {# task} other {# tasks}}", context: "views.kanban.swimLaneCount" }), { count });
+}
+
 export function formatKanbanColumnCount(
 	taskCount: number,
 	wipLimit: number | null | undefined
@@ -174,13 +180,13 @@ export function formatKanbanColumnCount(
 	const normalizedLimit = normalizeWipLimitValue(wipLimit);
 	if (normalizedLimit === null) {
 		return {
-			text: ` (${uiNumber(taskCount)})`,
+			text: uiNumber(taskCount),
 			isExceeded: false,
 		};
 	}
 
 	return {
-		text: ` (${uiNumber(taskCount)}/${uiNumber(normalizedLimit)})`,
+		text: `${uiNumber(taskCount)}/${uiNumber(normalizedLimit)}`,
 		isExceeded: taskCount > normalizedLimit,
 	};
 }

@@ -35,6 +35,8 @@ When a change has user-facing documentation, include a canonical tasknotes.dev l
 ## Changed
 
 - Added pre-release checks for CSS compatibility and plugin capabilities reported by the Obsidian community directory.
+- (#2824) [Kanban swimlanes](https://tasknotes.dev/views/kanban-view/) now show the name above the task total. Long names wrap on desktop and end in an ellipsis on mobile. Linked names appear in bold and totals use faint text. Both stay visible when scrolling sideways. You can add or drop cards into a collapsed swimlane using its header. Thanks to @renatomen for the change.
+- (#2840) Kanban shows a task count for each column in a swimlane, including collapsed columns. Column counts appear in rounded pills. Counts over their limit use the error color. Thanks to @renatomen for the change.
 
 ## Fixed
 

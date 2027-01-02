@@ -322,6 +322,11 @@ msgctxt "interaction property feedback"
 msgid "{count, plural, one {# task updated} other {# tasks updated}}: {property} → {value}"
 msgstr "{count, plural, one {# tarea actualizada} other {# tareas actualizadas}}: {property} → {value}"
 
+#: src/bases/kanbanGrouping.ts
+msgctxt "views.kanban.swimLaneCount"
+msgid "{count, plural, one {# task} other {# tasks}}"
+msgstr "{count, plural, one {# tarea} other {# tareas}}"
+
 #: src/services/InstantTaskConvertService.ts
 msgctxt "services.instantTaskConvert.notices.conversionSuccess"
 msgid "{count, plural, one {✅ Successfully converted {count, number} task to TaskNotes!} other {✅ Successfully converted {count, number} tasks to TaskNotes!}}"

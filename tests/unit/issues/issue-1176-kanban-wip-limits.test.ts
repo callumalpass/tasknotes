@@ -32,22 +32,22 @@ describe("Issue #1176: Kanban WIP limits", () => {
 
 	it("formats plain counts when no positive WIP limit is configured", () => {
 		expect(formatKanbanColumnCount(4, undefined)).toEqual({
-			text: " (4)",
+			text: "4",
 			isExceeded: false,
 		});
 		expect(formatKanbanColumnCount(4, 0)).toEqual({
-			text: " (4)",
+			text: "4",
 			isExceeded: false,
 		});
 	});
 
 	it("formats WIP counts and marks exceeded limits", () => {
 		expect(formatKanbanColumnCount(3, 5)).toEqual({
-			text: " (3/5)",
+			text: "3/5",
 			isExceeded: false,
 		});
 		expect(formatKanbanColumnCount(6, 5)).toEqual({
-			text: " (6/5)",
+			text: "6/5",
 			isExceeded: true,
 		});
 	});
